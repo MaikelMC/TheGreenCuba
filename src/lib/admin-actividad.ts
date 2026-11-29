@@ -70,6 +70,8 @@ export const ACCION = {
   notaAfiliado: "nota_afiliado",
   quitarAfiliacion: "quitar_afiliacion",
   notaNegocio: "nota_negocio",
+  pruebaSocial: "prueba_social",
+  solicitudLanding: "solicitud_landing",
 } as const;
 
 export type AccionActividad = (typeof ACCION)[keyof typeof ACCION];

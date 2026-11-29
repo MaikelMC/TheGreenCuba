@@ -347,6 +347,22 @@ export const places = pgTable(
         apagarlo, en `toPlaceValues`; `null` = nunca. */
     verificadoEn: timestamp("verificado_en"),
 
+    /* ── Prueba social de la landing ────────────────────────────────────
+       El permiso del negocio para aparecer en «Ya están en La Verde», en los
+       testimonios y como ejemplo real de un servicio. Lo enciende **solo la
+       administración**, después de que el dueño lo autorice, y deja constancia
+       de cuándo y quién lo dio: la landing no puede afirmar que un negocio
+       está ahí «con su permiso» sin una fila que lo respalde.
+
+       Nace en `false` y por eso lleva `default`: ninguna ficha anterior a esta
+       columna aparece en la prueba social hasta que alguien lo marque. */
+    mostrarEnLanding: boolean("mostrar_en_landing").default(false).notNull(),
+    /** Cuándo se dio el permiso. `null` = nunca se dio. */
+    mostrarEnLandingDesde: timestamp("mostrar_en_landing_desde"),
+    /** Quién lo dio. Texto y no FK: el permiso sobrevive al borrado de la cuenta
+        y en la landing lo único que se pinta es el nombre del negocio. */
+    mostrarEnLandingPor: text("mostrar_en_landing_por"),
+
     /* El plan que eligió el dueño al dar de alta su negocio.
        Nulo a propósito, y sin `default`: solo lo escribe el formulario del
        perfil, así que las fichas de la siembra y las que crea administración

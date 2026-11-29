@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight, MapPin, Star } from "lucide-react";
+import { ArrowUpRight, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./reveal";
 
@@ -27,7 +27,6 @@ export interface PlaceStripPlace {
   name: string;
   category: string;
   barrio: string;
-  rating?: number;
   province: string;
   /** Logo del negocio. Sin él, el icono de ubicación de siempre. */
   logoUrl?: string;
@@ -84,17 +83,6 @@ function PlaceCard({
               </>
             ) : null}
           </p>
-          {place.rating ? (
-            <div className="mt-1 flex items-center gap-1 text-sm font-semibold text-verde-600">
-              <Star size={14} fill="currentColor" aria-hidden />
-              <span>
-                {place.rating.toLocaleString("es-CU", {
-                  minimumFractionDigits: 1,
-                  maximumFractionDigits: 1,
-                })}
-              </span>
-            </div>
-          ) : null}
         </div>
       </div>
 

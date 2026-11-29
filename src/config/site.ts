@@ -31,7 +31,11 @@ export const siteConfig = {
    * existe. El panel del dueño lo dice con su propia frase.
    */
   telegramBot: process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "") ?? "",
-  description: "Encuentra los mejores lugares en Cuba con ayuda de inteligencia artificial",
+  /* El texto de marca del rediseño. Antes decía «los mejores lugares… con ayuda
+     de inteligencia artificial», que prometía una selección que nadie hizo.
+     Esta frase es la misma que la portada y la comparten la metadata, el Open
+     Graph y el JSON-LD. */
+  description: "Encuentra dónde comer, comprar y resolver en Cuba hablando como hablas.",
   slogan: "Tu guía de Cuba",
   /* La reserva es el dominio de producción y no `localhost`, que es lo que era.
      Si `NEXT_PUBLIC_APP_URL` falta en el despliegue, cada canonical, cada Open

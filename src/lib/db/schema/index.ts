@@ -44,3 +44,5 @@ export * from "./afiliados";
 export * from "./productos";
 export * from "./admin_actividad";
 export * from "./notas_negocio";
+export * from "./testimonios";
+export * from "./solicitudes_landing";

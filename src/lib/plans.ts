@@ -510,7 +510,6 @@ export const PACKS = {
     texto: [
       "Todo el plan Gratis",
       "3 Publicaciones en grupos de facebook a la semana",
-      "Crear o promocionar eventos",
       "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
     ].join("\n"),
     usd: 6,

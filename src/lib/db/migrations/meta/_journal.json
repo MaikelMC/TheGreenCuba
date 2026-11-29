@@ -505,6 +505,13 @@
       "when": 1795803587669,
       "tag": "0071_sad_kinsey_walden",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795935907717,
+      "tag": "0072_quick_sharon_carter",
+      "breakpoints": true
     }
   ]
 }

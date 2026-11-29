@@ -6,6 +6,7 @@ import Link from "next/link";
 import { MapPin, ArrowLeft, Upload } from "lucide-react";
 import { BusinessForm } from "@/components/admin/business-form";
 import { PackMedidaEditor } from "@/components/admin/pack-medida-editor";
+import { PruebaSocialEditor } from "@/components/admin/prueba-social-editor";
 import { SuscripcionEditor } from "@/components/admin/suscripcion-editor";
 import { VinculoEditor } from "@/components/admin/vinculo-editor";
 import { StateView } from "@/components/ui/state-view";
@@ -106,6 +107,11 @@ export default function EditarNegocioPage() {
           —`business_owners`— y por otra ruta. */}
       <div className="mt-gap-lg">
         <VinculoEditor placeId={place.id} />
+      </div>
+      {/* Lo que el negocio autoriza a enseñar en la landing. Se guarda aparte,
+          como el plan y el dueño: no es parte de la ficha pública. */}
+      <div className="mt-gap-lg">
+        <PruebaSocialEditor placeId={place.id} />
       </div>
       {/* La importación por CSV vive en su propia pantalla: da de alta decenas
           de productos con vista previa, y meterla en el `save` de la ficha
