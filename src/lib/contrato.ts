@@ -22,20 +22,13 @@ export interface DatosContrato {
   promocion: string;
   canal: string;
   observaciones: string;
-  diasAtencion: string;
-  horarioAtencion: string;
-  representante: string;
   firma: string;
   fechaFirma: string;
 }
 
 /** Los campos sin los que la descarga no se considera completa. */
 export function contratoCompleto(datos: DatosContrato): boolean {
-  return Boolean(
-    datos.titular.trim() &&
-      datos.representante.trim() &&
-      datos.firma.trim(),
-  );
+  return Boolean(datos.titular.trim() && datos.firma.trim());
 }
 
 const FECHA_LARGA = new Intl.DateTimeFormat("es-CU", {
@@ -68,9 +61,6 @@ export function datosContratoIniciales(
       : "Ninguna",
     canal: "",
     observaciones: "",
-    diasAtencion: "",
-    horarioAtencion: "",
-    representante: "",
     firma: "",
     fechaFirma: fechaLegible(
       new Date().toLocaleDateString("en-CA", { timeZone: "America/Havana" }),
@@ -82,19 +72,6 @@ function valor(valor: string): string {
   return valor.trim() || "________________________________";
 }
 
-export function resolverTokens(texto: string, datos: DatosContrato): string {
-  return texto
-    .replaceAll(
-      "{{DIAS}}",
-      datos.diasAtencion.trim() || "[Completar días de atención]",
-    )
-    .replaceAll(
-      "{{HORARIO}}",
-      datos.horarioAtencion.trim() ||
-        "[Completar horario y zona horaria]",
-    );
-}
-
 function escapar(texto: string): string {
   return texto
     .replaceAll("&", "&amp;")
@@ -103,24 +80,22 @@ function escapar(texto: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function bloquesHtml(bloques: BloqueContrato[], datos: DatosContrato): string {
+function bloquesHtml(bloques: BloqueContrato[]): string {
   return bloques
     .map((bloque) => {
-      const titulo = bloque.titulo
-        ? `<h3>${escapar(resolverTokens(bloque.titulo, datos))}</h3>`
-        : "";
+      const titulo = bloque.titulo ? `<h3>${escapar(bloque.titulo)}</h3>` : "";
       const parrafos = (bloque.parrafos ?? [])
-        .map((p) => `<p>${escapar(resolverTokens(p, datos))}</p>`)
+        .map((p) => `<p>${escapar(p)}</p>`)
         .join("");
       const puntos =
         bloque.puntos && bloque.puntos.length > 0
           ? `<ul>${bloque.puntos
-              .map((p) => `<li>${escapar(resolverTokens(p, datos))}</li>`)
+              .map((p) => `<li>${escapar(p)}</li>`)
               .join("")}</ul>`
           : "";
       const subsecciones =
         bloque.subsecciones && bloque.subsecciones.length > 0
-          ? bloquesHtml(bloque.subsecciones, datos)
+          ? bloquesHtml(bloque.subsecciones)
           : "";
       return `${titulo}${parrafos}${puntos}${subsecciones}`;
     })
@@ -233,7 +208,7 @@ export function htmlContrato(
   <h2>Confirmación de recepción y aceptación</h2>
   <p>Con mi firma o aceptación correspondiente, confirmo que he recibido este documento y conozco las condiciones generales de prestación, soporte, seguimiento, cancelación y reembolso de los servicios de La Verde.</p>
   <div class="firma">
-    <div>${escapar(valor(datos.representante))}<br><span>Nombre del representante</span></div>
+    <div>${escapar(valor(datos.titular))}<br><span>Nombre del representante</span></div>
     <div>${escapar(valor(datos.firma))}<br><span>Firma</span></div>
     <div>${escapar(valor(datos.fechaFirma))}<br><span>Fecha</span></div>
   </div>
@@ -252,7 +227,7 @@ export function htmlContrato(
 
   <h2>Condiciones generales</h2>
   ${CONTRATO_INTRO.map((p) => `<p>${escapar(p)}</p>`).join("")}
-  ${bloquesHtml(CONTRATO_SECCIONES, datos)}
+  ${bloquesHtml(CONTRATO_SECCIONES)}
 
   <footer>
     LA VERDE · Tecnología que conecta, organiza e impulsa negocios.<br>

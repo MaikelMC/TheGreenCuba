@@ -5,7 +5,6 @@ import {
   contratoCompleto,
   datosContratoIniciales,
   htmlContrato,
-  resolverTokens,
   type DatosContrato,
 } from "./contrato";
 
@@ -60,9 +59,6 @@ const DATOS: DatosContrato = {
   promocion: "2×1 del primer pago",
   canal: "WhatsApp del negocio",
   observaciones: "Instalación el lunes.",
-  diasAtencion: "Lunes a viernes",
-  horarioAtencion: "9:00 a. m. – 5:00 p. m. (hora de Cuba)",
-  representante: "Ana Pérez",
   firma: "Ana Pérez",
   fechaFirma: "27 de noviembre de 2026",
 };
@@ -77,27 +73,16 @@ test("los datos iniciales salen de la factura y su periodo", () => {
   assert.equal(datos.titular, "");
 });
 
-test("sin titular, representante y firma el contrato no está completo", () => {
+test("sin titular y firma el contrato no está completo", () => {
   assert.equal(contratoCompleto(DATOS), true);
-  assert.equal(
-    contratoCompleto({ ...DATOS, firma: " " }),
-    false,
-  );
-  assert.equal(
-    contratoCompleto({ ...DATOS, representante: "" }),
-    false,
-  );
+  assert.equal(contratoCompleto({ ...DATOS, firma: " " }), false);
+  assert.equal(contratoCompleto({ ...DATOS, titular: "" }), false);
 });
 
-test("los huecos de atención se sustituyen por lo escrito", () => {
-  assert.equal(
-    resolverTokens("Días: {{DIAS}} · Horario: {{HORARIO}}", DATOS),
-    "Días: Lunes a viernes · Horario: 9:00 a. m. – 5:00 p. m. (hora de Cuba)",
-  );
-  assert.equal(
-    resolverTokens("Días: {{DIAS}}", { ...DATOS, diasAtencion: "" }),
-    "Días: [Completar días de atención]",
-  );
+test("el horario de atención es el de La Verde y no depende del cliente", () => {
+  const html = htmlContrato(FACTURA, DATOS, null);
+  assert.match(html, /Días: Lunes a viernes/);
+  assert.match(html, /Horario: 9:00 a\. m\. – 6:00 p\. m\./);
 });
 
 test("el contrato descargado lleva datos, condiciones y factura", () => {
@@ -109,7 +94,7 @@ test("el contrato descargado lleva datos, condiciones y factura", () => {
   assert.match(html, /5 USD/);
   assert.match(html, /5\u202F695 CUP/);
   assert.match(html, /Lunes a viernes/);
-  assert.match(html, /9:00 a\. m\. – 5:00 p\. m\./);
+  assert.match(html, /9:00 a\. m\. – 6:00 p\. m\./);
   assert.match(html, /laverdecuba@gmail\.com/);
   assert.match(html, /\+5355336238/);
   assert.match(html, /Política de reembolso/);

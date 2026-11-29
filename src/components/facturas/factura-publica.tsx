@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Check,
+  Clock,
   Copy,
   Download,
   FileText,
@@ -24,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { siteConfig } from "@/config/site";
 import {
+  ATENCION_DIAS,
+  ATENCION_HORARIO,
   CONTRATO_INTRO,
   CONTRATO_SECCIONES,
   CONTRATO_TITULO,
@@ -34,7 +37,6 @@ import {
   datosContratoIniciales,
   descargarHtml,
   htmlContrato,
-  resolverTokens,
   type DatosContrato,
 } from "@/lib/contrato";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
@@ -71,20 +73,13 @@ const FECHA_DIA = new Intl.DateTimeFormat("es-CU", {
 });
 
 const CHIP_TONO: Record<FacturaResumen["estado"], string> = {
-  pendiente:
-    "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
-  aceptada:
-    "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
-  en_revision:
-    "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
-  pagada:
-    "border-[#35AF6D]/60 bg-[#173522] text-[#9BE3B4]",
-  reembolsada:
-    "border-[#E07A7A]/50 bg-[#3A1D1D] text-[#F0B4B4]",
-  caducada:
-    "border-[#EDF7F0]/20 bg-[#EDF7F0]/10 text-[#EDF7F0]/80",
-  cancelada:
-    "border-[#EDF7F0]/20 bg-[#EDF7F0]/10 text-[#EDF7F0]/80",
+  pendiente: "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
+  aceptada: "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
+  en_revision: "border-[#E3A23B]/50 bg-[#E3A23B]/15 text-[#F3C27A]",
+  pagada: "border-[#35AF6D]/60 bg-[#173522] text-[#9BE3B4]",
+  reembolsada: "border-[#E07A7A]/50 bg-[#3A1D1D] text-[#F0B4B4]",
+  caducada: "border-[#EDF7F0]/20 bg-[#EDF7F0]/10 text-[#EDF7F0]/80",
+  cancelada: "border-[#EDF7F0]/20 bg-[#EDF7F0]/10 text-[#EDF7F0]/80",
 };
 
 const TITULO_ESTADO: Record<FacturaResumen["estado"], string> = {
@@ -189,11 +184,13 @@ export function FacturaPublica({
   const esCaducada = estado === "caducada";
   const esCancelada = estado === "cancelada";
   const esReembolsada = estado === "reembolsada";
-  const titulo = factura.tipo === "pack_medida" ? TITULO_ESTADO[estado] : factura.titulo;
+  const titulo =
+    factura.tipo === "pack_medida" ? TITULO_ESTADO[estado] : factura.titulo;
 
-  const periodo = esPagada && factura.pagadaEn
-    ? periodoDePago(new Date(factura.pagadaEn), factura.oferta2x1)
-    : periodoProyectado(new Date(), factura.oferta2x1);
+  const periodo =
+    esPagada && factura.pagadaEn
+      ? periodoDePago(new Date(factura.pagadaEn), factura.oferta2x1)
+      : periodoProyectado(new Date(), factura.oferta2x1);
 
   const totalServicios = factura.conceptos.length;
 
@@ -345,7 +342,7 @@ export function FacturaPublica({
   function descargarContrato() {
     if (!contrato) return;
     if (!contratoCompleto(contrato)) {
-      toast.error("Completa el titular, el representante y la firma.");
+      toast.error("Completa el titular y la firma.");
       return;
     }
     if (!aceptaContrato) {
@@ -537,14 +534,15 @@ export function FacturaPublica({
         v: `${fechaDiaDePeriodo(periodo.proximoCobro)} · ${formatoUsd(factura.precioUsd)} USD`,
       });
       if (factura.metodoPago) {
-        filas.push({ k: "Método", v: METODO_PAGO[factura.metodoPago].etiqueta });
+        filas.push({
+          k: "Método",
+          v: METODO_PAGO[factura.metodoPago].etiqueta,
+        });
       }
     } else {
       filas.push({
         k: "Te llevas",
-        v: factura.oferta2x1
-          ? "2 meses gracias al 2×1"
-          : "1 mes de servicio",
+        v: factura.oferta2x1 ? "2 meses gracias al 2×1" : "1 mes de servicio",
         tono: factura.oferta2x1 ? "text-[#9BE3B4]" : undefined,
       });
       filas.push({
@@ -609,7 +607,9 @@ export function FacturaPublica({
             </span>
           )}
           {esPagada && factura.numeroFactura !== null && (
-            <span>· Factura n.º {String(factura.numeroFactura).padStart(4, "0")}</span>
+            <span>
+              · Factura n.º {String(factura.numeroFactura).padStart(4, "0")}
+            </span>
           )}
           {esCancelada && <span>· cancelada</span>}
           {esReembolsada && <span>· reembolsada</span>}
@@ -658,8 +658,8 @@ export function FacturaPublica({
               {factura.expiraEn ? ` el ${fechaDia(factura.expiraEn)}` : ""}.
             </p>
             <p className="text-[14px] leading-relaxed text-[#F5DDB5]">
-              Los precios o la tasa pueden haber cambiado. Pide una nueva y te la
-              preparamos al momento.
+              Los precios o la tasa pueden haber cambiado. Pide una nueva y te
+              la preparamos al momento.
             </p>
           </div>
         )}
@@ -682,8 +682,8 @@ export function FacturaPublica({
               Esta factura fue reembolsada
             </p>
             <p className="text-[14px] leading-relaxed text-[#EDF7F0]/80">
-              El importe ya se devolvió y el documento queda como constancia.
-              Si tienes dudas, escríbenos.
+              El importe ya se devolvió y el documento queda como constancia. Si
+              tienes dudas, escríbenos.
             </p>
           </div>
         )}
@@ -940,12 +940,13 @@ export function FacturaPublica({
                           {concepto.nota}
                         </div>
                       )}
-                      {concepto.proximamente && concepto.proximamente.length > 0 && (
-                        <div className="mt-1 rounded-lg border border-dashed border-[#EDF7F0]/20 px-2.5 py-2 text-[12px] text-[#EDF7F0]/70">
-                          Próximamente, sin coste extra:{" "}
-                          {concepto.proximamente.join(" · ")}
-                        </div>
-                      )}
+                      {concepto.proximamente &&
+                        concepto.proximamente.length > 0 && (
+                          <div className="mt-1 rounded-lg border border-dashed border-[#EDF7F0]/20 px-2.5 py-2 text-[12px] text-[#EDF7F0]/70">
+                            Próximamente, sin coste extra:{" "}
+                            {concepto.proximamente.join(" · ")}
+                          </div>
+                        )}
                     </div>
                   )}
                 </div>
@@ -986,11 +987,38 @@ export function FacturaPublica({
               <h3 className="font-lv-display text-[15px] font-semibold">
                 Información particular de tu contratación
               </h3>
-              <CampoContrato
-                etiqueta="Nombre del negocio"
-                valor={contrato.negocio}
-                onChange={(valor) => actualizarContrato("negocio", valor)}
-              />
+              <div className="flex flex-col gap-2.5 rounded-xl border border-[#EDF7F0]/10 bg-[#08130D] px-3 py-3">
+                <p className="text-[11px] uppercase tracking-[0.08em] text-[#EDF7F0]/55">
+                  Ya aprobado en tu factura
+                </p>
+                <dl className="flex flex-col gap-2 text-[13px]">
+                  {(
+                    [
+                      ["Negocio", contrato.negocio],
+                      ["Pack contratado", contrato.servicios],
+                      ["Fecha de inicio", contrato.fechaInicio],
+                      ["Precio y moneda", contrato.precio],
+                      ["Periodicidad de pago", contrato.periodicidad],
+                      ["Promoción aplicada", contrato.promocion],
+                    ] as const
+                  ).map(([etiqueta, texto]) => (
+                    <div key={etiqueta} className="flex flex-col gap-0.5">
+                      <dt className="text-[11px] uppercase tracking-[0.08em] text-[#EDF7F0]/55">
+                        {etiqueta}
+                      </dt>
+                      <dd className="text-[#EDF7F0]">{texto.trim() || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-[11px] leading-relaxed text-[#EDF7F0]/55">
+                  Esto es lo que ya viste y aprobaste. Si algo no coincide,
+                  escríbenos antes de firmar.
+                </p>
+              </div>
+
+              <h3 className="font-lv-display text-[14px] font-semibold text-[#EDF7F0]/85">
+                Completa tus datos
+              </h3>
               <CampoContrato
                 etiqueta="Titular o representante"
                 requerido
@@ -998,58 +1026,27 @@ export function FacturaPublica({
                 onChange={(valor) => actualizarContrato("titular", valor)}
               />
               <CampoContrato
-                etiqueta="Servicios contratados"
-                multilinea
-                valor={contrato.servicios}
-                onChange={(valor) => actualizarContrato("servicios", valor)}
-              />
-              <CampoContrato
-                etiqueta="Fecha de inicio"
-                valor={contrato.fechaInicio}
-                onChange={(valor) => actualizarContrato("fechaInicio", valor)}
-              />
-              <CampoContrato
-                etiqueta="Precio y moneda"
-                valor={contrato.precio}
-                onChange={(valor) => actualizarContrato("precio", valor)}
-              />
-              <CampoContrato
-                etiqueta="Periodicidad de pago"
-                valor={contrato.periodicidad}
-                onChange={(valor) => actualizarContrato("periodicidad", valor)}
-              />
-              <CampoContrato
-                etiqueta="Promoción aplicada"
-                valor={contrato.promocion}
-                onChange={(valor) => actualizarContrato("promocion", valor)}
-              />
-              <CampoContrato
                 etiqueta="Canal de contacto asignado"
                 valor={contrato.canal}
                 onChange={(valor) => actualizarContrato("canal", valor)}
               />
               <CampoContrato
-                etiqueta="Días de atención de La Verde"
-                valor={contrato.diasAtencion}
-                onChange={(valor) => actualizarContrato("diasAtencion", valor)}
-                ayuda="Sustituye el hueco de días de atención en el contrato."
-              />
-              <CampoContrato
-                etiqueta="Horario de atención de La Verde"
-                valor={contrato.horarioAtencion}
-                onChange={(valor) =>
-                  actualizarContrato("horarioAtencion", valor)
-                }
-                ayuda="Incluye la zona horaria."
-              />
-              <CampoContrato
                 etiqueta="Observaciones y condiciones particulares"
                 multilinea
                 valor={contrato.observaciones}
-                onChange={(valor) =>
-                  actualizarContrato("observaciones", valor)
-                }
+                onChange={(valor) => actualizarContrato("observaciones", valor)}
               />
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#EDF7F0]/10 bg-[#08130D] px-3 py-2.5">
+                <Clock size={16} className="mt-0.5 shrink-0 text-[#9BE3B4]" />
+                <div className="flex flex-col gap-0.5 text-[12px] leading-relaxed text-[#EDF7F0]/70">
+                  <span className="font-lv-display text-[13px] font-semibold text-[#EDF7F0]/85">
+                    Atención de La Verde
+                  </span>
+                  <span>
+                    {ATENCION_DIAS} · {ATENCION_HORARIO}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="flex flex-col gap-3 border-t border-[#EDF7F0]/10 pt-3">
@@ -1059,35 +1056,24 @@ export function FacturaPublica({
               <p className="text-[13px] leading-relaxed text-[#EDF7F0]/80">
                 Con mi firma o aceptación correspondiente, confirmo que he
                 recibido este documento y conozco las condiciones generales de
-                prestación, soporte, seguimiento, cancelación y reembolso de
-                los servicios de La Verde.
+                prestación, soporte, seguimiento, cancelación y reembolso de los
+                servicios de La Verde.
               </p>
-              <CampoContrato
-                etiqueta="Nombre del representante"
-                requerido
-                valor={contrato.representante}
-                onChange={(valor) =>
-                  actualizarContrato("representante", valor)
-                }
-              />
               <CampoContrato
                 etiqueta="Firma"
                 requerido
                 valor={contrato.firma}
                 onChange={(valor) => actualizarContrato("firma", valor)}
-                ayuda="Escribe tu nombre completo como firma."
-              />
-              <CampoContrato
-                etiqueta="Fecha"
-                valor={contrato.fechaFirma}
-                onChange={(valor) => actualizarContrato("fechaFirma", valor)}
+                ayuda="Escribe tu nombre completo como firma. La fecha se registra automáticamente."
               />
 
               <label className="flex items-start gap-2 text-[13px] leading-relaxed text-[#EDF7F0]/80">
                 <input
                   type="checkbox"
                   checked={aceptaContrato}
-                  onChange={(evento) => setAceptaContrato(evento.target.checked)}
+                  onChange={(evento) =>
+                    setAceptaContrato(evento.target.checked)
+                  }
                   className="mt-0.5 size-4 shrink-0 accent-[#35AF6D]"
                 />
                 <span>
@@ -1283,9 +1269,7 @@ export function FacturaPublica({
               y eliges cómo pagar en el siguiente paso.
             </span>
             <span>
-              {factura.oferta2x1
-                ? "El 2×1 aplica solo al primer pago. "
-                : ""}
+              {factura.oferta2x1 ? "El 2×1 aplica solo al primer pago. " : ""}
               Sin permanencia: cancelas cuando quieras.
             </span>
           </DialogDescription>
@@ -1298,9 +1282,7 @@ export function FacturaPublica({
             disabled={aceptando}
             className={BOTON_PRIMARIO}
           >
-            {aceptando ? (
-              <Loader2 size={17} className="animate-spin" />
-            ) : null}
+            {aceptando ? <Loader2 size={17} className="animate-spin" /> : null}
             {aceptando ? "Confirmando…" : "Sí, acepto"}
           </button>
           <button
@@ -1328,8 +1310,8 @@ export function FacturaPublica({
           <DialogDescription className="flex flex-col gap-2 text-[15px] leading-relaxed text-[#EDF7F0]/80">
             <span>
               Te llevamos al WhatsApp de La Verde con este mensaje ya escrito.
-              Allí confirmamos que la factura es real y te damos los datos de
-              la tarjeta para transferir.
+              Allí confirmamos que la factura es real y te damos los datos de la
+              tarjeta para transferir.
             </span>
           </DialogDescription>
 
@@ -1401,11 +1383,7 @@ export function FacturaPublica({
                 <p key={parrafo}>{parrafo}</p>
               ))}
               {CONTRATO_SECCIONES.map((bloque, indice) => (
-                <BloqueContratoVista
-                  key={indice}
-                  bloque={bloque}
-                  datos={contrato}
-                />
+                <BloqueContratoVista key={indice} bloque={bloque} />
               ))}
 
               <section className="flex flex-col gap-2 rounded-[14px] bg-[#16212B] p-3">
@@ -1430,9 +1408,7 @@ export function FacturaPublica({
                       <dt className="text-[11px] uppercase tracking-[0.08em] text-[#EDF7F0]/55">
                         {etiqueta}
                       </dt>
-                      <dd className="text-[#EDF7F0]">
-                        {texto.trim() || "—"}
-                      </dd>
+                      <dd className="text-[#EDF7F0]">{texto.trim() || "—"}</dd>
                     </div>
                   ))}
                 </dl>
@@ -1542,38 +1518,28 @@ function CampoContrato({
 }
 
 /** Una sección del contrato tal como se lee en pantalla. */
-function BloqueContratoVista({
-  bloque,
-  datos,
-}: {
-  bloque: BloqueContrato;
-  datos: DatosContrato;
-}) {
+function BloqueContratoVista({ bloque }: { bloque: BloqueContrato }) {
   return (
     <div className="flex flex-col gap-2">
       {bloque.titulo && (
         <h4 className="font-lv-display text-[15px] font-semibold text-[#9BE3B4]">
-          {resolverTokens(bloque.titulo, datos)}
+          {bloque.titulo}
         </h4>
       )}
       {bloque.parrafos?.map((parrafo) => (
-        <p key={parrafo}>{resolverTokens(parrafo, datos)}</p>
+        <p key={parrafo}>{parrafo}</p>
       ))}
       {bloque.puntos && bloque.puntos.length > 0 && (
         <ul className="flex flex-col gap-1 pl-5">
           {bloque.puntos.map((punto) => (
             <li key={punto} className="list-disc">
-              {resolverTokens(punto, datos)}
+              {punto}
             </li>
           ))}
         </ul>
       )}
       {bloque.subsecciones?.map((subseccion, indice) => (
-        <BloqueContratoVista
-          key={indice}
-          bloque={subseccion}
-          datos={datos}
-        />
+        <BloqueContratoVista key={indice} bloque={subseccion} />
       ))}
     </div>
   );

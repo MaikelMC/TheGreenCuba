@@ -7,9 +7,6 @@ import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/legal";
  * secciones para poder pintarlo en pantalla y dentro de la descarga. Los
  * huecos que dependen de la contratación concreta —negocio, titular, precio,
  * fechas— no viven aquí: se completan con `DatosContrato`.
- *
- * `{{DIAS}}` y `{{HORARIO}}` son los únicos datos de La Verde que todavía no
- * están fijados; se sustituyen con lo que se escriba en el formulario.
  */
 export interface BloqueContrato {
   titulo?: string;
@@ -20,6 +17,13 @@ export interface BloqueContrato {
 
 export const CONTRATO_TITULO =
   "Guía de bienvenida, servicio y compromiso con nuestros clientes";
+
+/**
+ * El horario de atención lo fija La Verde, no el cliente: se muestra tal cual
+ * en la factura y en el contrato descargado.
+ */
+export const ATENCION_DIAS = "Lunes a viernes";
+export const ATENCION_HORARIO = "9:00 a. m. – 6:00 p. m. (hora de Cuba)";
 
 export const CONTRATO_INTRO: string[] = [
   "Gracias por confiar en La Verde.",
@@ -216,8 +220,8 @@ export const CONTRATO_SECCIONES: BloqueContrato[] = [
         titulo: "¿Cuándo recibirás atención?",
         parrafos: [
           "Nuestro horario ordinario de atención será:",
-          "Días: {{DIAS}}",
-          "Horario: {{HORARIO}}",
+          `Días: ${ATENCION_DIAS}`,
+          `Horario: ${ATENCION_HORARIO}`,
           "Como objetivo de atención, procuraremos ofrecer una primera respuesta dentro de un día hábil.",
           "El tiempo de resolución dependerá de la naturaleza y complejidad de cada solicitud. Una incidencia que requiera investigación técnica o intervención de terceros puede necesitar más tiempo.",
           "Los servicios de soporte ordinario no implican disponibilidad técnica permanente las 24 horas, salvo que se haya acordado expresamente.",
@@ -296,7 +300,10 @@ export const CONTRATO_SECCIONES: BloqueContrato[] = [
     parrafos: [
       "Para proteger tu información y garantizar que recibas atención de personas autorizadas, La Verde utilizará exclusivamente sus canales oficiales. Los canales públicos oficiales son:",
     ],
-    puntos: ["Sitio web: https://laverde.kynari.dev", "Instagram: @laverdecuba"],
+    puntos: [
+      "Sitio web: https://laverde.kynari.dev",
+      "Instagram: @laverdecuba",
+    ],
     subsecciones: [
       {
         parrafos: [
