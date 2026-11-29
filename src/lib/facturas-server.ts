@@ -1,6 +1,7 @@
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import { db } from "@/lib/db";
+import { invalidarCatalogo } from "@/lib/db/queries";
 import {
   facturas,
   packsMedida,
@@ -865,6 +866,11 @@ export interface ActorReembolso {
  * que se cobró y lo que se devolvió. El descuento va al mes **del pago
  * devuelto**, no al mes en que se pulsa «reembolsar»: devolver en noviembre
  * una factura de octubre corrige octubre.
+ *
+ * Si la factura se cobró en el mes en curso, el reembolso también apaga lo que
+ * ese pago activó (`revocarServicios`): el negocio no se queda con el servicio
+ * que le devolvieron. Una factura de un mes anterior no se revoca, porque el
+ * servicio ya se disfrutó y su renovación pudo cobrarse aparte.
  */
 export async function reembolsarFactura(
   id: string,
@@ -895,7 +901,7 @@ export async function reembolsarFactura(
 
   const [pago] = factura.pagoId
     ? await db
-        .select({ montoCentavos: pagos.montoCentavos })
+        .select()
         .from(pagos)
         .where(eq(pagos.id, factura.pagoId))
         .limit(1)
@@ -919,7 +925,13 @@ export async function reembolsarFactura(
     registradoPorNombre: actor?.nombre || "Administración",
   };
 
+  /* Sin fila de pago (facturas antiguas pagadas por fuera) la fecha y el
+     concepto salen del propio documento. */
+  const fechaCobro =
+    pago?.pagadoEn ?? pago?.createdAt ?? factura.pagadaEn ?? factura.creadoEn;
+
   let actualizada: typeof facturas.$inferSelect | undefined;
+  let revocado = false;
 
   try {
     await db.transaction(async (tx) => {
@@ -952,6 +964,13 @@ export async function reembolsarFactura(
           409,
         );
       }
+
+      /* Mismo mes: la factura y lo que activó se deshacen juntos. */
+      if (mismoMesUTC(fechaCobro, ahora)) {
+        await revocarServicios(tx, fila, pago ?? null);
+        revocado = true;
+      }
+
       actualizada = fila;
     });
   } catch (error) {
@@ -968,7 +987,79 @@ export async function reembolsarFactura(
     );
   }
 
+  /* La ficha cacheada lleva la suscripción dentro: sin esto el mapa y la
+     lista siguen enseñando el plan hasta 5 minutos. */
+  if (revocado) invalidarCatalogo();
+
   return aFacturaResumen(actualizada, reembolso);
+}
+
+/** La transacción de Drizzle, para escribir dentro del reembolso. */
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** ¿Las dos fechas caen en el mismo mes del calendario (UTC)? */
+function mismoMesUTC(a: Date, b: Date): boolean {
+  return (
+    a.getUTCFullYear() === b.getUTCFullYear() &&
+    a.getUTCMonth() === b.getUTCMonth()
+  );
+}
+
+/**
+ * Apaga lo que activó un pago: la otra cara de `aplicarDerecho`.
+ *
+ * Se llama dentro de la transacción del reembolso, así que la factura y lo
+ * contratado cambian juntos o no cambian. Cada caso mira solo lo suyo:
+ *
+ * - Plan: si el negocio sigue con ese plan se le deja en `gratis` y sin
+ *   vencimiento. Si ya pagó otro plan, no se le toca.
+ * - Pack a medida: vuelve a `enviado`, sin fecha de pago ni de vencimiento, de
+ *   modo que administración pueda emitirle otra factura si quiere cobrarlo. Si
+ *   ya hay otro pack en trámite queda `cancelado`, que también apaga sus
+ *   funciones y respeta el índice de un solo pack pendiente.
+ * - Los módulos sueltos no se tocan: se compran aparte y el pack los da por
+ *   `funciones`, no por `suscripciones.modulos`.
+ */
+async function revocarServicios(
+  tx: Tx,
+  factura: typeof facturas.$inferSelect,
+  pago: (typeof pagos.$inferSelect) | null,
+): Promise<void> {
+  if (factura.tipo === "pack_medida") {
+    const packId = factura.packId ?? pago?.packMedidaId ?? null;
+    if (!packId) return;
+
+    /* Vuelve a «enviado» para poder cobrarlo otra vez, salvo que el negocio ya
+       tenga otro pack en trámite: el índice parcial solo admite uno. */
+    const estado = sql`case
+      when exists (
+        select 1 from ${packsMedida}
+        where ${packsMedida.negocioId} = ${factura.negocioId}
+          and ${packsMedida.id} <> ${packId}
+          and ${packsMedida.estado} in ('solicitado', 'borrador', 'enviado')
+      ) then 'cancelado'
+      else 'enviado'
+    end`;
+
+    await tx
+      .update(packsMedida)
+      .set({ estado, pagadoEn: null, venceEn: null })
+      .where(and(eq(packsMedida.id, packId), eq(packsMedida.estado, "pagado")));
+    return;
+  }
+
+  const plan = factura.planClave ?? pago?.clave ?? null;
+  if (!plan) return;
+
+  await tx
+    .update(suscripciones)
+    .set({ plan: "gratis", estado: "activa", venceEn: null })
+    .where(
+      and(
+        eq(suscripciones.negocioId, factura.negocioId),
+        sql`${suscripciones.plan} = ${plan}`,
+      ),
+    );
 }
 
 /** Cancela las propuestas activas de un pack que se cerró o volvió a borrador. */

@@ -7,6 +7,7 @@ import {
   businessOwners,
   pagos,
   places,
+  reembolsosFacturas,
   suscripciones,
   users,
 } from "@/lib/db/schema";
@@ -17,6 +18,11 @@ import {
  * Un negocio es de un afiliado cuando su dueño se registró con el enlace del
  * afiliado (`users.referred_by`). Solo cuentan los negocios que **pagaron**: los
  * pagos `pagado` de QvaPay en `pagos`. La comisión no se guarda; se calcula aquí.
+ *
+ * Un pago reembolsado no genera comisión: el dinero volvió. El reembolso vive
+ * en `reembolsos_facturas.pago_id`; se marca el pago en vez de quitarlo de la
+ * lista para que una renovación posterior siga siendo renovación y no vuelva a
+ * cobrar el 30 % del primer pago.
  */
 export const REGLAS_AFILIADOS = {
   /** Del primer pago del negocio (con «paga 1, llévate 2» ese pago cubre 2 meses). */
@@ -128,32 +134,49 @@ export async function resumenAfiliado(afiliadoId: string): Promise<ResumenAfilia
   const ids = filas.map((f) => f.id);
   const pagados = ids.length
     ? await db
-        .select({ negocioId: pagos.negocioId, monto: pagos.montoCentavos, pagadoEn: pagos.pagadoEn, createdAt: pagos.createdAt })
+        .select({ id: pagos.id, negocioId: pagos.negocioId, monto: pagos.montoCentavos, pagadoEn: pagos.pagadoEn, createdAt: pagos.createdAt })
         .from(pagos)
         .where(and(inArray(pagos.negocioId, ids), eq(pagos.estado, "pagado"), eq(pagos.metodo, "qvapay")))
         .orderBy(asc(pagos.pagadoEn))
     : [];
 
-  const porNegocio = new Map<string, { monto: number; fecha: Date }[]>();
+  // Pagos devueltos: se buscan una vez para todos los negocios del afiliado.
+  const devueltos = new Set(
+    ids.length
+      ? (
+          await db
+            .select({ pagoId: reembolsosFacturas.pagoId })
+            .from(reembolsosFacturas)
+            .innerJoin(pagos, eq(pagos.id, reembolsosFacturas.pagoId))
+            .where(inArray(pagos.negocioId, ids))
+        )
+          .map((r) => r.pagoId)
+          .filter((pagoId): pagoId is string => pagoId !== null)
+      : [],
+  );
+
+  const porNegocio = new Map<string, { monto: number; fecha: Date; devuelto: boolean }[]>();
   for (const p of pagados) {
     const lista = porNegocio.get(p.negocioId) ?? [];
-    lista.push({ monto: p.monto, fecha: p.pagadoEn ?? p.createdAt });
+    lista.push({ monto: p.monto, fecha: p.pagadoEn ?? p.createdAt, devuelto: devueltos.has(p.id) });
     porNegocio.set(p.negocioId, lista);
   }
 
   // Primero el estado de cada negocio, porque el porcentaje recurrente depende de cuántos pagan a la vez.
   const base = filas.map((f) => {
     const lista = porNegocio.get(f.id) ?? [];
+    // Un pago devuelto no sostiene la suscripción: solo cuentan los que se quedaron.
+    const vivos = lista.filter((p) => !p.devuelto);
     const vence = f.venceEn ? f.venceEn.getTime() : null;
-    const vigente = lista.length > 0 && f.estadoSuscripcion === "activa" && vence !== null && vence > ahora;
-    const estado: EstadoNegocio = !lista.length
+    const vigente = vivos.length > 0 && f.estadoSuscripcion === "activa" && vence !== null && vence > ahora;
+    const estado: EstadoNegocio = !vivos.length
       ? "registrado"
       : !vigente
         ? "baja"
         : vence! - ahora < R.diasAvisoVence * DIA
           ? "vence"
           : "activo";
-    return { f, lista, estado };
+    return { f, lista, vivos, estado };
   });
   const pagando = base.filter((b) => b.estado === "activo" || b.estado === "vence").length;
   const pct = pagando >= R.negociosParaSubir ? R.recurrenteAlto : R.recurrente;
@@ -166,11 +189,14 @@ export async function resumenAfiliado(afiliadoId: string): Promise<ResumenAfilia
   let ultimo: Date | null = null;
   const mesesMap = new Map<string, { comision: number; nuevos: number }>();
 
-  const negocios: NegocioAfiliado[] = base.map(({ f, lista, estado }) => {
+  const negocios: NegocioAfiliado[] = base.map(({ f, lista, vivos, estado }) => {
     const primero = lista[0]?.fecha ?? null;
     const limite = primero ? primero.getTime() + R.mesesRecurrente * 30 * DIA : 0;
     let comision = 0;
     lista.forEach((p, i) => {
+      /* El devuelto conserva su puesto en la lista: no cobra nada y la
+         siguiente renovación sigue siendo del 10 %, no un «primer pago» nuevo. */
+      if (p.devuelto) return;
       const c = i === 0 ? Math.round(p.monto * R.primerPago) : p.fecha.getTime() <= limite ? Math.round(p.monto * pct) : 0;
       comision += c;
       if (ahora - p.fecha.getTime() < R.diasRetencion * DIA) pendiente += c;
@@ -183,8 +209,9 @@ export async function resumenAfiliado(afiliadoId: string): Promise<ResumenAfilia
       mesesMap.set(mesPago, mr);
     });
     generado += comision;
-    if (primero && mesActual(primero) === mes) nuevosEsteMes++;
-    const ultimoMonto = lista.at(-1)?.monto ?? 0;
+    const primerVivo = vivos[0]?.fecha ?? null;
+    if (primerVivo && mesActual(primerVivo) === mes) nuevosEsteMes++;
+    const ultimoMonto = vivos.at(-1)?.monto ?? 0;
     const sigue = (estado === "activo" || estado === "vence") && ahora <= limite;
     return {
       id: f.id,
@@ -192,8 +219,8 @@ export async function resumenAfiliado(afiliadoId: string): Promise<ResumenAfilia
       plan: f.plan,
       estado,
       venceEn: f.venceEn,
-      primerPago: primero,
-      pagos: lista.length,
+      primerPago: primerVivo,
+      pagos: vivos.length,
       comisionUsdCentavos: comision,
       porMesUsdCentavos: sigue ? Math.round(ultimoMonto * pct) : 0,
     };

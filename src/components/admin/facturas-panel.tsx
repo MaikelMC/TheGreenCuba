@@ -404,8 +404,11 @@ export function FacturasPanel({
               <AlertTriangle size={18} className="mt-[1px] shrink-0" />
               <p>
                 El importe se descontará en Ingresos del facturado del mes en
-                que se pagó esta factura. La factura quedará marcada como
-                reembolsada y el motivo se guarda en el registro de control.
+                que se pagó esta factura. Si se pagó este mes, el negocio
+                pierde además lo que activó ese pago: el plan vuelve a gratis
+                y el pack a medida queda sin pagar. La factura quedará marcada
+                como reembolsada y el motivo se guarda en el registro de
+                control.
               </p>
             </div>
 
@@ -434,8 +437,9 @@ export function FacturasPanel({
                 className="mt-[3px] h-4 w-4 rounded border-ink/20 accent-verde-500"
               />
               <span>
-                Confirmo que quiero reembolsar esta factura y que el importe se
-                descuente del facturado del mes en que se pagó.
+                Confirmo que quiero reembolsar esta factura, que el importe se
+                descuente del facturado del mes en que se pagó y que, si fue
+                este mes, se desactiven los servicios que pagó.
               </span>
             </label>
 
