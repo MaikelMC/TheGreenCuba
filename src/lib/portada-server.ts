@@ -2,7 +2,12 @@ import { estadoAhora } from "@/lib/ficha/horario";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
 import { isOpenNow } from "@/lib/place-filters";
-import { leerRanking, ultimoPeriodo, type PuestoPublico } from "@/lib/ranking-server";
+import { gte, sql } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
+import { PORTADA } from "@/content/portada";
+import { ordenarDomicilio, ordenarPorInteracciones } from "@/lib/portada-orden";
+import { db } from "@/lib/db";
+import { eventosDiarios } from "@/lib/db/schema";
 import type { UserPlace } from "@/lib/places-store";
 import { provinciaDeSlog } from "@/lib/map/provincias";
 import {
@@ -31,8 +36,11 @@ export const MAX_ABIERTOS = 3;
 
 export interface LugarPortada {
   id: string;
+  slug: string;
   /** La URL de su ficha (`/<provincia>/<slug>`). */
   href: string;
+  /** Reparte a domicilio: el mismo dato que el filtro «A domicilio» del mapa. */
+  aDomicilio: boolean;
   name: string;
   category: string;
   barrio: string;
@@ -53,13 +61,24 @@ export interface CategoriaPortada {
   total: number;
 }
 
+/** Un negocio con su puesto por interacciones de los últimos 30 días. */
+export interface LugarTop extends LugarPortada {
+  posicion: number;
+  interacciones: number;
+}
+
 export interface Portada {
   ciudad: string;
   abiertos: LugarPortada[];
   cerrados: LugarPortada[];
   categorias: CategoriaPortada[];
   provincias: string[];
-  ranking: PuestoPublico[];
+  /** Todos los publicados con alguna interacción, de más a menos. */
+  top: LugarTop[];
+  /** Los que reparten a domicilio, el destacado primero (ver `content/portada.ts`). */
+  domicilio: LugarTop[];
+  /** `true` si el primero de `domicilio` es de verdad el de más interacciones. */
+  domicilioPrimeroEsTop: boolean;
 }
 
 const VACIA: Portada = {
@@ -68,8 +87,39 @@ const VACIA: Portada = {
   cerrados: [],
   categorias: [],
   provincias: [],
-  ranking: [],
+  top: [],
+  domicilio: [],
+  domicilioPrimeroEsTop: false,
 };
+
+/** Días que cuenta el «Top del mes» de la portada. */
+const DIAS_TOP = 30;
+
+/**
+ * Interacciones por negocio en los últimos 30 días: aperturas de la ficha y de
+ * la carta, y toques en WhatsApp, llamar, cómo llegar, reservar y seguir. Es
+ * la suma de `conteo` de `eventos_diarios`, la misma tabla que alimenta las
+ * estadísticas del panel del dueño. Cacheada una hora: es un orden, no un
+ * marcador en vivo.
+ */
+const interaccionesRecientes = unstable_cache(
+  async (): Promise<[string, number][]> => {
+    const desde = new Date(Date.now() - DIAS_TOP * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    const filas = await db
+      .select({
+        negocioId: eventosDiarios.negocioId,
+        total: sql<number>`coalesce(sum(${eventosDiarios.conteo}), 0)::int`,
+      })
+      .from(eventosDiarios)
+      .where(gte(eventosDiarios.fecha, desde))
+      .groupBy(eventosDiarios.negocioId);
+    return filas.map((fila) => [fila.negocioId, Number(fila.total)]);
+  },
+  ["portada-interacciones-30d"],
+  { revalidate: 3600 },
+);
 
 /** Sin tildes y en minúsculas: «Santiago» y «santiago» son la misma ciudad. */
 function normalizar(valor: string | null | undefined): string {
@@ -109,7 +159,9 @@ function aLugar(
   const abierto = estaAbierto(place, now);
   return {
     id: place.id,
+    slug: place.slug,
     href: fichaPath(place, categorias),
+    aDomicilio: place.entrega?.domicilio === true,
     name: place.name,
     category: place.category,
     barrio: place.barrio ?? "",
@@ -122,31 +174,13 @@ function aLugar(
   };
 }
 
-/**
- * El ranking del último mes calculado, con un puesto por negocio.
- *
- * Un negocio puede ganar en su categoría **y** su municipio, y en el carril no
- * se quiere la misma tarjeta dos veces. Se toma el primero de sus puestos, que
- * es el que ya viene ordenado por posición.
- */
-function unPuestoPorNegocio(puestos: PuestoPublico[]): PuestoPublico[] {
-  const vistos = new Set<string>();
-  const unicos: PuestoPublico[] = [];
-  for (const puesto of puestos) {
-    if (vistos.has(puesto.negocioId)) continue;
-    vistos.add(puesto.negocioId);
-    unicos.push(puesto);
-  }
-  return unicos;
-}
-
 export async function cargarPortada(): Promise<Portada> {
   try {
     const now = new Date();
-    const [lugares, categorias, periodo] = await Promise.all([
+    const [lugares, categorias, interacciones] = await Promise.all([
       listPlaces({ onlyActive: true, limit: 200 }),
       listCategories(),
-      ultimoPeriodo(),
+      interaccionesRecientes().catch(() => [] as [string, number][]),
     ]);
 
     const publicados = lugares.filter(
@@ -216,9 +250,15 @@ export async function cargarPortada(): Promise<Portada> {
       })
       .sort((a, b) => a.localeCompare(b, "es"));
 
-    const ranking = periodo
-      ? unPuestoPorNegocio(await leerRanking(periodo)).slice(0, 10)
-      : [];
+    /* «Top del mes»: todos los publicados con alguna interacción en 30 días,
+       de más a menos. Los que no tienen ninguna no entran: un «Top» con cero
+       visitas sería decir algo que no pasó. */
+    const porInteracciones = ordenarPorInteracciones(
+      publicados.map((p) => aLugar(p, now, slugsCategorias)),
+      new Map(interacciones),
+    );
+    const top = porInteracciones.filter((lugar) => lugar.interacciones > 0);
+    const domicilio = ordenarDomicilio(porInteracciones, PORTADA.destacadoDomicilio);
 
     return {
       ciudad: CIUDAD_POR_DEFECTO,
@@ -226,7 +266,9 @@ export async function cargarPortada(): Promise<Portada> {
       cerrados,
       categorias: categoriasPortada.slice(0, 8),
       provincias,
-      ranking,
+      top,
+      domicilio: domicilio.lista,
+      domicilioPrimeroEsTop: domicilio.primeroEsTop,
     };
   } catch (error) {
     console.error("[portada]", error);

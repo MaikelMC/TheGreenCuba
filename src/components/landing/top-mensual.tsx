@@ -1,54 +1,51 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
-import type { PuestoPublico } from "@/lib/ranking-server";
+import type { LugarTop } from "@/lib/portada-server";
 import { Reveal } from "./reveal";
 
-/**
- * El «Top del mes» con los ganadores reales del último mes cerrado.
- *
- * En móvil es un carril horizontal sin barra visible: se desliza con el dedo y
- * las tarjetas son enlaces normales, así que funciona sin JavaScript. Desde
- * `lg` pasa a una rejilla de tres, que es como el mockup lo enseña en
- * escritorio; el resto del podio sigue en `/ranking`, que es adonde lleva el
- * botón.
- *
- * Si el job mensual no ha corrido nunca, la sección no se pinta: no hay podio
- * que enseñar.
- */
-function TarjetaPuesto({ puesto }: { puesto: PuestoPublico }) {
+function TarjetaTop({ lugar }: { lugar: LugarTop }) {
   return (
     <Link
-      href={puesto.href} data-evento="landing_place_click" data-negocio={puesto.negocioId} data-meta-seccion="top"
-      className="group flex w-[240px] shrink-0 flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card lg:w-auto"
+      href={lugar.href}
+      data-evento="landing_place_click"
+      data-negocio={lugar.id}
+      data-meta-seccion="top"
+      className="group flex h-full w-[240px] shrink-0 flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card lg:w-auto"
     >
       <div className="flex items-center gap-3">
         <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">
-          {puesto.logoUrl ? (
-            <Image src={puesto.logoUrl} alt={`Logo de ${puesto.nombre}`} fill sizes="44px" className="object-cover" />
+          {lugar.logoUrl ? (
+            <Image src={lugar.logoUrl} alt={`Logo de ${lugar.name}`} fill sizes="44px" className="object-cover" />
           ) : (
             <Trophy size={18} strokeWidth={1.8} aria-hidden />
           )}
         </span>
         <span className="min-w-0">
           <span className="block truncate font-lv-display text-sm font-semibold text-ink group-hover:text-verde-700">
-            {puesto.nombre}
+            {lugar.name}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-ink-soft/70">
-            {puesto.categoriaNombre} · {puesto.municipio}
+          <span className="mt-0.5 block truncate text-xs text-ink-soft/75">
+            {[lugar.category, lugar.barrio || lugar.city].filter(Boolean).join(" · ")}
           </span>
         </span>
       </div>
       <span className="inline-flex w-fit items-center gap-1 rounded-full bg-verde-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-verde-800">
         <Trophy size={10} aria-hidden />
-        Top del mes · {puesto.posicion}º
+        Top del mes · {lugar.posicion}º
       </span>
     </Link>
   );
 }
 
-export function TopMensual({ puestos }: { puestos: PuestoPublico[] }) {
-  if (puestos.length === 0) return null;
+/**
+ * «Top del mes»: todos los negocios con interacciones en los últimos 30 días,
+ * en orden, del que más al que menos. Cuenta aperturas de ficha y de carta y
+ * toques en WhatsApp, llamar y cómo llegar (ver `cargarPortada`). Carrusel
+ * en el teléfono y rejilla de tres columnas en escritorio, con todos.
+ */
+export function TopMensual({ lugares }: { lugares: LugarTop[] }) {
+  if (lugares.length === 0) return null;
 
   return (
     <section className="py-8 sm:py-12">
@@ -60,8 +57,8 @@ export function TopMensual({ puestos }: { puestos: PuestoPublico[] }) {
             </p>
             <Reveal
               as="h2"
-              text="Los más visitados de su categoría."
-              accent="más visitados"
+              text="Los que más visitas y clics tienen."
+              accent="más visitas"
               className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
             />
           </div>
@@ -74,24 +71,13 @@ export function TopMensual({ puestos }: { puestos: PuestoPublico[] }) {
           </Link>
         </div>
 
-        <ul className="mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
-          {puestos.map((puesto) => (
-            <li
-              key={`${puesto.negocioId}-${puesto.categoria}-${puesto.municipio}`}
-              className="snap-start"
-            >
-              <TarjetaPuesto puesto={puesto} />
+        <ol className="mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:grid lg:grid-cols-3 lg:overflow-visible">
+          {lugares.map((lugar) => (
+            <li key={lugar.id} className="snap-start">
+              <TarjetaTop lugar={lugar} />
             </li>
           ))}
-        </ul>
-
-        <ul className="mt-6 hidden gap-3 lg:grid lg:grid-cols-3">
-          {puestos.slice(0, 3).map((puesto) => (
-            <li key={`${puesto.negocioId}-${puesto.categoria}-${puesto.municipio}`}>
-              <TarjetaPuesto puesto={puesto} />
-            </li>
-          ))}
-        </ul>
+        </ol>
       </div>
     </section>
   );

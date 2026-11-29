@@ -12,6 +12,7 @@ import { Hero } from "@/components/landing/hero";
 import { Kynari } from "@/components/landing/kynari";
 import { NegocioCTA } from "@/components/landing/negocio-cta";
 import { TopMensual } from "@/components/landing/top-mensual";
+import { ADomicilio } from "@/components/landing/a-domicilio";
 import { Footer } from "@/components/layout/footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getAppUser } from "@/lib/auth/user";
@@ -125,7 +126,11 @@ export default async function LandingPage() {
             abiertos={portada.abiertos}
             cerrados={portada.cerrados}
           />
-          <TopMensual puestos={portada.ranking} />
+          <TopMensual lugares={portada.top} />
+          <ADomicilio
+            lugares={portada.domicilio}
+            primeroEsTop={portada.domicilioPrimeroEsTop}
+          />
           <ExploraCiudad
             ciudad={portada.ciudad}
             categorias={portada.categorias}
