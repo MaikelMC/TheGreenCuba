@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ArrowUpRight } from "lucide-react";
 import { Footer } from "@/components/layout/footer";
 import { Logo } from "@/components/layout/logo";
@@ -6,9 +8,20 @@ import type { UserPlace } from "@/lib/places-store";
 import {
   absoluteUrl,
   breadcrumbJsonLd,
-  placeUrl,
+  fichaPath,
+  itemListJsonLd,
 } from "@/lib/structured-data";
+import { slugsDeCategorias } from "@/lib/ficha-url-server";
 import { PlaceLinkList } from "./place-link-list";
+
+/** Los mismos filtros que los chips de la portada, que el mapa lee de `?filtro=`. */
+const FILTROS_MAPA = [
+  { label: "Ver en el mapa", href: "/home" },
+  { label: "Abierto ahora", href: "/home?filtro=abierto" },
+  { label: "Acepta CUP", href: "/home?filtro=cup" },
+  { label: "Tiene planta", href: "/home?filtro=planta" },
+  { label: "A domicilio", href: "/home?filtro=domicilio" },
+] as const;
 
 type Crumb = { name: string; href: string };
 type HubLink = { name: string; href: string };
@@ -21,7 +34,7 @@ type HubLink = { name: string; href: string };
  * catálogo en el navegador, que es lo que hace que estas páginas sean rastreables
  * y ligeras a la vez.
  */
-export function HubPage({
+export async function HubPage({
   title,
   intro,
   eyebrow,
@@ -29,6 +42,8 @@ export function HubPage({
   links,
   linksLabel,
   places,
+  children,
+  extraJsonLd,
 }: {
   title: string;
   intro: string;
@@ -37,6 +52,10 @@ export function HubPage({
   links?: HubLink[];
   linksLabel?: string;
   places: UserPlace[];
+  /** Contenido propio entre la introducción y las fichas (el cuerpo de una guía). */
+  children?: ReactNode;
+  /** Marcado estructurado de la página que no es `ItemList` ni migas. */
+  extraJsonLd?: Record<string, unknown>;
 }) {
   const breadcrumbs = breadcrumbJsonLd(
     crumbs.map((crumb) => ({
@@ -44,32 +63,26 @@ export function HubPage({
       url: absoluteUrl(crumb.href),
     })),
   );
-  const itemList = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: title,
-    numberOfItems: places.length,
-    itemListElement: places.slice(0, 100).map((place, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      url: placeUrl(place.id),
-      name: place.name,
-    })),
-  };
+  /* Las fichas enlazan a su URL legible; los slugs de categoría dicen cuáles
+     tienen que quedarse en `/place/<id>` (ver `fichaPath`). */
+  const categorias = await slugsDeCategorias();
+  const enlaces = places.map((place) => ({
+    place,
+    href: fichaPath(place, categorias),
+  }));
+  const itemList = itemListJsonLd(
+    title,
+    enlaces.map(({ place, href }) => ({ name: place.name, url: absoluteUrl(href) })),
+  );
 
   return (
     <div className="lv-dot-grid flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(breadcrumbs).replace(/</g, "\\u003c"),
-        }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(itemList).replace(/</g, "\\u003c"),
-        }}
+      <JsonLd
+        data={[
+          breadcrumbs,
+          ...(places.length > 0 ? [itemList] : []),
+          ...(extraJsonLd ? [extraJsonLd] : []),
+        ]}
       />
 
       <header className="border-b border-ink/10">
@@ -146,7 +159,30 @@ export function HubPage({
             </nav>
           )}
 
-          <PlaceLinkList places={places} />
+          {children}
+
+          {places.length > 0 && (
+            <>
+          {/* Filtros y mapa: los filtros viven en el mapa, que ya los sabe
+              aplicar desde la URL; aquí son enlaces que funcionan sin JS. */}
+          <nav
+            aria-label="Filtrar en el mapa"
+            className="mt-gap-lg flex flex-wrap items-center gap-gap-xs"
+          >
+            {FILTROS_MAPA.map((filtro) => (
+              <Link
+                key={filtro.href}
+                href={filtro.href}
+                className="inline-flex min-h-11 items-center rounded-full border border-ink/10 bg-white px-4 font-lv-display text-small font-semibold text-ink transition-colors hover:border-verde-300 hover:bg-verde-50"
+              >
+                {filtro.label}
+              </Link>
+            ))}
+          </nav>
+
+          <PlaceLinkList places={enlaces} />
+            </>
+          )}
 
           <p className="mt-gap-xl text-small text-ink-soft/75">
             ¿Tienes un negocio en Cuba?{" "}

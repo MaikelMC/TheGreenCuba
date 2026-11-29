@@ -61,7 +61,7 @@ function Fila({ puesto }: { puesto: PuestoPublico }) {
   return (
     <li>
       <Link
-        href={`/place/${puesto.negocioId}`}
+        href={puesto.href}
         className="flex items-center gap-gap-sm rounded-xl border border-ink/5 bg-white p-gap-sm transition-colors duration-500 ease-outquint hover:border-verde-300"
       >
         <span

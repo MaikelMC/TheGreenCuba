@@ -9,6 +9,8 @@ import {
   suscripciones,
 } from "@/lib/db/schema";
 import { generateId } from "@/lib/utils";
+import { slugsDeCategorias } from "@/lib/ficha-url-server";
+import { fichaPath } from "@/lib/structured-data";
 import { TIPOS_VISTA } from "@/lib/eventos";
 import {
   DESCUENTO_PCT,
@@ -190,6 +192,10 @@ export interface PuestoPublico {
   negocioId: string;
   nombre: string;
   slug: string;
+  /** Provincia del negocio. */
+  provincia: string;
+  /** La URL de su ficha (`/<provincia>/<slug>`). */
+  href: string;
   logoUrl: string | null;
   icon: string | null;
   /** Slug de la categoría. */
@@ -215,6 +221,7 @@ export async function leerRanking(periodo: string): Promise<PuestoPublico[]> {
       municipio: rankingMensual.municipio,
       nombre: places.name,
       slug: places.slug,
+      provincia: places.province,
       logoUrl: places.logoUrl,
       icon: places.icon,
       categoriaNombre: categories.name,
@@ -229,12 +236,18 @@ export async function leerRanking(periodo: string): Promise<PuestoPublico[]> {
       asc(rankingMensual.posicion),
     );
 
+  const categorias = await slugsDeCategorias();
   return filas.map((f) => ({
+    href: fichaPath(
+      { id: f.negocioId, slug: f.slug, province: f.provincia },
+      categorias,
+    ),
     posicion: f.posicion,
     visitas: f.visitas,
     negocioId: f.negocioId,
     nombre: f.nombre,
     slug: f.slug,
+    provincia: f.provincia ?? "",
     logoUrl: f.logoUrl,
     icon: f.icon,
     categoria: f.categoria,

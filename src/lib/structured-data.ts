@@ -4,6 +4,8 @@ import { contactLinks } from "@/lib/contact-links";
 import { DIAS_SEMANA, type DiaSemana, type Horario } from "@/lib/ficha/horario";
 import { etiquetaPago } from "@/lib/ficha/pagos";
 import type { UserPlace } from "@/lib/places-store";
+import { provinciaDeSlog } from "@/lib/map/provincias";
+import { slugify } from "@/lib/utils";
 
 /**
  * El marcado estructurado de una ficha de lugar.
@@ -35,10 +37,72 @@ const SCHEMA_TYPE: Record<string, string> = {
   Cultura: "TouristAttraction",
   Naturaleza: "TouristAttraction",
   Playa: "TouristAttraction",
+  Peluquería: "HairSalon",
+  Barbería: "HairSalon",
+  Panadería: "Bakery",
+  Dulcería: "Bakery",
+  Farmacia: "Pharmacy",
+  Gimnasio: "ExerciseGym",
 };
 
-export function placeUrl(id: string): string {
-  return `${siteConfig.url.replace(/\/$/, "")}/place/${id}`;
+type FichaRef = { id: string; slug: string; province?: string | null };
+
+/**
+ * La URL legible de una ficha: `/santiago-de-cuba/yoyi-sabor`.
+ *
+ * Sale de dos datos de la base que no cambian solos: el `slug` del negocio —se
+ * calcula una vez, al crearlo, y no se reescribe— y su provincia. `/place/<id>`
+ * sigue funcionando para siempre: redirige aquí con un 301 (`src/proxy.ts`).
+ *
+ * Cae a `/place/<id>` en dos casos, para no romper nada:
+ * - sin provincia no hay primer tramo que poner;
+ * - si el slug coincide con el de una categoría, `/<provincia>/<slug>` ya es el
+ *   listado de esa categoría, que gana. `categorias` son esos slugs; quien no
+ *   los tenga a mano los omite y asume que no chocan.
+ */
+export function fichaPath(
+  place: FichaRef,
+  categorias: ReadonlySet<string> = new Set(),
+): string {
+  /* Solo provincias de verdad: la ruta de raíz da 404 a cualquier otro primer
+     tramo, así que una provincia mal escrita en la ficha no puede ser URL. */
+  const provincia = slugify(place.province ?? "");
+  if (!provinciaDeSlog(provincia) || !place.slug || categorias.has(place.slug)) {
+    return `/place/${place.id}`;
+  }
+  return `/${provincia}/${place.slug}`;
+}
+
+/**
+ * El id de una URL antigua de ficha (`/place/<id>`), o `null`. Solo la ficha en
+ * sí: `/place/<id>/carta` no es una ficha y se queda donde está.
+ */
+export function idDeFichaAntigua(pathname: string): string | null {
+  const match = /^\/place\/([^/]+)\/?$/.exec(pathname);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]!);
+  } catch {
+    return null;
+  }
+}
+
+export function fichaUrl(
+  place: FichaRef,
+  categorias?: ReadonlySet<string>,
+): string {
+  return absoluteUrl(fichaPath(place, categorias));
+}
+
+/** Las monedas que acepta, en ISO 4217. La USD Clásica (MLC) y Zelle cobran en dólares. */
+export function monedasAceptadas(payments: readonly string[]): string | undefined {
+  const monedas = new Set<string>();
+  for (const pago of payments) {
+    if (pago === "CUP") monedas.add("CUP");
+    if (pago === "USD" || pago === "MLC" || pago === "zelle") monedas.add("USD");
+    if (pago === "EUR") monedas.add("EUR");
+  }
+  return monedas.size > 0 ? [...monedas].join(", ") : undefined;
 }
 
 /** Las rutas de los hubs de categoría y ciudad. Una sola definición para que el
@@ -58,17 +122,52 @@ export function categoryCityPath(
   return `/lugares/${categorySlug}/${citySlug}`;
 }
 
-/** La página de toda una provincia: agrupa sus municipios, no solo una ciudad. */
+/** La página de toda una provincia: agrupa sus municipios, no solo una ciudad.
+    Vive en la raíz (`/santiago-de-cuba`); la ruta antigua
+    `/lugares/provincia/...` redirige con 301 (`next.config.ts`). */
 export function provincePath(provinceSlug: string): string {
-  return `/lugares/provincia/${provinceSlug}`;
+  return `/${provinceSlug}`;
 }
 
 export function provinceCategoryPath(
   categorySlug: string,
   provinceSlug: string,
 ): string {
-  return `/lugares/provincia/${provinceSlug}/${categorySlug}`;
+  return `/${provinceSlug}/${categorySlug}`;
 }
+
+/** `ItemList` de un listado. Google no lee más de 100, así que se corta ahí. */
+export function itemListJsonLd(
+  name: string,
+  items: readonly { name: string; url: string }[],
+): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name,
+    numberOfItems: items.length,
+    itemListElement: items.slice(0, 100).map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      url: item.url,
+      name: item.name,
+    })),
+  };
+}
+
+/**
+ * La tarjeta de 1200×630 de La Verde para compartir.
+ *
+ * Hace falta repetirla en cada página que declara su propio `openGraph`: Next
+ * fusiona la metadata por claves de primer nivel, así que un `openGraph` sin
+ * `images` borra la imagen del layout y WhatsApp enseña el enlace sin foto.
+ */
+export const OG_IMAGEN = {
+  url: "/api/og",
+  width: 1200,
+  height: 630,
+  alt: "La Verde · Encuentra tu lugar en Cuba",
+} as const;
 
 /** URL absoluta de una ruta interna, para JSON-LD y `sameAs`. */
 export function absoluteUrl(path: string): string {
@@ -219,8 +318,11 @@ export function menuUrl(slug: string): string {
   return `${siteConfig.url.replace(/\/$/, "")}/m/${slug}`;
 }
 
-export function placeJsonLd(place: UserPlace): Record<string, unknown> {
-  const url = placeUrl(place.id);
+export function placeJsonLd(
+  place: UserPlace,
+  categorias?: ReadonlySet<string>,
+): Record<string, unknown> {
+  const url = fichaUrl(place, categorias);
 
   return {
     "@context": "https://schema.org",
@@ -272,6 +374,7 @@ export function placeJsonLd(place: UserPlace): Record<string, unknown> {
     /* Los métodos de pago son el diferencial del producto en Cuba, así que van
        con su nombre largo. `etiquetaPago` conoce el catálogo nuevo (Zelle, otro)
        y deja pasar tal cual las claves antiguas que ya eran legibles. */
+    currenciesAccepted: monedasAceptadas(place.payments),
     paymentAccepted: place.payments.length
       ? place.payments.map(etiquetaPago).join(", ")
       : undefined,

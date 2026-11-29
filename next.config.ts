@@ -150,6 +150,24 @@ const nextConfig: NextConfig = {
      Next 16 porque no recortaba nada: el proyecto no tiene ni una Server Action
      (ningún archivo lleva `use server`). Si algún día se añade una que suba
      imágenes, vuelve como `serverActions.bodySizeLimit`. */
+  /* Las páginas por provincia vivían en `/lugares/provincia/...` y ahora están en
+     la raíz (`/santiago-de-cuba`, `/santiago-de-cuba/cafeteria`). 301 y no 308:
+     es el código que entiende cualquier rastreador y cualquier app de chat. La
+     redirección de `/place/<id>` necesita la base y vive en `src/proxy.ts`. */
+  async redirects() {
+    return [
+      {
+        source: "/lugares/provincia/:provincia",
+        destination: "/:provincia",
+        statusCode: 301,
+      },
+      {
+        source: "/lugares/provincia/:provincia/:categoria",
+        destination: "/:provincia/:categoria",
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     /* El preview histórico de Vercel no debe competir con la producción en
        los buscadores: esta cabecera le dice a cualquier rastreador que no

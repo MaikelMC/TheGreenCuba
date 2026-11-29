@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import { CategoryIcon } from "@/components/admin/category-icon";
 import type { UserPlace } from "@/lib/places-store";
+import { estadoAhora } from "@/lib/ficha/horario";
 import { placeIcon } from "@/lib/places";
 
 /**
@@ -12,19 +13,33 @@ import { placeIcon } from "@/lib/places";
  * alguien con datos móviles llegue a la ficha sin descargar una rejilla de
  * portadas. La ficha es la que enseña las fotos.
  */
-export function PlaceLinkList({ places }: { places: UserPlace[] }) {
+export function PlaceLinkList({
+  places,
+}: {
+  places: { place: UserPlace; href: string }[];
+}) {
+  /* El estado se calcula aquí, en el servidor, con la hora de Cuba: este
+     componente no se hidrata, así que no hay desajuste posible con el cliente.
+     La página se revalida cada 15 minutos. */
+  const now = new Date();
   return (
     <ul className="mt-gap-lg grid gap-gap-sm sm:grid-cols-2">
-      {places.map((place) => {
+      {places.map(({ place, href }) => {
         const location = [place.city, place.province]
           .filter(Boolean)
           .filter((value, index, list) => list.indexOf(value) === index)
           .join(" · ");
+        const estado = estadoAhora({
+          horario: place.horario ?? null,
+          schedule: place.schedule ?? "",
+          status: place.status,
+          now,
+        });
 
         return (
           <li key={place.id}>
             <Link
-              href={`/place/${place.id}`}
+              href={href}
               className="group flex h-full gap-gap-sm rounded-2xl border border-ink/10 bg-white p-gap-md shadow-soft transition duration-300 ease-outquint hover:-translate-y-[2px] hover:border-verde-300 hover:shadow-card"
             >
               <span
@@ -53,6 +68,21 @@ export function PlaceLinkList({ places }: { places: UserPlace[] }) {
                 <span className="mt-1 block text-small text-ink-soft/75">
                   {[place.category, place.barrio].filter(Boolean).join(" · ")}
                 </span>
+                {estado !== "desconocido" && (
+                  <span
+                    className={`mt-1 inline-flex items-center gap-[6px] text-meta font-semibold ${
+                      estado === "abierto" ? "text-verde-700" : "text-ink-soft/75"
+                    }`}
+                  >
+                    <span
+                      aria-hidden
+                      className={`size-2 rounded-full ${
+                        estado === "abierto" ? "bg-verde-500" : "bg-ink-soft/40"
+                      }`}
+                    />
+                    {estado === "abierto" ? "Abierto ahora" : "Cerrado ahora"}
+                  </span>
+                )}
                 {location && (
                   <span className="mt-1 flex items-center gap-[4px] text-meta text-ink-soft/75">
                     <MapPin size={12} strokeWidth={1.8} aria-hidden />

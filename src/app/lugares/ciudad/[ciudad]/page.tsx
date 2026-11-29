@@ -4,7 +4,7 @@ import { HubPage } from "@/components/directory/hub-page";
 import { siteConfig } from "@/config/site";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
-import { categoryCityPath, cityPath, provincePath } from "@/lib/structured-data";
+import { OG_IMAGEN, categoryCityPath, cityPath, provincePath } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 
 /**
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { city, places } = data;
-  const title = `Negocios y lugares en ${city}`;
+  const title = `Negocios en ${city} · abiertos ahora`;
   const description = `${places.length} ${
     places.length === 1 ? "negocio" : "negocios"
   } en ${city}: restaurantes, cafeterías, hospedajes y más, con dirección, horario y métodos de pago.`;
@@ -55,8 +55,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title,
       description,
       url: `${siteConfig.url.replace(/\/$/, "")}${cityPath(ciudad)}`,
+      images: [OG_IMAGEN],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGEN.url] },
   };
 }
 

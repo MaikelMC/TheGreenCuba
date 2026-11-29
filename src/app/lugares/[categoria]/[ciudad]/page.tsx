@@ -8,6 +8,7 @@ import {
   categoryCityPath,
   categoryPath,
   provincePath,
+  OG_IMAGEN,
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { category, city, places } = data;
-  const title = `${category.name} en ${city}`;
+  const title = `${category.name} en ${city} · abiertos ahora`;
   const description = `${places.length} ${
     places.length === 1 ? "negocio" : "negocios"
   } de ${category.name.toLowerCase()} en ${city}, con dirección, horario, precios y formas de pago.`;
@@ -63,8 +64,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title,
       description,
       url: `${siteConfig.url.replace(/\/$/, "")}${path}`,
+      images: [OG_IMAGEN],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGEN.url] },
   };
 }
 

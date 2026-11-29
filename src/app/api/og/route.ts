@@ -20,6 +20,16 @@ export async function GET(req: Request) {
   const slug = url.searchParams.get("slug");
   const id = url.searchParams.get("place");
 
+  /* La de `/negocios`: misma forma que la de un servicio, con el titular de la
+     página para dueños. */
+  if (url.searchParams.get("negocios") === "1") {
+    return tarjetaServicio({
+      nombre: "La Verde para negocios",
+      titulo: "Tu negocio en el mapa de Cuba",
+      descripcion: "Tu carta con QR, pedidos por WhatsApp y un pack a medida.",
+    });
+  }
+
   const servicioSlug = url.searchParams.get("servicio");
   if (servicioSlug) {
     const servicio = getServicio(servicioSlug);

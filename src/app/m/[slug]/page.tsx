@@ -24,9 +24,11 @@ import {
   absoluteUrl,
   breadcrumbJsonLd,
   categoryPath,
+  fichaPath,
   menuUrl,
   placeJsonLd,
 } from "@/lib/structured-data";
+import { slugsDeCategorias } from "@/lib/ficha-url-server";
 import { placeIcon } from "@/lib/places";
 import { tieneFuncion } from "@/lib/plans-server";
 import { configTasaDe } from "@/lib/tasa-server";
@@ -484,6 +486,12 @@ export default async function MenuPage({
   const closed = place.status !== "active";
   const showFichaLink =
     place.id !== DEV_PLACE_ID || canViewDevPlace(devUser?.email);
+  /* La ficha en su URL legible (`/<provincia>/<slug>`); el negocio de prueba
+     se queda en `/place/<id>`, que es la única ruta que lo sirve. */
+  const fichaHref =
+    place.id === DEV_PLACE_ID
+      ? `/place/${place.id}`
+      : fichaPath(place, await slugsDeCategorias());
 
   /* El carrito necesita **tres** síes, y se comprueban aquí, en el servidor: el
      navegador solo pinta lo que le llega.
@@ -730,7 +738,7 @@ export default async function MenuPage({
 
         {showFichaLink && (
           <Link
-            href={`/place/${place.id}`}
+            href={fichaHref}
             className="inline-flex h-11 shrink-0 items-center gap-gap-xs rounded-full border border-verde-200 bg-verde-50 px-gap-md font-lv-display text-meta font-semibold text-verde-700 transition-colors duration-500 ease-outquint hover:border-verde-300 hover:bg-verde-100 sm:text-small"
           >
             {/* El nombre corto solo en el teléfono: con el texto entero, la
@@ -966,8 +974,8 @@ export default async function MenuPage({
                 brand,
                 icon: placeIcon(place.icon, place.category),
               }}
-              fichaHref={showFichaLink ? `/place/${place.id}` : null}
-              laVerdeHref={`${siteConfig.url.replace(/\/+$/, "")}/place/${place.id}`}
+              fichaHref={showFichaLink ? fichaHref : null}
+              laVerdeHref={absoluteUrl(fichaHref)}
               groups={chipsMenu}
               resumenEntrega={resumenEntrega}
             />

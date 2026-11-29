@@ -1,45 +1,51 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HubPage } from "@/components/directory/hub-page";
-import { siteConfig } from "@/config/site";
 import { listCategories } from "@/lib/db/queries";
+import { provinciaDeSlog } from "@/lib/map/provincias";
 import {
   cargarProvincia,
   resumenProvincia,
   textoResumenProvincia,
 } from "@/lib/provincia-directorio";
 import {
+  OG_IMAGEN,
   provinceCategoryPath,
   provincePath,
 } from "@/lib/structured-data";
-import { slugify } from "@/lib/utils";
 
 /**
- * Un hub por provincia: `/lugares/provincia/santiago-de-cuba`.
+ * Un hub por provincia: `/santiago-de-cuba`. La URL antigua,
+ * `/lugares/provincia/santiago-de-cuba`, redirige aquí con 301
+ * (`next.config.ts`).
  *
- * No es lo mismo que el hub de ciudad: una provincia cubana agrupa varios
- * municipios, así que esta página enseña todo lo publicado en ella y enlaza a
- * cada categoría dentro de la provincia. El titular y la introducción se arman
- * con los números reales —cuántos hay, cuántos abiertos ahora, cuántos aceptan
- * CUP, cuántos tienen planta—, que es justo lo que un hub de ciudad no puede
- * decir sin sumar municipios.
+ * Una provincia cubana agrupa varios municipios, así que esta página enseña todo
+ * lo publicado en ella y enlaza a cada categoría dentro de la provincia. La
+ * introducción se arma con los números reales —cuántos hay, cuántos abiertos
+ * ahora, cuántos aceptan CUP, cuántos tienen planta—.
  *
- * Comparte la carcasa `HubPage`, que ya emite `BreadcrumbList` e `ItemList`; lo
- * que añade esta ruta es el nivel y sus metadatos.
+ * Es un segmento dinámico en la raíz, así que recoge cualquier URL de un solo
+ * nivel que no sea una ruta fija (`/negocios`, `/lugares`…, que ganan siempre).
+ * Lo que no es una provincia de Cuba es 404 sin preguntar a la base, y una
+ * provincia sin fichas también: no se publican páginas vacías.
  */
-export const revalidate = 3600;
+/* 15 minutos: los listados dicen cuántos están abiertos ahora. */
+export const revalidate = 900;
 
 type Params = { params: Promise<{ provincia: string }> };
 
+async function cargar(provincia: string) {
+  if (!provinciaDeSlog(provincia)) return null;
+  return cargarProvincia(provincia).catch(() => null);
+}
+
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { provincia } = await params;
-  const data = await cargarProvincia(provincia);
-  if (!data) {
-    return { title: "Provincia no encontrada", robots: { index: false, follow: true } };
-  }
+  const data = await cargar(provincia);
+  if (!data) notFound();
 
   const resumen = resumenProvincia(data.places, new Date());
-  const title = `Negocios y lugares en ${data.provincia}`;
+  const title = `Negocios en ${data.provincia} · abiertos ahora`;
   const description = `${textoResumenProvincia(data.provincia, resumen)} Dirección, horario, precios y formas de pago en cada ficha.`;
   const path = provincePath(provincia);
 
@@ -47,19 +53,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: path },
-    openGraph: {
-      type: "website",
-      title,
-      description,
-      url: `${siteConfig.url.replace(/\/$/, "")}${path}`,
-    },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { type: "website", title, description, url: path, images: [OG_IMAGEN] },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGEN.url] },
   };
 }
 
 export default async function ProvincePage({ params }: Params) {
   const { provincia } = await params;
-  const data = await cargarProvincia(provincia);
+  const data = await cargar(provincia);
   if (!data) notFound();
 
   const { provincia: nombre, places } = data;
@@ -82,9 +83,8 @@ export default async function ProvincePage({ params }: Params) {
       href: provinceCategoryPath(item.slug, provincia),
     }));
 
-  /* Las ciudades de la provincia se nombran en la introducción cuando hay más
-     de una: es la diferencia con el hub de ciudad, y ayuda a quien busca por
-     municipio. */
+  /* Las ciudades de la provincia se nombran cuando hay más de una: ayuda a
+     quien busca por municipio. */
   const municipios = Array.from(
     new Set(places.map((place) => place.city).filter((city): city is string => Boolean(city))),
   ).sort((a, b) => a.localeCompare(b, "es"));
@@ -92,7 +92,7 @@ export default async function ProvincePage({ params }: Params) {
   return (
     <HubPage
       eyebrow="Provincia"
-      title={`Negocios y lugares en ${nombre}`}
+      title={`Negocios en ${nombre}`}
       intro={[
         textoResumenProvincia(nombre, resumen),
         municipios.length > 1
@@ -103,7 +103,6 @@ export default async function ProvincePage({ params }: Params) {
         .join(" ")}
       crumbs={[
         { name: "Inicio", href: "/" },
-        { name: "Directorio", href: "/lugares" },
         { name: nombre, href: provincePath(provincia) },
       ]}
       links={categoryLinks}

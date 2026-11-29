@@ -8,9 +8,10 @@ import { Reveal } from "./reveal";
 /**
  * «Explora [ciudad]»: solo las categorías que tienen negocios publicados.
  *
- * Cada enlace va al directorio ya filtrado (`/lugares?categoria=`), que es una
- * página de servidor y funciona sin JavaScript. Debajo, las provincias que
- * tienen fichas: son el otro eje por el que se busca en Cuba.
+ * Cada enlace va al listado de la categoría en la provincia
+ * (`/santiago-de-cuba/cafeteria`), una página de servidor que funciona sin
+ * JavaScript. Debajo, las otras provincias con fichas: son el otro eje por el
+ * que se busca en Cuba.
  */
 export function ExploraCiudad({
   ciudad,
@@ -40,7 +41,7 @@ export function ExploraCiudad({
           {categorias.map((categoria) => (
             <li key={categoria.label}>
               <Link
-                href={`/lugares?categoria=${encodeURIComponent(categoria.label)}`}
+                href={categoria.href}
                 className="group flex h-full items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-verde-50 text-verde-600">
@@ -59,7 +60,7 @@ export function ExploraCiudad({
           ))}
         </ul>
 
-        {provincias.length > 1 && (
+        {provincias.length > 0 && (
           <div className="mt-8">
             <p className="text-sm font-medium text-ink-soft/75">Otras provincias</p>
             <ul className="mt-3 flex flex-wrap gap-2">

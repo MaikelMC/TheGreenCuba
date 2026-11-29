@@ -22,7 +22,8 @@ import {
   categoryPath,
   cityPath,
   provincePath,
-  placeUrl,
+  fichaPath,
+  OG_IMAGEN,
 } from "@/lib/structured-data";
 import { cn, slugify } from "@/lib/utils";
 
@@ -78,8 +79,9 @@ export async function generateMetadata({
       title: TITLE,
       description: DESCRIPTION,
       url: `${siteConfig.url.replace(/\/$/, "")}/lugares`,
+      images: [OG_IMAGEN],
     },
-    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGEN.url] },
   };
 }
 
@@ -125,9 +127,11 @@ function matches(place: UserPlace, query: string): boolean {
 function PlaceDirectoryCard({
   place,
   icon,
+  href,
 }: {
   place: UserPlace;
   icon: string;
+  href: string;
 }) {
   const cover = place.photos?.[0]?.url ?? null;
   const logo = place.logoUrl ?? null;
@@ -136,7 +140,7 @@ function PlaceDirectoryCard({
 
   return (
     <Link
-      href={`/place/${place.id}`}
+      href={href}
       className="group flex flex-row overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-soft transition duration-300 ease-outquint hover:-translate-y-[2px] hover:border-verde-300 hover:shadow-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-500 focus-visible:ring-offset-2 sm:flex-col sm:rounded-3xl"
     >
       {/* En móvil la tarjeta va en horizontal: una miniatura de 112 px y el
@@ -283,6 +287,7 @@ export default async function DirectorioPage({
   } catch {
     /* Sin slugs se enseña el directorio sin chips; el listado sigue. */
   }
+  const categorySlugs = new Set(categorySlugByName.values());
   const categoryLinks = categories
     .map((name) => ({ name, slug: categorySlugByName.get(name) }))
     .filter((item): item is { name: string; slug: string } => Boolean(item.slug));
@@ -301,7 +306,7 @@ export default async function DirectorioPage({
     itemListElement: filtered.slice(0, 100).map((place, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: placeUrl(place.id),
+      url: absoluteUrl(fichaPath(place, categorySlugs)),
       name: place.name,
     })),
   };
@@ -529,6 +534,7 @@ export default async function DirectorioPage({
                   key={place.id}
                   place={place}
                   icon={placeIcon(place.icon, place.category, categoriesList)}
+                  href={fichaPath(place, categorySlugs)}
                 />
               ))}
             </div>

@@ -7,6 +7,7 @@ import { FILLER_PLACE_IDS } from "@/lib/places";
 import {
   categoryCityPath,
   categoryPath,
+  OG_IMAGEN,
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { category, places } = data;
-  const title = `${category.name} en Cuba`;
+  const title = `${category.name} en Cuba · abiertos ahora`;
   const description = `Directorio de ${category.name.toLowerCase()} en Cuba: ${places.length} ${
     places.length === 1 ? "negocio" : "negocios"
   } con dirección, horario y métodos de pago.`;
@@ -58,8 +59,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       title,
       description,
       url: `${siteConfig.url.replace(/\/$/, "")}${categoryPath(category.slug)}`,
+      images: [OG_IMAGEN],
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", title, description, images: [OG_IMAGEN.url] },
   };
 }
 

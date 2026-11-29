@@ -4,6 +4,13 @@ import { FILLER_PLACE_IDS } from "@/lib/places";
 import { isOpenNow } from "@/lib/place-filters";
 import { leerRanking, ultimoPeriodo, type PuestoPublico } from "@/lib/ranking-server";
 import type { UserPlace } from "@/lib/places-store";
+import { provinciaDeSlog } from "@/lib/map/provincias";
+import {
+  categoryPath,
+  fichaPath,
+  provinceCategoryPath,
+} from "@/lib/structured-data";
+import { slugify } from "@/lib/utils";
 
 /**
  * Los datos de la portada para quien busca.
@@ -24,6 +31,8 @@ export const MAX_ABIERTOS = 3;
 
 export interface LugarPortada {
   id: string;
+  /** La URL de su ficha (`/<provincia>/<slug>`). */
+  href: string;
   name: string;
   category: string;
   barrio: string;
@@ -38,6 +47,8 @@ export interface LugarPortada {
 
 export interface CategoriaPortada {
   label: string;
+  /** El listado de la categoría en la ciudad, o en toda Cuba si la ciudad no tiene fichas. */
+  href: string;
   icon: string;
   total: number;
 }
@@ -90,10 +101,15 @@ function horarioTexto(place: UserPlace, abierto: boolean): string {
   return texto ? texto : "Abierto ahora";
 }
 
-function aLugar(place: UserPlace, now: Date): LugarPortada {
+function aLugar(
+  place: UserPlace,
+  now: Date,
+  categorias: ReadonlySet<string>,
+): LugarPortada {
   const abierto = estaAbierto(place, now);
   return {
     id: place.id,
+    href: fichaPath(place, categorias),
     name: place.name,
     category: place.category,
     barrio: place.barrio ?? "",
@@ -150,15 +166,27 @@ export async function cargarPortada(): Promise<Portada> {
        otra provincia, y la tarjeta dice de dónde es cada uno. */
     const ambito = deCiudad.length > 0 ? deCiudad : publicados;
 
-    const ordenados = ambito.map((p) => aLugar(p, now));
+    const slugsCategorias = new Set(categorias.map((categoria) => categoria.value));
+    const ordenados = ambito.map((p) => aLugar(p, now, slugsCategorias));
     const abiertos = ordenados.filter((p) => p.abierto).slice(0, MAX_ABIERTOS);
     const cerrados = ordenados.filter((p) => !p.abierto).slice(0, MAX_ABIERTOS);
 
-    /* Categorías que de verdad tienen negocios publicados, de la que más a la
-       que menos. Enlazan al directorio ya filtrado por su nombre, que es lo que
-       entiende `/lugares?categoria=`. */
+    /* «Explora [ciudad]»: las categorías con negocios en la provincia de la
+       ciudad, de la que más a la que menos, enlazadas a su listado
+       (`/santiago-de-cuba/cafeteria`). Se cuentan las mismas fichas que pinta
+       ese listado —aprobadas, de esa provincia—, así que ningún enlace lleva a
+       un 404. Si la provincia no tuviera nada, se cuenta toda Cuba y se enlaza
+       al listado nacional de la categoría. */
+    const provinciaSlug = slugify(CIUDAD_POR_DEFECTO);
+    const deProvincia = lugares.filter(
+      (p) =>
+        p.reviewStatus === "approved" &&
+        !FILLER_PLACE_IDS.has(p.id) &&
+        slugify(p.province ?? "") === provinciaSlug,
+    );
+    const enProvincia = deProvincia.length > 0;
     const porCategoria = new Map<string, number>();
-    for (const place of publicados) {
+    for (const place of enProvincia ? deProvincia : publicados) {
       porCategoria.set(place.category, (porCategoria.get(place.category) ?? 0) + 1);
     }
     const categoriasPortada: CategoriaPortada[] = [];
@@ -167,6 +195,9 @@ export async function cargarPortada(): Promise<Portada> {
       if (total > 0) {
         categoriasPortada.push({
           label: categoria.label,
+          href: enProvincia
+            ? provinceCategoryPath(categoria.value, provinciaSlug)
+            : categoryPath(categoria.value),
           icon: categoria.icon ?? "MapPin",
           total,
         });
@@ -174,9 +205,16 @@ export async function cargarPortada(): Promise<Portada> {
     }
     categoriasPortada.sort((a, b) => b.total - a.total);
 
+    /* «Otras provincias»: las que tienen página (provincia real con fichas),
+       sin la de la ciudad, que ya es la de arriba. */
     const provincias = Array.from(
       new Set(publicados.map((p) => p.province).filter((p): p is string => Boolean(p))),
-    ).sort((a, b) => a.localeCompare(b, "es"));
+    )
+      .filter((p) => {
+        const slug = slugify(p);
+        return slug !== provinciaSlug && provinciaDeSlog(slug) !== null;
+      })
+      .sort((a, b) => a.localeCompare(b, "es"));
 
     const ranking = periodo
       ? unPuestoPorNegocio(await leerRanking(periodo)).slice(0, 10)

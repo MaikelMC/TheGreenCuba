@@ -183,6 +183,24 @@ const ESTILO_MAPA_URL = "https://tiles.openfreemap.org/styles/liberty";
    de `lv-pages` —que solo tiene /home y el aviso offline— para que la app no
    retenga un número ilimitado de documentos de negocio. */
 const FICHAS_MAX_ENTRIES = 120;
+
+/* Una ficha vive en dos URLs: la antigua, `/place/<id>`, que usa la app al
+   navegar, y la legible, `/<provincia>/<slug>`, a la que llegan los enlaces
+   compartidos y los buscadores. Las dos se guardan igual. La lista es la de
+   `src/lib/map/provincias.ts`; `/<provincia>/<categoria>` también entra, y no
+   pasa nada: es un listado público, igual de cacheable. */
+const PROVINCIAS_FICHA = new Set([
+  "pinar-del-rio", "artemisa", "la-habana", "mayabeque", "matanzas",
+  "cienfuegos", "villa-clara", "sancti-spiritus", "ciego-de-avila", "camaguey",
+  "las-tunas", "holguin", "granma", "santiago-de-cuba", "guantanamo",
+  "isla-de-la-juventud",
+]);
+
+function esFicha(pathname) {
+  if (pathname.startsWith("/place/")) return true;
+  const partes = pathname.split("/");
+  return partes.length === 3 && PROVINCIAS_FICHA.has(partes[1]) && partes[2] !== "";
+}
 /* Cuántas fichas se dejan listas al recibir el catálogo. Cuatro es suficiente
    para la primera pantalla sin convertir cada carga del mapa en una tanda de
    renders de ficha. */
@@ -516,7 +534,7 @@ self.addEventListener("fetch", (event) => {
        payload RSC. Sin calentarlo, «abrir una ficha» no dejaba nada guardado y
        sin red no había forma de verla. Se guarda una vez por ficha, por
        detrás y sin retrasar la navegación. */
-    if (url.pathname.startsWith("/place/")) {
+    if (esFicha(url.pathname)) {
       event.waitUntil(calentarFicha(url.pathname));
     }
     event.respondWith(rscFallback(request));
@@ -802,8 +820,13 @@ function conTimeout(promise, ms) {
  */
 function documentoCacheable(response, url) {
   if (!response || response.status !== 200) return false;
+  /* Una respuesta que llegó tras un salto (`/place/<id>` → 301 → la URL
+     legible) no se puede servir luego a una navegación: el navegador la
+     rechaza y enseña su página de error. Quien quiera guardarla, que la copie
+     limpia antes (ver `calentarFicha`). */
+  if (response.redirected) return false;
   if (response.headers.get("Set-Cookie")) return false;
-  if (url.pathname.startsWith("/place/")) return true;
+  if (esFicha(url.pathname)) return true;
   return sePuedeCachear(response);
 }
 
@@ -817,7 +840,7 @@ function documentoCacheable(response, url) {
  */
 function claveDocumento(url) {
   if (url.pathname === "/home") return "/home";
-  if (url.pathname.startsWith("/place/")) return url.pathname;
+  if (esFicha(url.pathname)) return url.pathname;
   /* La carta online no entra aquí: tiene su propia caché (`lv-menus-`), igual
      que la tarjeta de sellos (`lv-tarjetas-`). */
   return null;
@@ -829,7 +852,7 @@ function esRutaPublica(url) {
   return (
     url.pathname === "/" ||
     url.pathname === "/home" ||
-    url.pathname.startsWith("/place/") ||
+    esFicha(url.pathname) ||
     url.pathname.startsWith("/m/") ||
     url.pathname === "/offline.html" ||
     url.pathname === "/sin-conexion/perfil" ||
@@ -1447,7 +1470,17 @@ async function calentarFicha(ruta) {
     const cache = await caches.open(PAGES_CACHE);
     if (await cache.match(ruta)) return;
 
-    const response = await fetch(ruta, { headers: { Accept: "text/html" } });
+    let response = await fetch(ruta, { headers: { Accept: "text/html" } });
+    /* `/place/<id>` pedida como documento salta con un 301 a la URL legible.
+       Se guarda una copia limpia —el mismo HTML, sin la marca de salto— bajo
+       la ruta que usa la app, para que sin red se pueda abrir igual. */
+    if (response.redirected && response.status === 200) {
+      response = new Response(await response.blob(), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
     if (!documentoCacheable(response, new URL(ruta, self.location.origin))) return;
     const copia = response.clone();
     await cache.put(ruta, response);
@@ -1466,7 +1499,7 @@ async function calentarFicha(ruta) {
 async function recortarFichas(cache) {
   try {
     const keys = await cache.keys();
-    const fichas = keys.filter((k) => new URL(k.url).pathname.startsWith("/place/"));
+    const fichas = keys.filter((k) => esFicha(new URL(k.url).pathname));
     const sobran = fichas.length - FICHAS_MAX_ENTRIES;
     if (sobran < 10) return;
     for (let i = 0; i < sobran; i += 1) await cache.delete(fichas[i]);

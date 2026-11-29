@@ -1,5 +1,6 @@
 import { Building2, Sparkles, UserRound } from "lucide-react";
 import { Logo } from "./logo";
+import { GUIAS_PUBLICADAS } from "@/content/guias";
 
 /**
  * El pie del sitio.
@@ -73,6 +74,9 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
                   <a href="/home" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Mapa</a>
                   <a href="/lugares" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Directorio</a>
                   <a href="/ranking" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Top del mes</a>
+                  {GUIAS_PUBLICADAS.length > 0 && (
+                    <a href="/guias" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Guías</a>
+                  )}
                 </div>
                 <div>
                   <h3 className="font-lv-display text-[14px] font-semibold text-white mb-gap-sm">La Verde</h3>

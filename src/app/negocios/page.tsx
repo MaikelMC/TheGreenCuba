@@ -32,6 +32,15 @@ import { cargarPruebaSocial } from "@/lib/landing-social";
  */
 export const revalidate = 600;
 
+/* Tarjeta propia de 1200×630: la vista previa de WhatsApp dice «para negocios»
+   y no se confunde con la de la portada. La genera `/api/og?negocios=1`. */
+const OG_NEGOCIOS = {
+  url: "/api/og?negocios=1",
+  width: 1200,
+  height: 630,
+  alt: "La Verde para negocios",
+} as const;
+
 export const metadata: Metadata = {
   title: {
     absolute: "La Verde para negocios · Tu negocio en el mapa de Cuba",
@@ -40,10 +49,19 @@ export const metadata: Metadata = {
     "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa de Cuba. Un pack a medida con el precio en CUP y USD desde el principio.",
   alternates: { canonical: "/negocios" },
   openGraph: {
+    type: "website",
     title: "La Verde para negocios · Tu negocio en el mapa de Cuba",
     description:
       "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa. Un pack a medida hecho para tu negocio.",
     url: "/negocios",
+    images: [OG_NEGOCIOS],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "La Verde para negocios · Tu negocio en el mapa de Cuba",
+    description:
+      "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa. Un pack a medida hecho para tu negocio.",
+    images: [OG_NEGOCIOS.url],
   },
 };
 

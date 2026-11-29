@@ -19,7 +19,7 @@ import { Reveal } from "./reveal";
 function TarjetaPuesto({ puesto }: { puesto: PuestoPublico }) {
   return (
     <Link
-      href={`/place/${puesto.negocioId}`}
+      href={puesto.href}
       className="group flex w-[240px] shrink-0 flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card lg:w-auto"
     >
       <div className="flex items-center gap-3">

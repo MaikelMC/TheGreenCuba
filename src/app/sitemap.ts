@@ -2,10 +2,14 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
+import { provinciaDeSlog } from "@/lib/map/provincias";
+import { GUIAS_PUBLICADAS, guiaPath } from "@/content/guias";
 import {
+  absoluteUrl,
   categoryCityPath,
   categoryPath,
   cityPath,
+  fichaPath,
   provinceCategoryPath,
   provincePath,
 } from "@/lib/structured-data";
@@ -72,6 +76,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
+    /* Las guías solo existen cuando hay alguna publicada: sin ellas no hay ni
+       listado ni entradas. */
+    ...(GUIAS_PUBLICADAS.length > 0
+      ? [
+          {
+            url: `${base}/guias`,
+            lastModified: new Date(GUIAS_PUBLICADAS[0]!.fecha),
+            changeFrequency: "weekly" as const,
+            priority: 0.6,
+          },
+          ...GUIAS_PUBLICADAS.map((guia) => ({
+            url: absoluteUrl(guiaPath(guia.slug)),
+            lastModified: new Date(guia.actualizada ?? guia.fecha),
+            changeFrequency: "monthly" as const,
+            priority: 0.6,
+          })),
+        ]
+      : []),
   ];
 
   try {
@@ -79,10 +101,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       (place) => place.reviewStatus === "approved" && !FILLER_PLACE_IDS.has(place.id),
     );
 
+    /* El slug real de la categoría: «Vida nocturna» es `discoteca`, y
+       `slugify` produciría una URL que la ruta no reconoce. Va antes de las
+       fichas porque decide su URL: un slug de negocio que choca con una
+       categoría se queda en `/place/<id>` (ver `fichaPath`). */
+    let categorySlugByName = new Map<string, string>();
+    try {
+      categorySlugByName = new Map(
+        (await listCategories()).map((category) => [category.label, category.value]),
+      );
+    } catch {
+      /* Sin categorías se publican fichas y ciudades; el archivo sigue válido. */
+    }
+    const categorySlugs = new Set(categorySlugByName.values());
+
     for (const place of places) {
       if (place.status === "active") {
         entries.push({
-          url: `${base}/place/${place.id}`,
+          url: absoluteUrl(fichaPath(place, categorySlugs)),
           lastModified: place.updatedAt ? new Date(place.updatedAt) : undefined,
           changeFrequency: "weekly",
           priority: 0.8,
@@ -96,17 +132,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.6,
         });
       }
-    }
-
-    /* El slug real de la categoría: «Vida nocturna» es `discoteca`, y
-       `slugify` produciría una URL que la ruta no reconoce. */
-    let categorySlugByName = new Map<string, string>();
-    try {
-      categorySlugByName = new Map(
-        (await listCategories()).map((category) => [category.label, category.value]),
-      );
-    } catch {
-      /* Sin categorías se publican fichas y ciudades; el archivo sigue válido. */
     }
 
     const categories = new Map<
@@ -127,7 +152,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const place of places) {
       const categorySlug = categorySlugByName.get(place.category);
       const citySlug = slugify(place.city ?? "");
-      const provinceSlug = slugify(place.province ?? "");
+      /* Solo provincias de verdad: la ruta de raíz da 404 a cualquier otra. */
+      const provinceSlugRaw = slugify(place.province ?? "");
+      const provinceSlug = provinciaDeSlog(provinceSlugRaw) ? provinceSlugRaw : "";
       if (categorySlug) {
         const entry = categories.get(categorySlug);
         if (entry) entry.dates.push(place.updatedAt);

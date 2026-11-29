@@ -21,6 +21,8 @@ import {
   websiteJsonLd,
 } from "@/lib/organizaciones-jsonld";
 import { cargarPortada } from "@/lib/portada-server";
+import { OG_IMAGEN } from "@/lib/structured-data";
+import { GuiasCiudad } from "@/components/landing/guias-ciudad";
 
 /**
  * La portada de quien busca.
@@ -49,27 +51,30 @@ export const dynamic = "force-dynamic";
  * la forma más silenciosa de sacar del índice justo las páginas que interesan.
  * Cada ruta de valor declara el suyo; esta es la portada y le toca «/».
  */
+const TITULO = "La Verde · Encuentra dónde comer, comprar y resolver en Cuba";
+/* ~150 caracteres: la IA, «abierto ahora», CUP y planta, que es lo que se busca. */
+const DESCRIPCION =
+  "Pregúntale a la IA dónde comer, comprar o resolver en Cuba: qué está abierto ahora, quién acepta CUP y quién tiene planta. Gratis y sin registrarte.";
+
 export const metadata: Metadata = {
-  title: {
-    absolute: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
-  },
-  description:
-    "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente. Todo en Cuba, sin registrarte.",
+  title: { absolute: TITULO },
+  description: DESCRIPCION,
   alternates: { canonical: "/" },
+  /* La tarjeta de 1200×630 de `/api/og`. Antes iba `/logo.png`, un cuadrado
+     que WhatsApp recortaba. */
   openGraph: {
-    title: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
-    description:
-      "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente.",
+    type: "website",
+    title: TITULO,
+    description: "Qué está abierto ahora, quién acepta CUP y quién tiene planta. Pregúntale a la IA.",
     url: "/",
     siteName: "La Verde",
-    images: ["/logo.png"],
+    images: [OG_IMAGEN],
   },
   twitter: {
     card: "summary_large_image",
-    title: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
-    description:
-      "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente.",
-    images: ["/logo.png"],
+    title: TITULO,
+    description: "Qué está abierto ahora, quién acepta CUP y quién tiene planta. Pregúntale a la IA.",
+    images: [OG_IMAGEN.url],
   },
 };
 
@@ -125,6 +130,7 @@ export default async function LandingPage() {
             categorias={portada.categorias}
             provincias={portada.provincias}
           />
+          <GuiasCiudad ciudad={portada.ciudad} />
           <AsiDeFacil />
           <NegocioCTA />
           <Kynari />

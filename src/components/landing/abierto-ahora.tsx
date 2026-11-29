@@ -18,7 +18,7 @@ function Tarjeta({ lugar }: { lugar: LugarPortada }) {
 
   return (
     <Link
-      href={`/place/${lugar.id}`}
+      href={lugar.href}
       className="group flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
     >
       <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">

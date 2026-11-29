@@ -6,6 +6,8 @@ import {
   firmarIdentidad,
 } from "@/lib/auth/proxy-identity";
 import { auth } from "@/lib/auth/server";
+import { destinoDeFichaAntigua } from "@/lib/ficha-url-server";
+import { idDeFichaAntigua } from "@/lib/structured-data";
 import {
   DEV_COOKIE,
   DEV_IDENTITY,
@@ -55,9 +57,47 @@ import { AUTH_USER_HEADER, isProtected, needsAppUser } from "@/lib/session";
  * camino deja de valer. Está contado en `src/lib/referral.ts`.
  */
 export async function proxy(request: NextRequest) {
+  const antigua = await redirigirFichaAntigua(request);
+  if (antigua) return antigua;
   const response = forcePublicRedirect(await handle(request), request);
   dropDevAccess(response, request);
   return carryReferralCode(response, request);
+}
+
+/**
+ * `/place/<id>` → `/<provincia>/<slug>` con un 301.
+ *
+ * Los enlaces antiguos se compartieron por WhatsApp e Instagram y tienen que
+ * abrir para siempre. Va aquí y no en la página porque `permanentRedirect` de
+ * Next responde 308, y un 301 es lo que entiende todo el mundo. Solo la ficha en
+ * sí: `/place/<id>/carta` sigue donde está. La consulta conserva el resto de la
+ * URL (`?foto=2`). Si la base no contesta, la ficha antigua se sirve igual.
+ */
+async function redirigirFichaAntigua(
+  request: NextRequest,
+): Promise<NextResponse | null> {
+  const id = idDeFichaAntigua(request.nextUrl.pathname);
+  if (!id) return null;
+  /* Solo las cargas de documento —el enlace que llega de WhatsApp, Google o
+     Instagram—. Las navegaciones internas de la app (peticiones RSC del router)
+     siguen en `/place/<id>`, que pinta la misma ficha con el canonical bueno:
+     así el mapa y la PWA no pagan una consulta y un salto por toque, y el
+     service worker sigue guardando la ficha para verla sin red. */
+  const h = request.headers;
+  if (
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    h.get("RSC") ||
+    h.get("Next-Router-Prefetch") ||
+    h.get("Next-Router-State-Tree") ||
+    request.nextUrl.searchParams.has("_rsc")
+  ) {
+    return null;
+  }
+  const destino = await destinoDeFichaAntigua(id).catch(() => null);
+  if (!destino) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = destino;
+  return forcePublicRedirect(NextResponse.redirect(url, 301), request);
 }
 
 /**
