@@ -1,7 +1,7 @@
 import { estadoAhora } from "@/lib/ficha/horario";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
-import { isOpenNow } from "@/lib/place-filters";
+import { isOpenNow, reparteADomicilio } from "@/lib/place-filters";
 import { gte, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { PORTADA } from "@/content/portada";
@@ -161,7 +161,7 @@ function aLugar(
     id: place.id,
     slug: place.slug,
     href: fichaPath(place, categorias),
-    aDomicilio: place.entrega?.domicilio === true,
+    aDomicilio: reparteADomicilio(place),
     name: place.name,
     category: place.category,
     barrio: place.barrio ?? "",

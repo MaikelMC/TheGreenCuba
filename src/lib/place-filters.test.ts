@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchesPlaceFilters, alternarFiltro, type FilterContext } from "@/lib/place-filters";
+import {
+  matchesPlaceFilters,
+  alternarFiltro,
+  reparteADomicilio,
+  type FilterContext,
+} from "@/lib/place-filters";
 import type { UserPlace } from "@/lib/places-store";
 
 const ahora = Date.now();
@@ -85,6 +90,18 @@ test("A domicilio solo deja los negocios con reparto activo", () => {
   });
   assert.equal(matchesPlaceFilters(sinReparto, conFiltro("domicilio")), false);
   assert.equal(matchesPlaceFilters(conReparto, conFiltro("domicilio")), true);
+});
+
+test("A domicilio también deja a quien tiene el módulo de domicilio (como Yoyi Sabor)", () => {
+  /* Configuración de entrega con tiempo y costo pero sin la marca: es como
+     guarda los datos el negocio de comida a domicilio. */
+  const conModulo = lugar({
+    modulosActivos: ["domicilio"],
+    entrega: { costo: { modo: "consultar" }, tiempo: { min: 20, max: 45 } },
+  });
+  assert.equal(matchesPlaceFilters(conModulo, conFiltro("domicilio")), true);
+  assert.equal(reparteADomicilio(conModulo), true);
+  assert.equal(reparteADomicilio(lugar({ modulosActivos: ["local"] })), false);
 });
 
 test("Acepta CUP mira los medios de pago reales", () => {

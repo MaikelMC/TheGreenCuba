@@ -18,6 +18,25 @@ import type { UserPlace } from "@/lib/places-store";
  * y «Restaurantes» a la vez no devolviera nada.
  */
 
+/**
+ * Si el negocio reparte a domicilio.
+ *
+ * Hay dos maneras de decirlo y las dos valen: el módulo `domicilio` de la
+ * ficha —el que enseña la tarjeta de entrega con tiempo y costo, y el que
+ * activan los negocios de comida a domicilio— y la marca `entrega.domicilio`,
+ * con la que un local que se visita dice que además lleva pedidos. Antes el
+ * filtro solo miraba la marca y dejaba fuera a quien tenía el módulo, que era
+ * justo quien más reparte.
+ */
+export function reparteADomicilio(
+  place: Pick<UserPlace, "entrega" | "modulosActivos">,
+): boolean {
+  return (
+    place.entrega?.domicilio === true ||
+    (place.modulosActivos ?? []).includes("domicilio")
+  );
+}
+
 export const PLACE_FILTERS = [
   "distancia",
   "abierto",
@@ -127,7 +146,7 @@ export function matchesPlaceFilters(place: UserPlace, ctx: FilterContext): boole
 
   /* Filtros de «Cerca de ti». Cada uno se apoya en un dato que la ficha ya
      tiene; si el negocio no lo declaró, no entra, que es lo honesto. */
-  if (ctx.filters.has("domicilio") && place.entrega?.domicilio !== true) {
+  if (ctx.filters.has("domicilio") && !reparteADomicilio(place)) {
     return false;
   }
   if (ctx.filters.has("cup") && !place.payments.includes("CUP")) return false;
