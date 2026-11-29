@@ -1227,15 +1227,9 @@ function HomePageContent() {
 
   const handleSearch = useCallback(
     async (query: string) => {
-      /* Invitado: el mapa se explora, pero la IA es de cuentas. Se le dice
-         justo al intentarlo, sin gastar una petición ni una llamada al modelo. */
-      if (authState === "out") {
-        setSearchingQuery(query);
-        setOpenKey((k) => k + 1);
-        setSheetState("guest");
-        return;
-      }
-
+      /* Sin cuenta también se busca: el servidor da dos búsquedas al día por
+         dispositivo y, gastadas, responde 401 y abajo se enseña el aviso de
+         crear cuenta. La cuota la lleva el servidor, no este componente. */
       setSearchingQuery(query);
       /* Abre la hoja en cuanto arranca la búsqueda, siempre: primera o décima. */
       setOpenKey((k) => k + 1);
@@ -1398,12 +1392,28 @@ function HomePageContent() {
         searchCtx.setIsSearching(false);
       }
     },
-    [authState, places, searchCtx, userLocation, userPreferences],
+    [places, searchCtx, userLocation, userPreferences],
   );
 
   useEffect(() => {
     searchCtx.registerSearchHandler(handleSearch);
   }, [searchCtx, handleSearch]);
+
+  /* La pregunta que llega del buscador de la portada (`/home?q=…`) se lanza
+     una vez, cuando el catálogo ya está: sin él la IA no tiene entre qué
+     elegir. Después se quita de la URL para que recargar no gaste otra
+     búsqueda de la cuota del invitado. */
+  const consultaInicialLanzada = useRef(false);
+  useEffect(() => {
+    if (consultaInicialLanzada.current || !hydrated) return;
+    const q = searchParams.get("q")?.trim();
+    if (!q) return;
+    consultaInicialLanzada.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("q");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    void handleSearch(q.slice(0, 500));
+  }, [hydrated, searchParams, handleSearch]);
 
   // Una dirección elegida en el buscador del header vuela el mapa hasta esa calle.
   useEffect(() => {
@@ -2443,25 +2453,24 @@ function HomePageContent() {
                   <Lock size={22} strokeWidth={1.8} aria-hidden />
                 </span>
                 <h3 className="mt-4 font-lv-display text-lg font-bold tracking-[-0.02em] text-ink">
-                  La búsqueda con IA necesita una cuenta
+                  Ya usaste tus 2 búsquedas gratis de hoy
                 </h3>
                 <p className="mt-2 max-w-[40ch] text-small leading-relaxed text-ink-soft/75 text-pretty">
-                  Puedes explorar el mapa, las fichas y las recomendaciones sin
-                  iniciar sesión. Para buscar en lenguaje natural, entra o crea
-                  tu cuenta.
+                  Crea tu cuenta, es gratis, y sigue preguntándole a la IA sin
+                  límite. El mapa y las fichas los sigues viendo sin cuenta.
                 </p>
                 <div className="mt-5 flex w-full flex-col gap-2 sm:flex-row">
                   <Link
-                    href="/login?next=%2Fhome"
+                    href="/register?next=%2Fhome"
                     className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-verde-400 px-5 font-lv-display text-small font-semibold text-verde-950 transition-colors duration-500 hover:bg-verde-300"
                   >
-                    Iniciar sesión
+                    Crear cuenta gratis
                   </Link>
                   <Link
-                    href="/register?next=%2Fhome"
+                    href="/login?next=%2Fhome"
                     className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-ink/15 px-5 font-lv-display text-small font-semibold text-ink transition-colors duration-500 hover:border-ink/30 hover:bg-sand"
                   >
-                    Crear cuenta
+                    Ya tengo cuenta
                   </Link>
                 </div>
               </div>

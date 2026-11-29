@@ -25,7 +25,7 @@ const MAX_ENTRIES = 5000;
  * Sin ninguna de las dos se devuelve `"unknown"`: todos comparten un cubo, que
  * es restrictivo de más y nunca de menos.
  */
-function clientIp(req: NextRequest): string {
+export function clientIp(req: NextRequest): string {
   const real = req.headers.get("x-real-ip")?.trim();
   if (real) return real;
 

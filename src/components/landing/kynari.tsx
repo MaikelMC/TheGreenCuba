@@ -65,37 +65,38 @@ function BotonesKynari({ pagina }: { pagina: "portada" | "negocios" }) {
 
 function Fundadores() {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    /* Tarjeta vertical por persona: la foto manda. 112 px en el teléfono y
+       128 px desde `sm`, que es lo que hace falta para reconocer una cara; el
+       anillo blanco la separa del fondo arena en los dos temas. */
+    <ul className="grid gap-4 sm:grid-cols-2">
       {KYNARI.fundadores.map((persona) => (
         <li
           key={persona.nombre}
-          className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4"
+          className="flex flex-col items-center rounded-3xl border border-ink/10 bg-white px-5 pb-6 pt-7 text-center shadow-soft"
         >
           {persona.foto ? (
             <Image
               src={persona.foto}
               alt={`Foto de ${persona.nombre}`}
-              width={44}
-              height={44}
-              sizes="44px"
-              className="size-11 shrink-0 rounded-full object-cover"
+              width={128}
+              height={128}
+              sizes="(min-width: 640px) 128px, 112px"
+              className="size-28 shrink-0 rounded-full object-cover ring-4 ring-white/70 shadow-card sm:size-32"
             />
           ) : (
             <span
               aria-hidden
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-sm font-bold text-white"
+              className="grid size-28 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-3xl font-bold text-white ring-4 ring-white/70 shadow-card sm:size-32"
             >
               {iniciales(persona.nombre)}
             </span>
           )}
-          <div className="min-w-0">
-            <p className="font-lv-display text-sm font-semibold text-ink">
-              {persona.nombre}
-            </p>
-            <p className="mt-0.5 text-xs leading-snug text-ink-soft/70">
-              {persona.rol}
-            </p>
-          </div>
+          <p className="mt-4 font-lv-display text-base font-semibold text-ink">
+            {persona.nombre}
+          </p>
+          <p className="mt-1 max-w-[26ch] text-sm leading-snug text-ink-soft/75">
+            {persona.rol}
+          </p>
         </li>
       ))}
     </ul>

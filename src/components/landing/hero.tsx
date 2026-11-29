@@ -11,10 +11,10 @@ import { Reveal } from "./reveal";
  * alineado a la izquierda, que es lo que evita una columna de texto de 900 px
  * con renglones imposibles de seguir.
  *
- * El buscador es un formulario GET de verdad: sin JavaScript y sin registro,
- * manda la pregunta al directorio (`/lugares?q=`), que la resuelve en el
- * servidor y enlaza cada ficha. La búsqueda con IA del mapa pide sesión, y esta
- * portada promete justo lo contrario, así que no se usa aquí.
+ * El buscador es un formulario GET que abre el mapa con la pregunta
+ * (`/home?q=…`) y lanza la búsqueda con IA. Sin cuenta se puede: dos
+ * búsquedas al día por dispositivo; luego el mapa pide crear cuenta
+ * (ver `src/lib/ia-invitado.ts`).
  *
  * Los chips llevan los filtros que el mapa ya sabe leer por la URL
  * (`/home?filtro=abierto`), no una copia de esa lógica.
@@ -58,7 +58,7 @@ export function Hero() {
               en móvil cae justo debajo del texto, en el mismo orden de lectura. */}
           <div className="mx-auto w-full max-w-xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:max-w-none">
             <form
-              action="/lugares"
+              action="/home"
               data-evento="landing_search"
               method="get"
               role="search"

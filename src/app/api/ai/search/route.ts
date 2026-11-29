@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { recommendPlaces, type CatalogPlace } from "@/lib/ai";
 import { getAppUser } from "@/lib/auth/user";
 import { trackEvent } from "@/lib/analytics/events";
-import { rateLimit } from "@/lib/rate-limit";
+import { cookies } from "next/headers";
+import {
+  COOKIE_INVITADO,
+  consumirBusquedaInvitado,
+  idInvitadoValido,
+} from "@/lib/ia-invitado";
+import { randomUUID } from "node:crypto";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { buscarProductos, lineasIAPorNegocio } from "@/lib/productos-server";
 import type { UserPlaceMenuItem } from "@/lib/places-store";
 
@@ -195,15 +202,29 @@ export async function POST(req: NextRequest) {
   const limited = rateLimit(req, RATE_LIMIT, RATE_WINDOW_MS);
   if (!limited.ok) return tooMany(limited.retryAfterSeconds);
 
-  /* La búsqueda con IA es lo único que exige cuenta. El mapa, las fichas y las
-     recomendaciones se abren sin sesión, pero esto se comprueba **en el
-     servidor**: el cliente solo puede enseñar el aviso antes de llamar. */
+  /* Sin cuenta se puede probar: dos búsquedas al día por dispositivo (ver
+     `ia-invitado.ts`). Gastadas, 401 y el cliente enseña «crea tu cuenta». Se
+     comprueba **en el servidor**: el cliente no tiene voz en la cuota. */
   const user = await getAppUser().catch(() => null);
   if (!user) {
-    return NextResponse.json(
-      { ok: false, error: "auth_required" },
-      { status: 401 },
-    );
+    const jar = await cookies();
+    const actual = jar.get(COOKIE_INVITADO)?.value;
+    const dispositivo = idInvitadoValido(actual) ? actual : randomUUID();
+    if (dispositivo !== actual) {
+      jar.set(COOKIE_INVITADO, dispositivo, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/api/ai",
+        maxAge: 60 * 60 * 24 * 365,
+      });
+    }
+    if (!consumirBusquedaInvitado(dispositivo, clientIp(req))) {
+      return NextResponse.json(
+        { ok: false, error: "guest_limit" },
+        { status: 401 },
+      );
+    }
   }
 
   try {
@@ -282,7 +303,7 @@ export async function POST(req: NextRequest) {
        promesa se recoja abajo. */
     recommendation.catch(() => {});
     const baseEvent = {
-      userId: user.id,
+      userId: user?.id ?? null,
       searchQuery: query,
       province: userProvince,
     };
