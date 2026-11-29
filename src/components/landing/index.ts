@@ -1,8 +1,14 @@
 export { Header } from "./header";
 export { Hero } from "./hero";
-export { Bento } from "./bento";
+export { AbiertoAhora } from "./abierto-ahora";
+export { TopMensual } from "./top-mensual";
+export { ExploraCiudad } from "./explora-ciudad";
+export { AsiDeFacil } from "./asi-de-facil";
+export { NegocioCTA } from "./negocio-cta";
+export { Kynari } from "./kynari";
 export { Pricing } from "./pricing";
 export { PlaceStrip } from "./place-strip";
 export { CTASection } from "./cta-section";
 export { Recomendador } from "./recomendador";
 export { FAQ } from "./faq";
+export { FAQUsuarios } from "./faq-usuarios";

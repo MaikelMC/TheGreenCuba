@@ -1453,6 +1453,17 @@ html[data-theme="dark"] .lv-dot-grid {
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
+/* Acento dorado de Kynari. Un solo dorado no sirve para las dos pieles: el que
+   se lee sobre blanco (#7A5F14) desaparece sobre el fondo oscuro, y el del
+   logotipo (#D4AF37) no contrasta sobre claro. Cada tema usa el suyo. */
+.kynari-eyebrow {
+  color: #7a5f14;
+}
+
+html[data-theme="dark"] .kynari-eyebrow {
+  color: #d4af37;
+}
+
 .lv-reveal-word {
   display: inline-block;
   transition:

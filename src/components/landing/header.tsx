@@ -15,12 +15,15 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { cn } from "@/lib/utils";
 
+/**
+ * La cabecera de la portada para quien busca: el camino de vuelta al catálogo y
+ * la puerta de los dueños. Los planes se mudaron a `/negocios`, que es donde
+ * alguien decide pagar; aquí solo estorbarían a quien viene a encontrar un sitio.
+ */
 const NAV_LINKS = [
-  { href: "#como-funciona", label: "Funciones" },
-  /* Al directorio completo, no al ancla de la portada: la tira de la landing
-     solo enseña doce fichas y esta es la página que tiene todas. */
   { href: "/lugares", label: "Lugares" },
-  { href: "#planes", label: "Planes" },
+  { href: "/ranking", label: "Top del mes" },
+  { href: "/negocios", label: "Para negocios" },
 ];
 
 export function Header() {

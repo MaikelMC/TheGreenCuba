@@ -76,6 +76,11 @@ export const AUTH_USER_HEADER = "x-lv-auth-user";
  * Rutas cuyo render pregunta por el usuario de la app (`getAppUser`), y por
  * tanto las únicas en las que el proxy tiene que resolver la sesión.
  *
+ * La portada (`/`) está aquí desde que decide a dónde mandar a quien ya entró:
+ * al mapa si es un usuario, a su panel si es dueño. Cuesta una consulta de
+ * sesión por visita anónima, que es el precio de que la portada sea distinta
+ * para quien tiene cuenta; el render, en cambio, no la vuelve a pedir.
+ *
  * **Si una página nueva llama a `getAppUser`, su ruta entra aquí.** Sin la
  * cabecera el render cae al respaldo de `getAppUser` —pensado para las rutas de
  * API, que no pasan por el proxy— y ahí sí revienta con E1180.
@@ -85,6 +90,7 @@ export function needsAppUser(pathname: string): boolean {
      sesión tiene que poder ver la pantalla y salir de ahí al alta. Pero su
      página sí llama a `getAppUser`, así que necesita la cabecera del proxy. */
   return (
+    pathname === "/" ||
     pathname === "/login" ||
     pathname === "/invitacion" ||
     pathname.startsWith("/invitacion/") ||

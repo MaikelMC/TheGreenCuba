@@ -1,25 +1,45 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { AbiertoAhora } from "@/components/landing/abierto-ahora";
+import { AsiDeFacil } from "@/components/landing/asi-de-facil";
+import { ExploraCiudad } from "@/components/landing/explora-ciudad";
 import {
-  Header,
-  Hero,
-  Bento,
-  Pricing,
-  PlaceStrip,
-  CTASection,
-  Recomendador,
-  FAQ,
-} from "@/components/landing";
+  FAQUsuarios,
+  PREGUNTAS_USUARIOS,
+} from "@/components/landing/faq-usuarios";
+import { Header } from "@/components/landing/header";
+import { Hero } from "@/components/landing/hero";
+import { Kynari } from "@/components/landing/kynari";
+import { NegocioCTA } from "@/components/landing/negocio-cta";
+import { TopMensual } from "@/components/landing/top-mensual";
 import { Footer } from "@/components/layout/footer";
-import { siteConfig } from "@/config/site";
-import { cargarCatalogo } from "@/lib/catalogo-server";
-import { listPlaces } from "@/lib/db/queries";
-import type { PlaceStripPlace } from "@/components/landing/place-strip";
+import { JsonLd } from "@/components/seo/json-ld";
+import { getAppUser } from "@/lib/auth/user";
+import { faqPageJsonLd } from "@/lib/faq-page-jsonld";
+import {
+  organizacionesJsonLd,
+  websiteJsonLd,
+} from "@/lib/organizaciones-jsonld";
+import { cargarPortada } from "@/lib/portada-server";
 
 /**
- * La portada enseña precios de planes. Se revalida al mismo ritmo que la tasa
- * de CambioCUP —10 minutos— para que el CUP no se quede congelado en el build.
+ * La portada de quien busca.
+ *
+ * Antes vendía el alta de negocios; eso vive ahora en `/negocios`. Aquí la
+ * página responde a una sola pregunta —dónde comer, comprar o resolver algo en
+ * Cuba— con negocios reales, su estado y su horario, y con un buscador que
+ * funciona sin cuenta.
+ *
+ * Todo lo que se enseña sale de la base: los abiertos, el ranking del último
+ * mes y las categorías con fichas. Lo que no existe no se pinta; no hay
+ * ejemplos ni cifras de relleno.
  */
-export const revalidate = 600;
+/* La portada ya no es una página que se cachee: quien entra con sesión no la
+   ve —se va al mapa o a su panel— y para pintarla hay que saber si hay sesión.
+   Los datos que enseña siguen saliendo de las consultas cacheadas del catálogo.
+   `force-dynamic` se declara para que el build no intente prerenderizarla y
+   llore por la sesión. */
+export const dynamic = "force-dynamic";
 
 /**
  * El canonical va aquí y no en el layout raíz.
@@ -30,73 +50,61 @@ export const revalidate = 600;
  * Cada ruta de valor declara el suyo; esta es la portada y le toca «/».
  */
 export const metadata: Metadata = {
+  title: {
+    absolute: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
+  },
+  description:
+    "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente. Todo en Cuba, sin registrarte.",
   alternates: { canonical: "/" },
-};
-
-/**
- * Qué es La Verde, dicho en el idioma de las máquinas (AEO).
- *
- * Los sistemas de respuesta —Google incluido— leen esta página mejor cuando la
- * identidad del sitio va declarada además de escrita. Solo se afirma lo que
- * existe: el nombre, la URL, el idioma y el buscador propio del sitio.
- */
-const WEBSITE_JSON_LD = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: siteConfig.name,
-  url: siteConfig.url,
-  inLanguage: "es-CU",
-  description: siteConfig.description,
-  /* El buscador del sitio es el del directorio, y se declara para que los
-     sistemas de respuesta sepan que /lugares?q= existe y resuelve búsquedas. */
-  potentialAction: {
-    "@type": "SearchAction",
-    target: {
-      "@type": "EntryPoint",
-      urlTemplate: `${siteConfig.url.replace(/\/$/, "")}/lugares?q={search_term_string}`,
-    },
-    "query-input": "required name=search_term_string",
+  openGraph: {
+    title: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
+    description:
+      "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente.",
+    url: "/",
+    siteName: "La Verde",
+    images: ["/logo.png"],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "La Verde — Encuentra dónde comer, comprar y resolver en Cuba",
+    description:
+      "Pregunta como le preguntarías a un vecino y te dice qué está abierto, qué moneda aceptan y quién tiene corriente.",
+    images: ["/logo.png"],
   },
 };
 
-/* La tira de lugares se resuelve en el servidor: su HTML viaja con la página,
-   lo que da a los buscadores enlaces rastreables del home a las fichas y
-   da al ancla «#lugares» del menú un destino real. Si la base no contesta, la
-   sección se omite y la landing no se entera.
-
-   Eran 8 fichas, y con el catálogo por encima de 8 eso dejaba negocios de
-   verdad fuera de la portada sin más criterio que el orden en que Postgres
-   sacara las filas. Doce son tres filas de la rejilla de cuatro y cubren el
-   catálogo actual entero. Si algún día no llega, lo que sobra se cae por la
-   cola —el orden de `listPlaces` es fijo y pone primero las mejores notas—, así
-   que lo que se pierde es lo peor valorado, no lo que apetezca esa vez. */
-async function loadStripPlaces(): Promise<PlaceStripPlace[]> {
-  try {
-    const places = await listPlaces({ onlyActive: true, limit: 12 });
-    return places.map((p) => ({
-      id: p.id,
-      name: p.name,
-      category: p.category,
-      barrio: p.barrio || "",
-      rating: p.rating,
-      province: p.province || "",
-      logoUrl: p.logoUrl,
-    }));
-  } catch {
-    return [];
-  }
-}
 
 export default async function LandingPage() {
-  const catalogo = await cargarCatalogo();
+  /*
+   * Quien ya entró no necesita el escaparate: un usuario va al mapa —que es lo
+   * que viene a usar— y un dueño a su panel. Se resuelve en el servidor y con
+   * un redirect, así el atrás del navegador no devuelve a la portada una y otra
+   * vez; los anónimos reciben la página entera.
+   *
+   * La administración es la excepción: entra a la portada como cualquiera,
+   * tenga sesión o no, porque su trabajo empieza en `/admin` y la portada es el
+   * sitio donde ve lo mismo que ve el público.
+   *
+   * La sesión la resuelve el proxy (`needsAppUser` incluye `/`); aquí solo se
+   * lee la cabecera, sin volver a preguntar a la base.
+   */
+  const user = await getAppUser().catch(() => null);
+  if (user && user.role !== "admin") {
+    redirect(user.role === "owner" ? "/business" : "/home");
+  }
+
+  const portada = await cargarPortada();
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(WEBSITE_JSON_LD).replace(/</g, "\\u003c"),
-        }}
+      {/* Qué es el sitio, quién lo hace y quién es su casa: el `WebSite` con su
+          buscador y las dos organizaciones (La Verde y Kynari). */}
+      <JsonLd
+        data={[
+          websiteJsonLd(),
+          ...organizacionesJsonLd(),
+          faqPageJsonLd(PREGUNTAS_USUARIOS),
+        ]}
       />
       <div className="lv-dot-grid flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
         <a href="#content" className="skip-link">
@@ -106,12 +114,21 @@ export default async function LandingPage() {
 
         <main id="content" className="flex-1">
           <Hero />
-          <Bento />
-          <PlaceStrip places={await loadStripPlaces()} />
-          <Pricing catalogo={catalogo} />
-          <Recomendador />
-          <FAQ />
-          <CTASection />
+          <AbiertoAhora
+            ciudad={portada.ciudad}
+            abiertos={portada.abiertos}
+            cerrados={portada.cerrados}
+          />
+          <TopMensual puestos={portada.ranking} />
+          <ExploraCiudad
+            ciudad={portada.ciudad}
+            categorias={portada.categorias}
+            provincias={portada.provincias}
+          />
+          <AsiDeFacil />
+          <NegocioCTA />
+          <Kynari />
+          <FAQUsuarios />
         </main>
 
         <Footer />

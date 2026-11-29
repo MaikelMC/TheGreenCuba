@@ -156,9 +156,20 @@ async function readAuthIdentity(): Promise<AuthIdentity | null> {
 
   /* `getSession` pide `Headers`; la variante de solo lectura de Next no es
      asignable sin copiarla. */
-  const session = await auth.api.getSession({
-    headers: new Headers(incoming as unknown as HeadersInit),
-  });
+  let session: Awaited<ReturnType<typeof auth.api.getSession>> | null = null;
+  try {
+    session = await auth.api.getSession({
+      headers: new Headers(incoming as unknown as HeadersInit),
+    });
+  } catch (error) {
+    /* Una avería del servidor de sesión no puede tumbar una página pública que
+       solo quería saber si había alguien dentro: se sigue como anónimo. Antes,
+       este `throw` subía hasta el render y la portada devolvía «Failed to get
+       session» a todo el mundo, con sesión o sin ella. Las rutas cerradas
+       siguen a salvo: sin identidad, el proxy manda al acceso. */
+    console.error("[auth] no se pudo resolver la sesión:", error);
+    return null;
+  }
   const user = session?.user;
   if (!user) return null;
   return { id: user.id, email: user.email ?? "", name: user.name ?? "" };

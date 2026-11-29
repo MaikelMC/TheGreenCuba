@@ -154,9 +154,24 @@ async function handle(request: NextRequest) {
   }
 
   /* La sesión se resuelve aquí y no dentro del render, que no puede escribir
-     cookies. Ver `AUTH_USER_HEADER` en `src/lib/session.ts`. */
-  const session = await auth.api.getSession({ headers: request.headers });
-  const user = session?.user ?? null;
+     cookies. Ver `AUTH_USER_HEADER` en `src/lib/session.ts`.
+
+     Si el servidor de sesión falla, se sigue como anónimo en vez de reventar:
+     la portada y el mapa son públicos y tienen que abrirse aunque la
+     autenticación esté de mal humor. Lo cerrado cae igual al acceso, que es
+     exactamente lo que ya hace quien no tiene sesión. */
+  /* El tipo sale de la propia sesión: `emailVerified` y lo que añada el SDK
+     tienen que seguir llegando aquí sin copiar la forma a mano. */
+  type SessionUser = NonNullable<
+    Awaited<ReturnType<typeof auth.api.getSession>>
+  >["user"];
+  let user: SessionUser | null = null;
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    user = session?.user ?? null;
+  } catch (error) {
+    console.error("[proxy] no se pudo resolver la sesión:", error);
+  }
   if (user) {
     const valor = encodeUser(user);
     headers.set(AUTH_USER_HEADER, valor);
