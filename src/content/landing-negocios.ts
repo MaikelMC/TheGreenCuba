@@ -89,12 +89,13 @@ export const KYNARI = {
       rol: "Fundador y CEO, ingeniero en ciberseguridad",
       /** Foto real en `public/`; `null` = se pintan las iniciales. */
       foto: "/fundadores/maikel-de-arma.jpg" as string | null,
-      /** Perfiles públicos, URL completa. Vacío = el icono no se pinta. */
+      /** Perfiles públicos, URL completa y sin parámetros de seguimiento.
+          Vacío = el icono no se pinta. */
       redes: {
-        instagram: "",
-        facebook: "",
-        linkedin: "",
-        github: "",
+        instagram: "https://www.instagram.com/maikel.tc",
+        facebook: "https://www.facebook.com/marlon.dfow",
+        linkedin: "https://www.linkedin.com/in/maikeldearma",
+        github: "https://github.com/MaikelMC",
       },
     },
     {
