@@ -42,11 +42,16 @@ export function kynariJsonLd(): Record<string, unknown> {
       addressLocality: "La Habana",
       addressCountry: "CU",
     },
-    founder: KYNARI.fundadores.map((persona) => ({
-      "@type": "Person",
-      name: persona.nombre,
-      jobTitle: persona.rol,
-    })),
+    founder: KYNARI.fundadores.map((persona) => {
+      /* Los perfiles que la página enseña, y solo esos: vacío = no hay. */
+      const perfiles = Object.values(persona.redes).filter(Boolean);
+      return {
+        "@type": "Person",
+        name: persona.nombre,
+        jobTitle: persona.rol,
+        ...(perfiles.length > 0 ? { sameAs: perfiles } : {}),
+      };
+    }),
   };
 }
 

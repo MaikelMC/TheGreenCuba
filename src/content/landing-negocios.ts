@@ -89,11 +89,24 @@ export const KYNARI = {
       rol: "Fundador y CEO, ingeniero en ciberseguridad",
       /** Foto real en `public/`; `null` = se pintan las iniciales. */
       foto: "/fundadores/maikel-de-arma.jpg",
+      /** Perfiles públicos, URL completa. Vacío = el icono no se pinta. */
+      redes: {
+        instagram: "",
+        facebook: "",
+        linkedin: "",
+        github: "",
+      },
     },
     {
       nombre: "Mauricio Benitez",
       rol: "Cofundador; producto, SEO y canales digitales",
       foto: null,
+      redes: {
+        instagram: "",
+        facebook: "",
+        linkedin: "",
+        github: "",
+      },
     },
   ],
   productos: ["Kynari Empleos", "MBM Invoice"],

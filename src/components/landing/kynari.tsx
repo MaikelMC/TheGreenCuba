@@ -1,6 +1,14 @@
 import Image from "next/image";
 
-import { ArrowUpRight, MessageCircle, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  Facebook,
+  Github,
+  Instagram,
+  Linkedin,
+  MessageCircle,
+  ShieldCheck,
+} from "lucide-react";
 
 import { KYNARI } from "@/content/landing-negocios";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/legal";
@@ -63,42 +71,73 @@ function BotonesKynari({ pagina }: { pagina: "portada" | "negocios" }) {
   );
 }
 
+/* El orden en que se pintan las redes de cada fundador. Solo salen las que
+   tienen URL en `KYNARI.fundadores[].redes`. */
+const REDES = [
+  { clave: "instagram", etiqueta: "Instagram", Icono: Instagram },
+  { clave: "facebook", etiqueta: "Facebook", Icono: Facebook },
+  { clave: "linkedin", etiqueta: "LinkedIn", Icono: Linkedin },
+  { clave: "github", etiqueta: "GitHub", Icono: Github },
+] as const;
+
 function Fundadores() {
   return (
-    /* Tarjeta vertical por persona: la foto manda. 112 px en el teléfono y
-       128 px desde `sm`, que es lo que hace falta para reconocer una cara; el
-       anillo blanco la separa del fondo arena en los dos temas. */
-    <ul className="grid gap-4 sm:grid-cols-2">
-      {KYNARI.fundadores.map((persona) => (
-        <li
-          key={persona.nombre}
-          className="flex flex-col items-center rounded-3xl border border-ink/10 bg-white px-5 pb-6 pt-7 text-center shadow-soft"
-        >
-          {persona.foto ? (
-            <Image
-              src={persona.foto}
-              alt={`Foto de ${persona.nombre}`}
-              width={128}
-              height={128}
-              sizes="(min-width: 640px) 128px, 112px"
-              className="size-28 shrink-0 rounded-full object-cover ring-4 ring-white/70 shadow-card sm:size-32"
-            />
-          ) : (
-            <span
-              aria-hidden
-              className="grid size-28 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-3xl font-bold text-white ring-4 ring-white/70 shadow-card sm:size-32"
-            >
-              {iniciales(persona.nombre)}
-            </span>
-          )}
-          <p className="mt-4 font-lv-display text-base font-semibold text-ink">
-            {persona.nombre}
-          </p>
-          <p className="mt-1 max-w-[26ch] text-sm leading-snug text-ink-soft/75">
-            {persona.rol}
-          </p>
-        </li>
-      ))}
+    /* Una fila por persona: la foto a la izquierda y, a su derecha, nombre,
+       cargo y debajo sus redes. Una sola columna también en escritorio: con
+       dos, las cuatro redes no cabían junto a la foto. */
+    <ul className="grid gap-4">
+      {KYNARI.fundadores.map((persona) => {
+        const redes = REDES.filter((red) => persona.redes[red.clave]);
+        return (
+          <li
+            key={persona.nombre}
+            className="flex items-center gap-4 rounded-3xl border border-ink/10 bg-white p-4 shadow-soft sm:gap-5 sm:p-5"
+          >
+            {persona.foto ? (
+              <Image
+                src={persona.foto}
+                alt={`Foto de ${persona.nombre}`}
+                width={112}
+                height={112}
+                sizes="(min-width: 640px) 112px, 96px"
+                className="size-24 shrink-0 rounded-full object-cover ring-4 ring-white/70 shadow-card sm:size-28"
+              />
+            ) : (
+              <span
+                aria-hidden
+                className="grid size-24 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-2xl font-bold text-white ring-4 ring-white/70 shadow-card sm:size-28 sm:text-3xl"
+              >
+                {iniciales(persona.nombre)}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="font-lv-display text-base font-semibold text-ink">
+                {persona.nombre}
+              </p>
+              <p className="mt-1 text-sm leading-snug text-ink-soft/75">
+                {persona.rol}
+              </p>
+              {redes.length > 0 && (
+                <ul className="-ml-2.5 mt-1 flex flex-wrap" aria-label={`Redes de ${persona.nombre}`}>
+                  {redes.map(({ clave, etiqueta, Icono }) => (
+                    <li key={clave}>
+                      <a
+                        href={persona.redes[clave]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${etiqueta} de ${persona.nombre}`}
+                        className="grid size-11 place-items-center rounded-full text-ink-soft/75 transition-colors hover:bg-verde-50 hover:text-verde-700"
+                      >
+                        <Icono size={18} strokeWidth={1.8} aria-hidden />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
