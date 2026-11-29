@@ -944,6 +944,8 @@ export interface FunnelStage {
 export interface Funnels {
   users: FunnelStage[];
   businesses: FunnelStage[];
+  /** Visitas a /negocios → diagnóstico empezado → enviado → WhatsApp. */
+  landing: FunnelStage[];
 }
 
 /** Convierte una lista de conteos en un embudo con su conversión por paso. */
@@ -1007,7 +1009,30 @@ export async function getFunnels(f: AnalyticsFilters): Promise<Funnels> {
     FROM analytics_events WHERE ${period(f)}${eventFilter(f)}
   `);
 
+  /* El embudo de /negocios es casi todo anónimo: se cuentan eventos, no
+     usuarios. «WhatsApp» suma los clics en cualquier «Hablar por WhatsApp» de
+     la página (hero, Kynari) y de la portada. */
+  const [landingRow] = await fetchRows<{
+    viewed: number;
+    started: number;
+    sent: number;
+    whatsapp: number;
+  }>(sql`
+    SELECT
+      COUNT(*) FILTER (WHERE event_type = 'negocios_viewed')::int AS viewed,
+      COUNT(*) FILTER (WHERE event_type = 'diagnostico_started')::int AS started,
+      COUNT(*) FILTER (WHERE event_type = 'diagnostico_sent')::int AS sent,
+      COUNT(*) FILTER (WHERE event_type = 'negocios_whatsapp_click')::int AS whatsapp
+    FROM analytics_events WHERE ${period(f)}${eventFilter(f)}
+  `);
+
   return {
+    landing: toFunnel([
+      { label: "Visitas a /negocios", count: Number(landingRow?.viewed ?? 0) },
+      { label: "Diagnóstico empezado", count: Number(landingRow?.started ?? 0) },
+      { label: "Diagnóstico enviado", count: Number(landingRow?.sent ?? 0) },
+      { label: "WhatsApp", count: Number(landingRow?.whatsapp ?? 0) },
+    ]).filter((s) => s.count > 0),
     users: toFunnel([
       { label: "Registro", count: Number(userRow?.registered ?? 0) },
       { label: "Primera búsqueda", count: Number(userRow?.searched ?? 0) },

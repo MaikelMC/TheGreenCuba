@@ -87,10 +87,13 @@ export const KYNARI = {
     {
       nombre: "Maikel de Arma Mourlot",
       rol: "Fundador y CEO, ingeniero en ciberseguridad",
+      /** Foto real en `public/`; `null` = se pintan las iniciales. */
+      foto: "/fundadores/maikel-de-arma.jpg",
     },
     {
       nombre: "Mauricio Benitez",
       rol: "Cofundador; producto, SEO y canales digitales",
+      foto: null,
     },
   ],
   productos: ["Kynari Empleos", "MBM Invoice"],

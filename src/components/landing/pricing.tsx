@@ -168,7 +168,7 @@ export function Pricing({
                 <span
                   className={cn(
                     "text-xs font-medium",
-                    plan.destacado ? "text-white/60" : "text-ink-soft/65",
+                    plan.destacado ? "text-white/60" : "text-ink-soft/75",
                   )}
                 >
                   USD / mes
@@ -178,7 +178,7 @@ export function Pricing({
                 <p
                   className={cn(
                     "mt-1 text-[11px] leading-snug",
-                    plan.destacado ? "text-white/55" : "text-ink-soft/55",
+                    plan.destacado ? "text-white/55" : "text-ink-soft/75",
                   )}
                 >
                   {textoCup(plan.usd, catalogo)} / mes al cambio de hoy
@@ -209,9 +209,9 @@ export function Pricing({
               </ul>
 
               <Link
-                href={`/register?next=${encodeURIComponent(`/onboarding?plan=${plan.key}`)}`}
+                href={`/register?next=${encodeURIComponent(`/onboarding?plan=${plan.key}`)}`} data-evento="negocios_plan_click" data-meta-plan={plan.key}
                 className={cn(
-                  "mt-7 inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition duration-300 ease-outquint active:scale-[0.98]",
+                  "mt-7 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition duration-300 ease-outquint active:scale-[0.98]",
                   plan.destacado
                     ? "bg-verde-400 text-verde-950 hover:bg-verde-300"
                     : "border border-ink/15 text-ink hover:border-ink/30 hover:bg-sand",

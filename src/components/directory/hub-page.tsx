@@ -142,7 +142,7 @@ export async function HubPage({
               className="mt-gap-lg flex flex-wrap items-center gap-gap-xs"
             >
               {linksLabel && (
-                <span className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
+                <span className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/75">
                   {linksLabel}
                 </span>
               )}

@@ -319,6 +319,7 @@ interface FunnelStage {
 interface Funnels {
   users: FunnelStage[];
   businesses: FunnelStage[];
+  landing: FunnelStage[];
 }
 
 interface SourceRow {
@@ -1158,6 +1159,10 @@ function FunnelView({ data }: { data: Funnels }) {
       <Card>
         <CardTitle>Embudo de negocios</CardTitle>
         <FunnelChart stages={data.businesses} />
+      </Card>
+      <Card>
+        <CardTitle>Embudo de /negocios</CardTitle>
+        <FunnelChart stages={data.landing ?? []} />
       </Card>
     </div>
   );

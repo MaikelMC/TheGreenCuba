@@ -1,4 +1,7 @@
+import Image from "next/image";
+
 import { ArrowUpRight, MessageCircle, ShieldCheck } from "lucide-react";
+
 import { KYNARI } from "@/content/landing-negocios";
 import { SUPPORT_EMAIL, SUPPORT_WHATSAPP } from "@/lib/legal";
 import { whatsappHref } from "@/lib/contact-links";
@@ -26,14 +29,14 @@ function iniciales(nombre: string): string {
     .join("");
 }
 
-function BotonesKynari() {
+function BotonesKynari({ pagina }: { pagina: "portada" | "negocios" }) {
   const whatsapp = `${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(
     "Hola, quiero hablar con Kynari sobre un proyecto.",
   )}`;
   return (
     <div className="mt-6 flex flex-wrap gap-3">
       <a
-        href={KYNARI.url}
+        href={KYNARI.url} data-evento="kynari_click" data-meta-pagina={pagina}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 font-lv-display text-sm font-semibold text-white transition hover:bg-ink-soft"
@@ -42,7 +45,7 @@ function BotonesKynari() {
         <ArrowUpRight size={15} aria-hidden />
       </a>
       <a
-        href={whatsapp}
+        href={whatsapp} data-evento="negocios_whatsapp_click" data-meta-seccion={`kynari_${pagina}`}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 bg-white px-5 font-lv-display text-sm font-semibold text-ink transition hover:border-ink/30"
@@ -68,12 +71,23 @@ function Fundadores() {
           key={persona.nombre}
           className="flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4"
         >
-          <span
-            aria-hidden
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-sm font-bold text-white"
-          >
-            {iniciales(persona.nombre)}
-          </span>
+          {persona.foto ? (
+            <Image
+              src={persona.foto}
+              alt={`Foto de ${persona.nombre}`}
+              width={44}
+              height={44}
+              sizes="44px"
+              className="size-11 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-verde-600 font-lv-display text-sm font-bold text-white"
+            >
+              {iniciales(persona.nombre)}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="font-lv-display text-sm font-semibold text-ink">
               {persona.nombre}
@@ -115,13 +129,27 @@ export function Kynari({
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-12">
           <div>
-            {/* El dorado cambia de tono con el tema: `#7A5F14` sobre claro y
-                `#D4AF37` sobre oscuro, que es la regla del antetítulo. Va en
-                CSS y no en `dark:` porque el tema del proyecto se activa con
-                `data-theme`, no con la clase `.dark`. */}
-            <p className="kynari-eyebrow lv-mono text-[11px] uppercase tracking-[0.2em]">
-              Quién está detrás
-            </p>
+            {/* El logo va sobre un círculo blanco porque el PNG trae fondo
+                blanco: así se ve igual en tema claro y oscuro sin tocar el
+                archivo original. */}
+            <div className="flex items-center gap-3">
+              <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-white p-1.5 shadow-soft">
+                <Image
+                  src="/kynari-logo.png"
+                  alt="Kynari"
+                  width={64}
+                  height={64}
+                  className="size-full object-contain"
+                />
+              </span>
+              {/* El dorado cambia de tono con el tema: `#7A5F14` sobre claro y
+                  `#D4AF37` sobre oscuro, que es la regla del antetítulo. Va en
+                  CSS y no en `dark:` porque el tema del proyecto se activa con
+                  `data-theme`, no con la clase `.dark`. */}
+              <p className="kynari-eyebrow lv-mono text-[11px] uppercase tracking-[0.2em]">
+                Quién está detrás
+              </p>
+            </div>
             <h2 className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
               {negocios ? "Ingenieros cubanos, no una agencia." : "Hecho en Cuba por Kynari."}
             </h2>
@@ -157,15 +185,15 @@ export function Kynari({
               </ul>
             )}
 
-            <BotonesKynari />
-            <p className="mt-4 text-xs leading-relaxed text-ink-soft/60">
+            <BotonesKynari pagina={negocios ? "negocios" : "portada"} />
+            <p className="mt-4 text-xs leading-relaxed text-ink-soft/75">
               {KYNARI.ubicacion} · {KYNARI.respuesta} · {KYNARI.datos}
             </p>
           </div>
 
           <div className={`rounded-3xl border ${DORADO_BORDE} bg-sand p-5 shadow-soft sm:p-6`}>
             <Fundadores />
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft/55">
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft/75">
               También hacemos
             </p>
             <div className="mt-2">

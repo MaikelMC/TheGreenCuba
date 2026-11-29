@@ -49,7 +49,7 @@ export function AsiDeFacil() {
               <span className="grid size-10 place-items-center rounded-full bg-verde-600 text-white">
                 <paso.icono size={18} strokeWidth={1.9} aria-hidden />
               </span>
-              <p className="mt-4 lv-mono text-[11px] uppercase tracking-[0.14em] text-ink-soft/50">
+              <p className="mt-4 lv-mono text-[11px] uppercase tracking-[0.14em] text-ink-soft/75">
                 Paso {i + 1}
               </p>
               <h3 className="mt-1 font-lv-display text-lg font-bold tracking-[-0.02em] text-ink">

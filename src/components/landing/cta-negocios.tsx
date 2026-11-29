@@ -33,14 +33,14 @@ export function CTANegocios() {
 
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <a
-                href="#diagnostico"
+                href="#diagnostico" data-evento="negocios_pack_click" data-meta-seccion="cierre"
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-verde-400 px-6 py-3.5 text-sm font-semibold leading-none text-verde-950 transition duration-300 ease-outquint hover:bg-verde-300 active:scale-[0.98] sm:w-auto"
               >
                 Quiero mi pack a medida
                 <ArrowRight size={16} aria-hidden />
               </a>
               <Link
-                href="/register"
+                href="/register" data-evento="negocios_plan_click" data-meta-plan="gratis_cierre"
                 className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-white/20 px-6 py-3.5 text-sm font-semibold leading-none text-white transition duration-300 ease-outquint hover:border-white/40 hover:bg-white/10 active:scale-[0.98] sm:w-auto"
               >
                 Empezar gratis por mi cuenta

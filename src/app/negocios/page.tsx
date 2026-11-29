@@ -13,6 +13,7 @@ import { PackMedidaCard } from "@/components/landing/pack-medida-card";
 import { Pricing } from "@/components/landing/pricing";
 import { PruebaSocial } from "@/components/landing/prueba-social";
 import { Recomendador } from "@/components/landing/recomendador";
+import { RastreoLanding } from "@/components/landing/rastreo";
 import { Footer } from "@/components/layout/footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { cargarCatalogo } from "@/lib/catalogo-server";
@@ -106,6 +107,8 @@ export default async function NegociosPage() {
       </main>
 
       <Footer variant="negocios" />
+      {/* `negocios_viewed` es la primera etapa del embudo del admin. */}
+      <RastreoLanding vista="negocios_viewed" />
     </div>
   );
 }

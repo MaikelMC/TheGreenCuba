@@ -59,6 +59,7 @@ export function Hero() {
           <div className="mx-auto w-full max-w-xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:max-w-none">
             <form
               action="/lugares"
+              data-evento="landing_search"
               method="get"
               role="search"
               className="flex items-center gap-2 rounded-full border border-ink/10 bg-white p-1.5 pl-4 shadow-card transition focus-within:border-verde-400 focus-within:ring-2 focus-within:ring-verde-400/25 lg:p-2 lg:pl-5"
@@ -68,7 +69,7 @@ export function Hero() {
               </label>
               <Search
                 size={17}
-                className="shrink-0 text-ink-soft/60 lg:size-[19px]"
+                className="shrink-0 text-ink-soft/75 lg:size-[19px]"
                 aria-hidden
               />
               <input
@@ -78,7 +79,7 @@ export function Hero() {
                 autoComplete="off"
                 enterKeyHint="search"
                 placeholder="pizza a domicilio que acepte CUP"
-                className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-soft/55 sm:text-base"
+                className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-ink outline-none placeholder:text-ink-soft/75 sm:text-base"
               />
               <button
                 type="submit"
@@ -94,6 +95,8 @@ export function Hero() {
                 <Link
                   key={chip.label}
                   href={chip.href}
+                  data-evento="landing_search"
+                  data-meta-chip={chip.label}
                   className="inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-4 font-lv-display text-sm text-ink transition duration-300 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-700"
                 >
                   {chip.label}
@@ -101,13 +104,13 @@ export function Hero() {
               ))}
             </div>
 
-            <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink-soft/65 lg:justify-start">
+            <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink-soft/75 lg:justify-start">
               <span>
                 Buscando en: <span className="font-medium text-ink">{CIUDAD}</span>
               </span>
               <Link
                 href="/home?ubicacion=1"
-                className="inline-flex items-center gap-1 font-medium text-verde-700 underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center gap-1 font-medium text-verde-700 underline-offset-2 hover:underline"
               >
                 cambiar
                 <ArrowRight size={12} aria-hidden />
@@ -115,9 +118,9 @@ export function Hero() {
             </p>
           </div>
 
-          <p className="mx-auto -mt-4 text-center text-sm text-ink-soft/55 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:mt-0 lg:text-left">
+          <p className="mx-auto -mt-4 text-center text-sm text-ink-soft/75 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:mt-0 lg:text-left">
             Sin registrarte · gasta muy pocos datos ·{" "}
-            <Link href="/home" className="underline-offset-2 hover:underline">
+            <Link href="/home" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
               ver el mapa
             </Link>
           </p>

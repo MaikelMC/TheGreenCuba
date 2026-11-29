@@ -23,6 +23,7 @@ import {
 import { cargarPortada } from "@/lib/portada-server";
 import { OG_IMAGEN } from "@/lib/structured-data";
 import { GuiasCiudad } from "@/components/landing/guias-ciudad";
+import { RastreoLanding } from "@/components/landing/rastreo";
 
 /**
  * La portada de quien busca.
@@ -138,6 +139,7 @@ export default async function LandingPage() {
         </main>
 
         <Footer />
+        <RastreoLanding />
       </div>
     </>
   );

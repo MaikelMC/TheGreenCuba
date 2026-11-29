@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ACCION, registrarActividad } from "@/lib/admin-actividad";
+import { trackEvent } from "@/lib/analytics/events";
 import { validarDiagnostico } from "@/lib/diagnostico-landing";
 import { chatJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
@@ -290,6 +291,13 @@ export async function POST(req: NextRequest) {
       /* No hay administrador detrás: la escribió el formulario público. */
       adminId: null,
       adminNombre: "Landing",
+    });
+
+    /* Etapa «enviado» del embudo de /negocios. Solo la categoría: ni el
+       WhatsApp ni el nombre del negocio entran en analytics. */
+    trackEvent({
+      type: "diagnostico_sent",
+      metadata: { categoria: categoriaSlug },
     });
   } catch (err) {
     console.error("[api/recomendar-servicios] no se pudo guardar", err);

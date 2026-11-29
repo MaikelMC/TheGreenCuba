@@ -19,13 +19,13 @@ import { Reveal } from "./reveal";
 function TarjetaPuesto({ puesto }: { puesto: PuestoPublico }) {
   return (
     <Link
-      href={puesto.href}
+      href={puesto.href} data-evento="landing_place_click" data-negocio={puesto.negocioId} data-meta-seccion="top"
       className="group flex w-[240px] shrink-0 flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card lg:w-auto"
     >
       <div className="flex items-center gap-3">
         <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">
           {puesto.logoUrl ? (
-            <Image src={puesto.logoUrl} alt="" fill sizes="44px" className="object-cover" />
+            <Image src={puesto.logoUrl} alt={`Logo de ${puesto.nombre}`} fill sizes="44px" className="object-cover" />
           ) : (
             <Trophy size={18} strokeWidth={1.8} aria-hidden />
           )}

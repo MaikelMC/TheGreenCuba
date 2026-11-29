@@ -33,16 +33,16 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
                   <h3 className="font-lv-display text-[14px] font-semibold text-white mb-gap-sm">
                     Negocios
                   </h3>
-                  <a href="/servicios" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/servicios" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Servicios
                   </a>
-                  <a href="/negocios#diagnostico" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/negocios#diagnostico" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Diagnóstico
                   </a>
-                  <a href="/negocios#ejemplos" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/negocios#ejemplos" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Ejemplos
                   </a>
-                  <a href="/ranking" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/ranking" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Top del mes
                   </a>
                 </div>
@@ -50,16 +50,16 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
                   <h3 className="font-lv-display text-[14px] font-semibold text-white mb-gap-sm">
                     La Verde
                   </h3>
-                  <a href="/" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Explorar sitios
                   </a>
-                  <a href="/terminos#privacidad" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/terminos#privacidad" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Privacidad
                   </a>
-                  <a href="/terminos" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="/terminos" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Términos
                   </a>
-                  <a href="#kynari" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">
+                  <a href="#kynari" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">
                     Kynari
                   </a>
                 </div>
@@ -71,21 +71,21 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
                   {/* La portada ya no tiene «Cómo funciona» ni «Ejemplos»: esos
                       anclas no llevaban a ninguna parte y ahora el catálogo se
                       abre por el mapa y el directorio. */}
-                  <a href="/home" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Mapa</a>
-                  <a href="/lugares" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Directorio</a>
-                  <a href="/ranking" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Top del mes</a>
+                  <a href="/home" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Mapa</a>
+                  <a href="/lugares" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Directorio</a>
+                  <a href="/ranking" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Top del mes</a>
                   {GUIAS_PUBLICADAS.length > 0 && (
-                    <a href="/guias" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Guías</a>
+                    <a href="/guias" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Guías</a>
                   )}
                 </div>
                 <div>
                   <h3 className="font-lv-display text-[14px] font-semibold text-white mb-gap-sm">La Verde</h3>
-                  <a href="/negocios" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Para negocios</a>
+                  <a href="/negocios" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Para negocios</a>
                   {/* Privacidad y Términos viven en la misma página, con la
                       privacidad anclada dentro. */}
-                  <a href="/terminos#privacidad" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Privacidad</a>
-                  <a href="/terminos" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Términos</a>
-                  <a href="#kynari" className="block text-[14px] text-white/70 py-[3px] transition-colors duration-500 hover:text-verde-300">Kynari</a>
+                  <a href="/terminos#privacidad" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Privacidad</a>
+                  <a href="/terminos" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Términos</a>
+                  <a href="#kynari" className="flex min-h-11 items-center text-[14px] text-white/70 transition-colors duration-500 hover:text-verde-300">Kynari</a>
                 </div>
               </>
             )}
@@ -107,7 +107,7 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
                     href="https://kynari.dev"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-white transition-colors duration-500 hover:text-verde-200"
+                    className="inline-flex min-h-11 items-center font-semibold text-white transition-colors duration-500 hover:text-verde-200"
                   >
                     Kynari
                   </a>

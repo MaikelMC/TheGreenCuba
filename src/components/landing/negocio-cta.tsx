@@ -37,14 +37,14 @@ export function NegocioCTA() {
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/negocios"
+                href="/negocios" data-evento="landing_negocios_click" data-meta-origen="bloque"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 font-lv-display text-sm font-semibold text-white transition duration-300 ease-outquint hover:bg-ink-soft"
               >
                 Ver cómo funciona para negocios
                 <ArrowRight size={15} aria-hidden />
               </Link>
               <a
-                href={whatsapp}
+                href={whatsapp} data-evento="negocios_whatsapp_click" data-meta-seccion="portada"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white px-5 font-lv-display text-sm font-semibold text-ink transition duration-300 ease-outquint hover:border-ink/30"

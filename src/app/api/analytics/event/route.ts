@@ -28,6 +28,18 @@ const CLIENT_ALLOWED = new Set<AnalyticsEventType>([
   "business_social_clicked",
   "business_registration_started",
   "place_saved",
+  /* Gestos de la portada y de /negocios. `diagnostico_sent` no está: lo
+     registra el servidor al guardar la solicitud. */
+  "landing_search",
+  "landing_place_click",
+  "landing_category_click",
+  "landing_negocios_click",
+  "negocios_viewed",
+  "negocios_pack_click",
+  "negocios_whatsapp_click",
+  "negocios_plan_click",
+  "diagnostico_started",
+  "kynari_click",
 ]);
 
 const LIMIT = 60;

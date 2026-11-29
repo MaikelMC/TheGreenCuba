@@ -105,7 +105,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
                 <br />
                 <Link
                   href={`/m/${testimonio.negocioSlug}`}
-                  className="mt-2 inline-flex items-center gap-1 font-medium text-verde-700 underline-offset-2 hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1 font-medium text-verde-700 underline-offset-2 hover:underline"
                 >
                   Ver su carta en La Verde
                   <ArrowRight size={12} aria-hidden />
@@ -121,7 +121,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
                   key={cifra.etiqueta}
                   className="rounded-2xl border border-ink/10 bg-sand px-5 py-4"
                 >
-                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-ink-soft/60">
+                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-ink-soft/75">
                     {cifra.etiqueta}
                   </dt>
                   <dd className="mt-1 font-lv-display text-2xl font-bold tabular-nums text-ink">

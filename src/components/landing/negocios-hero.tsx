@@ -49,14 +49,14 @@ export function NegociosHero() {
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <a
-              href="#diagnostico"
+              href="#diagnostico" data-evento="negocios_pack_click" data-meta-seccion="hero"
               className="landing-cta-solid inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 font-lv-display text-sm font-semibold leading-none text-white transition duration-300 ease-outquint hover:bg-ink-soft active:scale-[0.98] sm:w-auto"
             >
               Quiero mi pack a medida
               <ArrowDown size={16} aria-hidden />
             </a>
             <a
-              href={whatsapp}
+              href={whatsapp} data-evento="negocios_whatsapp_click" data-meta-seccion="hero"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/70 px-6 py-3.5 font-lv-display text-sm font-semibold leading-none text-ink transition duration-300 ease-outquint hover:border-ink/30 hover:bg-white active:scale-[0.98] sm:w-auto"
@@ -66,16 +66,16 @@ export function NegociosHero() {
             </a>
           </div>
 
-          <p className="mt-4 text-sm text-ink-soft/60">
+          <p className="mt-4 text-sm text-ink-soft/75">
             Empiezas gratis · pagas solo lo que uses · en Santiago de Cuba vamos
             a tu negocio
           </p>
 
-          <p className="mx-auto mt-8 max-w-[46ch] text-sm text-ink-soft/60">
+          <p className="mx-auto mt-8 max-w-[46ch] text-sm text-ink-soft/75">
             ¿Buscas un sitio?{" "}
             <Link
               href="/"
-              className="font-medium text-verde-700 underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center font-medium text-verde-700 underline-offset-2 hover:underline"
             >
               La portada de La Verde es para ti
             </Link>

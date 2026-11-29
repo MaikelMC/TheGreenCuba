@@ -75,8 +75,8 @@ export function Header() {
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
-              href={link.href}
-              className="landing-nav-link text-[15px] text-ink-soft/70 transition-colors duration-300 hover:text-ink"
+              href={link.href} data-evento={link.href === "/negocios" ? "landing_negocios_click" : undefined} data-meta-origen="cabecera"
+              className="landing-nav-link inline-flex min-h-11 items-center text-[15px] text-ink-soft/70 transition-colors duration-300 hover:text-ink"
             >
               {link.label}
             </a>
@@ -120,7 +120,7 @@ export function Header() {
                 {NAV_LINKS.map((link) => (
                   <SheetClose key={link.href} asChild>
                     <a
-                      href={link.href}
+                      href={link.href} data-evento={link.href === "/negocios" ? "landing_negocios_click" : undefined} data-meta-origen="cabecera"
                       className="landing-mobile-nav-link flex min-h-11 items-center text-[17px] font-medium text-ink transition-colors hover:text-verde-700"
                     >
                       {link.label}

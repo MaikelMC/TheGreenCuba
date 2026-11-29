@@ -74,9 +74,9 @@ export function AcordeonPreguntas({
           open={abrirPrimera && i === 0}
           className="group rounded-3xl border border-ink/10 bg-white px-5 py-4 shadow-soft transition-colors duration-300 open:border-verde-300/70 sm:px-6"
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-lv-display text-base font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-lv-display text-base font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
             {p.pregunta}
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-ink/10 text-ink-soft/60 transition-colors duration-300 group-open:border-verde-300 group-open:bg-verde-50 group-open:text-verde-600">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-ink/10 text-ink-soft/75 transition-colors duration-300 group-open:border-verde-300 group-open:bg-verde-50 group-open:text-verde-600">
               <ChevronDown
                 size={16}
                 className="transition-transform duration-300 ease-outquint group-open:rotate-180"

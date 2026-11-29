@@ -47,7 +47,7 @@ export function PackMedidaCard() {
           </p>
         </div>
         <Link
-          href="#diagnostico"
+          href="#diagnostico" data-evento="negocios_pack_click" data-meta-seccion="precios"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 font-lv-display text-sm font-semibold text-white transition duration-300 ease-outquint hover:bg-ink-soft active:scale-[0.98]"
         >
           Armar mi pack

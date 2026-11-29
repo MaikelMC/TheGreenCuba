@@ -41,7 +41,7 @@ export function ExploraCiudad({
           {categorias.map((categoria) => (
             <li key={categoria.label}>
               <Link
-                href={categoria.href}
+                href={categoria.href} data-evento="landing_category_click" data-meta-tipo="categoria" data-meta-valor={categoria.label}
                 className="group flex h-full items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-verde-50 text-verde-600">
@@ -51,7 +51,7 @@ export function ExploraCiudad({
                   <span className="block truncate font-lv-display text-sm font-semibold text-ink group-hover:text-verde-700">
                     {categoria.label}
                   </span>
-                  <span className="block text-xs text-ink-soft/60">
+                  <span className="block text-xs text-ink-soft/75">
                     {categoria.total} {categoria.total === 1 ? "negocio" : "negocios"}
                   </span>
                 </span>
@@ -67,7 +67,7 @@ export function ExploraCiudad({
               {provincias.map((provincia) => (
                 <li key={provincia}>
                   <Link
-                    href={provincePath(slugify(provincia))}
+                    href={provincePath(slugify(provincia))} data-evento="landing_category_click" data-meta-tipo="provincia" data-meta-valor={provincia}
                     className="inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-4 font-lv-display text-sm text-ink transition duration-300 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-700"
                   >
                     {provincia}

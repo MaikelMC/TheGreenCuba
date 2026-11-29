@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { trackClientEvent } from "@/lib/analytics/client";
 import Link from "next/link";
 import { ArrowRight, Sparkles, Loader2, AlertCircle, Check, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,14 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
   const [whatsapp, setWhatsapp] = useState("");
   const [consentimiento, setConsentimiento] = useState(false);
   const [trampa, setTrampa] = useState("");
+  /* «Diagnóstico empezado» una sola vez por visita: al primer foco en el
+     formulario, que es cuando alguien de verdad empieza a contestarlo. */
+  const empezado = useRef(false);
+  function marcarEmpezado() {
+    if (empezado.current) return;
+    empezado.current = true;
+    trackClientEvent("diagnostico_started");
+  }
 
   function alternarMotivo(clave: ClaveMotivo) {
     setMotivos((prev) =>
@@ -123,7 +132,12 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
             )}
           >
             {estado !== "resultado" ? (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+              <form
+                onSubmit={handleSubmit}
+                onFocusCapture={marcarEmpezado}
+                className="flex flex-col gap-5"
+                noValidate
+              >
                 {/* Tipo de negocio */}
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="recom-categoria" className="text-sm font-medium text-ink">
@@ -180,7 +194,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="recom-negocio" className="text-sm font-medium text-ink">
                     Nombre de tu negocio{" "}
-                    <span className="font-normal text-ink-soft/55">(opcional)</span>
+                    <span className="font-normal text-ink-soft/75">(opcional)</span>
                   </label>
                   <input
                     id="recom-negocio"
@@ -189,8 +203,8 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                     autoComplete="organization"
                     value={negocio}
                     onChange={(e) => setNegocio(e.target.value)}
-                    placeholder="Ej: Paladar La Casona"
-                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                    placeholder="Cómo se llama tu negocio"
+                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/75 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/60"
                   />
                 </div>
 
@@ -198,7 +212,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="recom-detalle" className="text-sm font-medium text-ink">
                     ¿Algo más que debamos saber?{" "}
-                    <span className="font-normal text-ink-soft/55">(opcional)</span>
+                    <span className="font-normal text-ink-soft/75">(opcional)</span>
                   </label>
                   <textarea
                     id="recom-detalle"
@@ -207,7 +221,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                     value={detalle}
                     onChange={(e) => setDetalle(e.target.value)}
                     placeholder="Ej: Atendemos a domicilio y en el local…"
-                    className="resize-none rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                    className="resize-none rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/75 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/60"
                   />
                 </div>
 
@@ -226,9 +240,9 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                     onChange={(e) => setWhatsapp(e.target.value)}
                     placeholder="5 123 4567"
                     aria-describedby="recom-whatsapp-ayuda"
-                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/75 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/60"
                   />
-                  <p id="recom-whatsapp-ayuda" className="text-xs text-ink-soft/60">
+                  <p id="recom-whatsapp-ayuda" className="text-xs text-ink-soft/75">
                     Un móvil cubano. Solo lo usamos para mandarte la propuesta.
                   </p>
                 </div>
@@ -285,7 +299,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                     </>
                   )}
                 </button>
-                <p className="text-xs text-ink-soft/55">
+                <p className="text-xs text-ink-soft/75">
                   Sin compromiso. Te escribimos por WhatsApp y decides después.
                 </p>
               </form>
@@ -308,7 +322,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
                 <button
                   type="button"
                   onClick={resetear}
-                  className="self-start text-left text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
+                  className="inline-flex min-h-11 items-center self-start text-left text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
                 >
                   Enviar otro diagnóstico
                 </button>
@@ -320,7 +334,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
           <div>
             {estado === "idle" && (
               <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-ink/15 p-10">
-                <p className="max-w-[36ch] text-center text-sm text-ink-soft/60">
+                <p className="max-w-[36ch] text-center text-sm text-ink-soft/75">
                   Con lo que nos cuentes, la IA arma el pack que te sirve y te
                   decimos cuánto cuesta.
                 </p>
@@ -414,9 +428,9 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
               <>
                 <p className="mt-1 font-lv-display text-2xl font-bold text-ink">
                   ${precioStr(resultado.totalUsd)}
-                  <span className="ml-1 text-sm font-normal text-ink-soft/60">/ mes</span>
+                  <span className="ml-1 text-sm font-normal text-ink-soft/75">/ mes</span>
                 </p>
-                <p className="mt-0.5 text-xs text-ink-soft/60">
+                <p className="mt-0.5 text-xs text-ink-soft/75">
                   {serviciosYa.length} servicio{serviciosYa.length !== 1 ? "s" : ""} activos
                   {hayProximos && " · más al hablar con el equipo"}
                 </p>
@@ -470,7 +484,7 @@ function TarjetaYa({ servicio }: { servicio: ServicioRecomendadoYa }) {
       {servicio.ficha && (
         <Link
           href={`/servicios/${servicio.ficha}`}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
+          className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
         >
           Ver cómo funciona
           <ArrowRight size={11} aria-hidden />

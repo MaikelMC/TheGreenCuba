@@ -53,7 +53,20 @@ export type AnalyticsEventType =
   /* Otras funciones que ya existen */
   | "place_saved"
   | "review_created"
-  | "tasa_actualizada";
+  | "tasa_actualizada"
+  /* Portada y /negocios. Sin texto libre: de una búsqueda solo se guarda la
+     longitud y el chip, nunca lo que se escribió. */
+  | "landing_search"
+  | "landing_place_click"
+  | "landing_category_click"
+  | "landing_negocios_click"
+  | "negocios_viewed"
+  | "negocios_pack_click"
+  | "negocios_whatsapp_click"
+  | "negocios_plan_click"
+  | "diagnostico_started"
+  | "diagnostico_sent"
+  | "kynari_click";
 /* Fuera de catálogo: eventos que vienen del cliente y aún no tienen tipo
      propio se descartan, no se guardan como «otros». */
 
@@ -79,6 +92,17 @@ export const ANALYTICS_EVENT_TYPES: readonly AnalyticsEventType[] = [
   "place_saved",
   "review_created",
   "tasa_actualizada",
+  "landing_search",
+  "landing_place_click",
+  "landing_category_click",
+  "landing_negocios_click",
+  "negocios_viewed",
+  "negocios_pack_click",
+  "negocios_whatsapp_click",
+  "negocios_plan_click",
+  "diagnostico_started",
+  "diagnostico_sent",
+  "kynari_click",
 ];
 
 export interface TrackedEvent {

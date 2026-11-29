@@ -18,12 +18,12 @@ function Tarjeta({ lugar }: { lugar: LugarPortada }) {
 
   return (
     <Link
-      href={lugar.href}
+      href={lugar.href} data-evento="landing_place_click" data-negocio={lugar.id} data-meta-seccion="abierto"
       className="group flex items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
     >
       <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">
         {lugar.logoUrl ? (
-          <Image src={lugar.logoUrl} alt="" fill sizes="44px" className="object-cover" />
+          <Image src={lugar.logoUrl} alt={`Logo de ${lugar.name}`} fill sizes="44px" className="object-cover" />
         ) : (
           <MapPin size={18} strokeWidth={1.8} aria-hidden />
         )}
@@ -37,14 +37,14 @@ function Tarjeta({ lugar }: { lugar: LugarPortada }) {
             className={
               lugar.abierto
                 ? "shrink-0 rounded-full bg-verde-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-verde-800"
-                : "shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-ink-soft/65"
+                : "shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-ink-soft/75"
             }
           >
             {lugar.abierto ? "Abierto" : "Cerrado"}
           </span>
         </span>
         <span className="mt-0.5 block truncate text-xs text-ink-soft/70">{tipo}</span>
-        <span className="mt-0.5 block truncate text-xs text-ink-soft/55">
+        <span className="mt-0.5 block truncate text-xs text-ink-soft/75">
           {lugar.horarioTexto}
         </span>
       </span>
@@ -95,7 +95,7 @@ export function AbiertoAhora({
         </div>
 
         {abiertos.length === 0 && (
-          <p className="mt-3 text-sm text-ink-soft/60">
+          <p className="mt-3 text-sm text-ink-soft/75">
             A esta hora no hay ninguno abierto. Estos abren pronto; toca uno para
             ver su horario.
           </p>
