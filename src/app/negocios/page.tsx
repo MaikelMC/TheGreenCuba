@@ -1,0 +1,93 @@
+import type { Metadata } from "next";
+import { ComoFunciona } from "@/components/landing/como-funciona";
+import { CTANegocios } from "@/components/landing/cta-negocios";
+import {
+  FAQNegocios,
+  PREGUNTAS_NEGOCIOS,
+} from "@/components/landing/faq-negocios";
+import { Kynari } from "@/components/landing/kynari";
+import { LoQueLleva } from "@/components/landing/lo-que-lleva";
+import { NegociosHeader } from "@/components/landing/negocios-header";
+import { NegociosHero } from "@/components/landing/negocios-hero";
+import { PackMedidaCard } from "@/components/landing/pack-medida-card";
+import { Pricing } from "@/components/landing/pricing";
+import { PruebaSocial } from "@/components/landing/prueba-social";
+import { Recomendador } from "@/components/landing/recomendador";
+import { Footer } from "@/components/layout/footer";
+import { JsonLd } from "@/components/seo/json-ld";
+import { cargarCatalogo } from "@/lib/catalogo-server";
+import { faqPageJsonLd } from "@/lib/faq-page-jsonld";
+import { organizacionesJsonLd } from "@/lib/organizaciones-jsonld";
+import { cargarPruebaSocial } from "@/lib/landing-social";
+
+/**
+ * La página de los dueños.
+ *
+ * Es el landing que antes vivía en `/`, reorganizado para vender el pack a
+ * medida: primero lo que se gana, después la prueba —solo negocios con permiso
+ * registrado—, el diagnóstico y los precios con la tasa de una sola fuente.
+ *
+ * Comparte la revalidación con la portada: los precios en CUP no se pueden
+ * quedar congelados en el build.
+ */
+export const revalidate = 600;
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "La Verde para negocios · Tu negocio en el mapa de Cuba",
+  },
+  description:
+    "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa de Cuba. Un pack a medida con el precio en CUP y USD desde el principio.",
+  alternates: { canonical: "/negocios" },
+  openGraph: {
+    title: "La Verde para negocios · Tu negocio en el mapa de Cuba",
+    description:
+      "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa. Un pack a medida hecho para tu negocio.",
+    url: "/negocios",
+  },
+};
+
+export default async function NegociosPage() {
+  const [catalogo, pruebaSocial] = await Promise.all([
+    cargarCatalogo(),
+    cargarPruebaSocial(),
+  ]);
+
+  return (
+    <div className="lv-dot-grid flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
+      {/* La misma relación que en la portada: La Verde es un producto de
+          Kynari, y esta página es donde más importa decirlo. */}
+      <JsonLd
+        data={[
+          ...organizacionesJsonLd(),
+          faqPageJsonLd(PREGUNTAS_NEGOCIOS),
+        ]}
+      />
+      <a href="#content" className="skip-link">
+        Saltar al contenido
+      </a>
+      <NegociosHeader />
+
+      <main id="content" className="flex-1">
+        <NegociosHero />
+        <PruebaSocial datos={pruebaSocial} />
+        <ComoFunciona />
+        <LoQueLleva />
+        <Recomendador id="diagnostico" />
+
+        <section id="precios" className="scroll-mt-24 pb-8">
+          <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
+            <PackMedidaCard />
+          </div>
+        </section>
+        <Pricing catalogo={catalogo} mostrarPromo={false} />
+
+        <Kynari variante="negocios" />
+        <FAQNegocios />
+        <CTANegocios />
+      </main>
+
+      <Footer variant="negocios" />
+    </div>
+  );
+}

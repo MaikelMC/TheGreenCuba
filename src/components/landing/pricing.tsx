@@ -25,7 +25,16 @@ function precio(usd: number) {
   return usd % 1 === 0 ? String(usd) : usd.toFixed(1).replace(".", ",");
 }
 
-export function Pricing({ catalogo }: { catalogo: Catalogo }) {
+export function Pricing({
+  catalogo,
+  mostrarPromo = true,
+  id = "planes",
+}: {
+  catalogo: Catalogo;
+  /** En `/negocios` el 2×1 ya lo anuncia la tarjeta del pack a medida. */
+  mostrarPromo?: boolean;
+  id?: string;
+}) {
   const planes: Plan[] = [
     {
       key: "gratis",
@@ -46,11 +55,11 @@ export function Pricing({ catalogo }: { catalogo: Catalogo }) {
   ];
 
   return (
-    <section id="planes" className="scroll-mt-24 py-20 sm:py-28">
+    <section id={id} className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
           <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Planes
+            {mostrarPromo ? "Planes" : "O elige un plan"}
           </p>
           <Reveal
             as="h2"
@@ -63,7 +72,7 @@ export function Pricing({ catalogo }: { catalogo: Catalogo }) {
               módulo cubre dos meses. Va aquí, antes de las tarjetas, porque es
               lo que decide la compra; escondido en una nota al pie no lo lee
               nadie. */}
-          <div className="mt-6 flex justify-center">
+          <div className={cn("mt-6 flex justify-center", !mostrarPromo && "hidden")}>
             <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-orange-200/80 bg-gradient-to-br from-orange-50 via-amber-50 to-rose-50 px-5 py-4 text-center shadow-soft ring-1 ring-inset ring-white/60 sm:w-auto sm:max-w-none sm:py-3 sm:text-left">
               {/* Los brillos van dentro de su propia capa recortada: un `blur` sobre
                   un hijo de un contenedor con `overflow-hidden` y esquinas redondas

@@ -2,36 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Sparkles, Loader2, AlertCircle, MessageCircle } from "lucide-react";
+import { ArrowRight, Sparkles, Loader2, AlertCircle, Check, MessageCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import { whatsappHref } from "@/lib/contact-links";
+import {
+  CATEGORIAS_DIAGNOSTICO,
+  MOTIVOS,
+  type CategoriaDiagnostico,
+  type ClaveMotivo,
+} from "@/content/diagnostico-landing";
 import type {
   RespuestaRecomendacion,
   ServicioRecomendadoYa,
   ServicioRecomendadoProximo,
 } from "@/app/api/recomendar-servicios/route";
-
-/** Categorías con slug (clave para el route) + label (lo que ve el usuario). */
-const CATEGORIAS = [
-  { slug: "restaurante", label: "Restaurante o paladar" },
-  { slug: "cafeteria", label: "Cafetería" },
-  { slug: "comida-a-domicilio", label: "Comida a domicilio" },
-  { slug: "dulceria", label: "Dulcería / Repostería" },
-  { slug: "bar", label: "Bar o club" },
-  { slug: "barberia", label: "Barbería / Salón de belleza" },
-  { slug: "hostal", label: "Hostal o renta de habitaciones" },
-  { slug: "servicios-tecnicos", label: "Servicios técnicos" },
-  { slug: "taller", label: "Taller mecánico o ponchera" },
-  { slug: "ropa", label: "Tienda de ropa, calzado o accesorios" },
-  { slug: "ferreteria", label: "Ferretería o materiales" },
-  { slug: "gimnasio", label: "Gimnasio, academia o clases" },
-  { slug: "transporte", label: "Transporte o mensajería" },
-  { slug: "fotografia", label: "Fotografía, eventos o decoración" },
-  { slug: "alimentos", label: "Venta de alimentos y productos" },
-  { slug: "cualquier-negocio", label: "Otro tipo de negocio" },
-] as const;
-
-type Slug = (typeof CATEGORIAS)[number]["slug"];
 
 type Estado = "idle" | "cargando" | "resultado" | "error";
 
@@ -40,20 +25,43 @@ function precioStr(usd: number) {
   return usd % 1 === 0 ? String(usd) : usd.toFixed(1).replace(".", ",");
 }
 
-export function Recomendador() {
+/**
+ * El diagnóstico gratis: tres respuestas y el pack recomendado por WhatsApp.
+ *
+ * Lo que se pide es lo que de verdad necesita la recomendación —tipo de
+ * negocio, qué quiere resolver y un móvil cubano— y nada más. El negocio y el
+ * detalle son opcionales: hay dueños que prefieren contar poco y está bien.
+ *
+ * El campo trampa (`trampa`) va oculto para las personas y lo rellenan los bots.
+ * La ruta lo ignora sin guardar nada. El consentimiento es explícito y sin él no
+ * se guarda la solicitud.
+ */
+export function Recomendador({ id = "diagnostico" }: { id?: string }) {
   const [estado, setEstado] = useState<Estado>("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [resultado, setResultado] = useState<RespuestaRecomendacion | null>(null);
 
-  const [categoriaSlug, setCategoriaSlug] = useState<Slug | "">("");
-  const [descripcion, setDescripcion] = useState("");
-  const [problemas, setProblemas] = useState("");
+  const [categoriaSlug, setCategoriaSlug] = useState<CategoriaDiagnostico | "">("");
+  const [motivos, setMotivos] = useState<ClaveMotivo[]>([]);
+  const [negocio, setNegocio] = useState("");
+  const [detalle, setDetalle] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [consentimiento, setConsentimiento] = useState(false);
+  const [trampa, setTrampa] = useState("");
 
-  const categoriaLabel =
-    CATEGORIAS.find((c) => c.slug === categoriaSlug)?.label ?? "";
+  function alternarMotivo(clave: ClaveMotivo) {
+    setMotivos((prev) =>
+      prev.includes(clave) ? prev.filter((m) => m !== clave) : [...prev, clave],
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (motivos.length === 0) {
+      setErrorMsg("Marca al menos una cosa que quieras resolver.");
+      setEstado("error");
+      return;
+    }
     setEstado("cargando");
     setErrorMsg("");
 
@@ -63,20 +71,24 @@ export function Recomendador() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           categoriaSlug,
-          categoria: categoriaLabel,
-          descripcion,
-          problemas,
+          motivos,
+          negocio,
+          detalle,
+          whatsapp,
+          consentimiento,
+          trampa,
         }),
       });
+      const data = (await res.json()) as RespuestaRecomendacion & { error?: string };
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
         throw new Error(data.error ?? `Error ${res.status}`);
       }
-      const data = (await res.json()) as RespuestaRecomendacion;
       setResultado(data);
       setEstado("resultado");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Error inesperado");
+      setErrorMsg(
+        err instanceof Error ? err.message : "Error inesperado. Inténtalo de nuevo.",
+      );
       setEstado("error");
     }
   }
@@ -87,9 +99,8 @@ export function Recomendador() {
   }
 
   return (
-    <section className="py-20 sm:py-28">
+    <section id={id} className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        {/* Encabezado */}
         <div className="mb-10 max-w-2xl">
           <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
             Diagnóstico gratuito
@@ -98,40 +109,37 @@ export function Recomendador() {
             ¿Qué necesita exactamente tu negocio?
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft/75 text-pretty">
-            Cuéntanos cómo funciona y la IA analiza nuestros servicios para armar
-            el pack ideal para ti.
+            Tres respuestas y te mandamos por WhatsApp el pack recomendado, con
+            su precio.
           </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:gap-12">
           {/* Formulario */}
           <div
-            className={[
+            className={cn(
               "rounded-3xl border border-ink/10 bg-white p-6 shadow-soft sm:p-8",
-              estado === "resultado" ? "lg:self-start" : "",
-            ].join(" ")}
+              estado === "resultado" && "lg:self-start",
+            )}
           >
             {estado !== "resultado" ? (
-              <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                {/* Categoría */}
+              <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+                {/* Tipo de negocio */}
                 <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="recom-categoria"
-                    className="text-sm font-medium text-ink"
-                  >
-                    Categoría del negocio
+                  <label htmlFor="recom-categoria" className="text-sm font-medium text-ink">
+                    Tu tipo de negocio
                   </label>
                   <select
                     id="recom-categoria"
                     required
                     value={categoriaSlug}
-                    onChange={(e) => setCategoriaSlug(e.target.value as Slug)}
-                    className="rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10"
+                    onChange={(e) => setCategoriaSlug(e.target.value as CategoriaDiagnostico)}
+                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10"
                   >
                     <option value="" disabled>
-                      Elige una categoría…
+                      Elige una opción…
                     </option>
-                    {CATEGORIAS.map((c) => (
+                    {CATEGORIAS_DIAGNOSTICO.map((c) => (
                       <option key={c.slug} value={c.slug}>
                         {c.label}
                       </option>
@@ -139,50 +147,122 @@ export function Recomendador() {
                   </select>
                 </div>
 
-                {/* Descripción */}
+                {/* Motivos */}
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="text-sm font-medium text-ink">
+                    ¿Qué quieres resolver?
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {MOTIVOS.map((motivo) => {
+                      const activo = motivos.includes(motivo.clave);
+                      return (
+                        <button
+                          key={motivo.clave}
+                          type="button"
+                          aria-pressed={activo}
+                          onClick={() => alternarMotivo(motivo.clave)}
+                          className={cn(
+                            "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition",
+                            activo
+                              ? "border-verde-400 bg-verde-50 text-verde-800"
+                              : "border-ink/15 bg-white text-ink-soft/80 hover:border-ink/30",
+                          )}
+                        >
+                          {activo && <Check size={14} aria-hidden />}
+                          {motivo.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                {/* Negocio (opcional) */}
                 <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="recom-descripcion"
-                    className="text-sm font-medium text-ink"
-                  >
-                    ¿Cómo funciona tu negocio?
+                  <label htmlFor="recom-negocio" className="text-sm font-medium text-ink">
+                    Nombre de tu negocio{" "}
+                    <span className="font-normal text-ink-soft/55">(opcional)</span>
+                  </label>
+                  <input
+                    id="recom-negocio"
+                    type="text"
+                    maxLength={120}
+                    autoComplete="organization"
+                    value={negocio}
+                    onChange={(e) => setNegocio(e.target.value)}
+                    placeholder="Ej: Paladar La Casona"
+                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                  />
+                </div>
+
+                {/* Detalle (opcional) */}
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="recom-detalle" className="text-sm font-medium text-ink">
+                    ¿Algo más que debamos saber?{" "}
+                    <span className="font-normal text-ink-soft/55">(opcional)</span>
                   </label>
                   <textarea
-                    id="recom-descripcion"
-                    required
-                    rows={3}
-                    minLength={20}
-                    maxLength={800}
-                    value={descripcion}
-                    onChange={(e) => setDescripcion(e.target.value)}
-                    placeholder="Ej: Tenemos un restaurante familiar con menú fijo, atendemos a domicilio y en el local…"
+                    id="recom-detalle"
+                    rows={2}
+                    maxLength={500}
+                    value={detalle}
+                    onChange={(e) => setDetalle(e.target.value)}
+                    placeholder="Ej: Atendemos a domicilio y en el local…"
                     className="resize-none rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
                   />
                 </div>
 
-                {/* Problemas */}
+                {/* WhatsApp */}
                 <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="recom-problemas"
-                    className="text-sm font-medium text-ink"
-                  >
-                    ¿Qué problemas quieres resolver?
+                  <label htmlFor="recom-whatsapp" className="text-sm font-medium text-ink">
+                    Tu WhatsApp
                   </label>
-                  <textarea
-                    id="recom-problemas"
+                  <input
+                    id="recom-whatsapp"
+                    type="tel"
                     required
-                    rows={3}
-                    minLength={20}
-                    maxLength={800}
-                    value={problemas}
-                    onChange={(e) => setProblemas(e.target.value)}
-                    placeholder="Ej: Los clientes no saben qué tenemos disponible hoy, tardamos en responder pedidos por WhatsApp…"
-                    className="resize-none rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="5 123 4567"
+                    aria-describedby="recom-whatsapp-ayuda"
+                    className="min-h-11 rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/55 transition focus:border-verde-400 focus:outline-none focus:ring-2 focus:ring-verde-400/20 dark:border-white/10 dark:placeholder:text-white/35"
+                  />
+                  <p id="recom-whatsapp-ayuda" className="text-xs text-ink-soft/60">
+                    Un móvil cubano. Solo lo usamos para mandarte la propuesta.
+                  </p>
+                </div>
+
+                {/* Consentimiento */}
+                <label className="flex items-start gap-2.5 text-sm text-ink-soft/80">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={consentimiento}
+                    onChange={(e) => setConsentimiento(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 rounded border-ink/25 text-verde-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400"
+                  />
+                  Acepto que me escriban por WhatsApp con la propuesta.
+                </label>
+
+                {/* Trampa para bots: oculta para las personas. */}
+                <div aria-hidden className="absolute left-[-9999px] h-0 w-0 overflow-hidden">
+                  <label htmlFor="recom-web">No rellenes este campo</label>
+                  <input
+                    id="recom-web"
+                    name="web"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={trampa}
+                    onChange={(e) => setTrampa(e.target.value)}
                   />
                 </div>
 
                 {estado === "error" && (
-                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400"
+                  >
                     <AlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden />
                     {errorMsg}
                   </div>
@@ -196,40 +276,41 @@ export function Recomendador() {
                   {estado === "cargando" ? (
                     <>
                       <Loader2 size={15} className="animate-spin" aria-hidden />
-                      Analizando…
+                      Armando tu pack…
                     </>
                   ) : (
                     <>
                       <Sparkles size={15} aria-hidden />
-                      Analizar mi negocio
+                      Recibir mi pack recomendado
                     </>
                   )}
                 </button>
+                <p className="text-xs text-ink-soft/55">
+                  Sin compromiso. Te escribimos por WhatsApp y decides después.
+                </p>
               </form>
             ) : (
-              /* Resumen del negocio analizado */
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-2">
-                  <Sparkles size={15} className="text-verde-600" aria-hidden />
-                  <span className="text-sm font-medium text-ink">
-                    Negocio analizado
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start gap-2.5">
+                  <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-verde-100 text-verde-700">
+                    <Check size={16} aria-hidden />
                   </span>
-                </div>
-                <div className="space-y-1 text-sm text-ink-soft/75">
-                  <p>
-                    <span className="font-medium text-ink">Categoría:</span>{" "}
-                    {categoriaLabel}
-                  </p>
-                  <p className="line-clamp-2">
-                    <span className="font-medium text-ink">Descripción:</span>{" "}
-                    {descripcion}
-                  </p>
+                  <div>
+                    <p className="font-lv-display text-base font-semibold text-ink">
+                      Listo. Te escribimos por WhatsApp en breve con tu pack.
+                    </p>
+                    <p className="mt-1 text-sm text-ink-soft/75">
+                      Nos quedamos con tu número para mandarte la propuesta. Nada
+                      más.
+                    </p>
+                  </div>
                 </div>
                 <button
+                  type="button"
                   onClick={resetear}
-                  className="text-left text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
+                  className="self-start text-left text-xs font-medium text-verde-700 underline-offset-2 hover:underline"
                 >
-                  Cambiar datos
+                  Enviar otro diagnóstico
                 </button>
               </div>
             )}
@@ -239,8 +320,9 @@ export function Recomendador() {
           <div>
             {estado === "idle" && (
               <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-ink/15 p-10">
-                <p className="text-center text-sm text-ink-soft/60">
-                  Completa el formulario y la IA armará tu pack ideal.
+                <p className="max-w-[36ch] text-center text-sm text-ink-soft/60">
+                  Con lo que nos cuentes, la IA arma el pack que te sirve y te
+                  decimos cuánto cuesta.
                 </p>
               </div>
             )}
@@ -249,9 +331,7 @@ export function Recomendador() {
               <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-ink/15 p-10">
                 <div className="flex flex-col items-center gap-3">
                   <Loader2 size={24} className="animate-spin text-verde-600" aria-hidden />
-                  <p className="text-sm text-ink-soft/70">
-                    Analizando tu negocio…
-                  </p>
+                  <p className="text-sm text-ink-soft/70">Analizando tu negocio…</p>
                 </div>
               </div>
             )}
@@ -259,7 +339,7 @@ export function Recomendador() {
             {estado === "error" && (
               <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-red-200 p-10 dark:border-red-900/50">
                 <p className="text-center text-sm text-ink-soft/70">
-                  No se pudo generar la recomendación. Inténtalo de nuevo.
+                  No se pudo enviar. Revisa los datos e inténtalo otra vez.
                 </p>
               </div>
             )}
@@ -275,8 +355,35 @@ export function Recomendador() {
 }
 
 function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendacion }) {
+  if (resultado.servicios.length === 0) {
+    return (
+      <div className="rounded-3xl border border-ink/10 bg-sand/40 p-6 sm:p-8">
+        <p className="font-lv-display text-base font-semibold text-ink">
+          Recibimos tu solicitud.
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft/75">
+          El pack lo termina de armar una persona del equipo para no recomendarte
+          cosas que no uses. Te llega por WhatsApp con su precio.
+        </p>
+        <a
+          href={`${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(
+            "Hola, acabo de enviar el diagnóstico en la web y quiero hablar del pack.",
+          )}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 px-5 text-sm font-semibold text-ink transition hover:border-ink/30 hover:bg-white"
+        >
+          <MessageCircle size={15} aria-hidden />
+          Hablar por WhatsApp ahora
+        </a>
+      </div>
+    );
+  }
+
   const hayProximos = resultado.servicios.some((s) => s.esProximo);
-  const serviciosYa = resultado.servicios.filter((s): s is ServicioRecomendadoYa => !s.esProximo);
+  const serviciosYa = resultado.servicios.filter(
+    (s): s is ServicioRecomendadoYa => !s.esProximo,
+  );
 
   /* Los módulos del pack recomendado viajan a onboarding en la URL, igual que
      el selector de servicios y las tarjetas de plan. Sin esto, el diagnóstico
@@ -289,7 +396,6 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Tarjetas de servicios */}
       {resultado.servicios.map((s, i) =>
         s.esProximo ? (
           <TarjetaProximo key={i} servicio={s} />
@@ -298,7 +404,6 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
         ),
       )}
 
-      {/* Pack price + CTA */}
       <div className="mt-2 rounded-2xl border border-verde-200 bg-verde-50 px-6 py-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -309,20 +414,16 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
               <>
                 <p className="mt-1 font-lv-display text-2xl font-bold text-ink">
                   ${precioStr(resultado.totalUsd)}
-                  <span className="ml-1 text-sm font-normal text-ink-soft/60">
-                    / mes
-                  </span>
+                  <span className="ml-1 text-sm font-normal text-ink-soft/60">/ mes</span>
                 </p>
                 <p className="mt-0.5 text-xs text-ink-soft/60">
                   {serviciosYa.length} servicio{serviciosYa.length !== 1 ? "s" : ""} activos
-                  {hayProximos && " · más al contactar al equipo"}
+                  {hayProximos && " · más al hablar con el equipo"}
                 </p>
               </>
             ) : (
               <p className="mt-1 text-sm text-ink-soft/75">
-                Todos los servicios recomendados están en desarrollo.
-                <br />
-                Contáctanos para reservar tu lugar.
+                Lo que te sirve lo terminamos de armar contigo.
               </p>
             )}
           </div>
@@ -336,17 +437,10 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
         </div>
       </div>
 
-      {/* Plan gratis — siempre disponible */}
       <div className="rounded-2xl border border-ink/10 bg-sand/40 px-5 py-4">
         <p className="text-sm text-ink-soft/75">
-          <span className="font-medium text-ink">Plan gratis incluido:</span>{" "}
-          pin en el mapa, ficha completa, búsqueda con IA y catálogo hasta 15 productos.{" "}
-          <Link
-            href="/register"
-            className="font-medium text-verde-700 underline-offset-2 hover:underline"
-          >
-            Todos los negocios lo disfrutan desde el primer día.
-          </Link>
+          <span className="font-medium text-ink">Plan gratis incluido:</span> pin en
+          el mapa, ficha completa, búsqueda con IA y catálogo hasta 15 productos.
         </p>
       </div>
     </div>
@@ -394,21 +488,18 @@ function TarjetaProximo({ servicio }: { servicio: ServicioRecomendadoProximo }) 
     <div className="rounded-2xl border border-dashed border-ink/15 bg-white p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-lv-display text-sm font-semibold text-ink">
-              {servicio.nombre}
-            </span>
-          </div>
+          <span className="font-lv-display text-sm font-semibold text-ink">
+            {servicio.nombre}
+          </span>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-soft/75">
             {servicio.explicacion}
           </p>
         </div>
-        {/* CTA WhatsApp inline en la tarjeta */}
         <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-[11px] font-semibold text-verde-700 transition hover:bg-verde-50"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-[11px] font-semibold text-verde-700 transition hover:bg-verde-50"
         >
           <MessageCircle size={12} aria-hidden />
           Contactar al equipo
