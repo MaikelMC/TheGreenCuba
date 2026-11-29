@@ -6,6 +6,8 @@ import {
   categoryCityPath,
   categoryPath,
   cityPath,
+  provinceCategoryPath,
+  provincePath,
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 import { SERVICIOS } from "@/content/servicios";
@@ -39,6 +41,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${base}/`,
       changeFrequency: "weekly",
       priority: 1,
+    },
+    {
+      url: `${base}/negocios`,
+      changeFrequency: "weekly",
+      priority: 0.9,
     },
     {
       url: `${base}/lugares`,
@@ -107,14 +114,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       { slug: string; dates: (number | undefined)[] }
     >();
     const cities = new Map<string, { slug: string; dates: (number | undefined)[] }>();
+    const provinces = new Map<string, { slug: string; name: string; dates: (number | undefined)[] }>();
     const combos = new Map<
       string,
       { category: string; city: string; dates: (number | undefined)[] }
+    >();
+    const provinceCombos = new Map<
+      string,
+      { category: string; province: string; dates: (number | undefined)[] }
     >();
 
     for (const place of places) {
       const categorySlug = categorySlugByName.get(place.category);
       const citySlug = slugify(place.city ?? "");
+      const provinceSlug = slugify(place.province ?? "");
       if (categorySlug) {
         const entry = categories.get(categorySlug);
         if (entry) entry.dates.push(place.updatedAt);
@@ -125,6 +138,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (entry) entry.dates.push(place.updatedAt);
         else cities.set(citySlug, { slug: citySlug, dates: [place.updatedAt] });
       }
+      if (provinceSlug) {
+        const entry = provinces.get(provinceSlug);
+        if (entry) {
+          entry.dates.push(place.updatedAt);
+          entry.name = entry.name || (place.province ?? "");
+        } else provinces.set(provinceSlug, { slug: provinceSlug, name: place.province ?? "", dates: [place.updatedAt] });
+      }
       if (categorySlug && citySlug) {
         const key = `${categorySlug}/${citySlug}`;
         const entry = combos.get(key);
@@ -133,6 +153,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           combos.set(key, {
             category: categorySlug,
             city: citySlug,
+            dates: [place.updatedAt],
+          });
+      }
+      if (categorySlug && provinceSlug) {
+        const key = `${categorySlug}/${provinceSlug}`;
+        const entry = provinceCombos.get(key);
+        if (entry) entry.dates.push(place.updatedAt);
+        else
+          provinceCombos.set(key, {
+            category: categorySlug,
+            province: provinceSlug,
             dates: [place.updatedAt],
           });
       }
@@ -159,6 +190,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const combo of combos.values()) {
       entries.push({
         url: `${base}${categoryCityPath(combo.category, combo.city)}`,
+        lastModified: latest(combo.dates),
+        changeFrequency: "weekly",
+        priority: 0.6,
+      });
+    }
+
+    for (const province of provinces.values()) {
+      entries.push({
+        url: `${base}${provincePath(province.slug)}`,
+        lastModified: latest(province.dates),
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
+
+    for (const combo of provinceCombos.values()) {
+      entries.push({
+        url: `${base}${provinceCategoryPath(combo.category, combo.province)}`,
         lastModified: latest(combo.dates),
         changeFrequency: "weekly",
         priority: 0.6,

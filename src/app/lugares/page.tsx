@@ -21,6 +21,7 @@ import {
   breadcrumbJsonLd,
   categoryPath,
   cityPath,
+  provincePath,
   placeUrl,
 } from "@/lib/structured-data";
 import { cn, slugify } from "@/lib/utils";
@@ -288,6 +289,9 @@ export default async function DirectorioPage({
   const cityLinks = unique(places.map((place) => place.city ?? ""))
     .map((city) => ({ name: city, slug: slugify(city) }))
     .filter((city) => city.slug);
+  const provinceLinks = unique(places.map((place) => place.province ?? ""))
+    .map((province) => ({ name: province, slug: slugify(province) }))
+    .filter((province) => province.slug);
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -449,15 +453,35 @@ export default async function DirectorioPage({
             )}
           </div>
 
-          {/* Los hubs de categoría y ciudad. Son enlaces rastreables, no filtros
-              de formulario: Google necesita un camino a las páginas que compiten
-              por «cafeterías en Santiago de Cuba», no una URL con parámetros que
-              se canoniza al directorio. */}
-          {!hasFilters && (categoryLinks.length > 0 || cityLinks.length > 0) && (
+          {/* Los hubs de provincia, categoría y ciudad. Son enlaces rastreables,
+              no filtros de formulario: Google necesita un camino a las páginas
+              que compiten por «cafeterías en Santiago de Cuba», no una URL con
+              parámetros que se canoniza al directorio. Y las provincias completas
+              —un municipio más que una ciudad— también, porque esa es otra forma
+              en que alguien busca. */}
+          {!hasFilters && (provinceLinks.length > 0 || categoryLinks.length > 0 || cityLinks.length > 0) && (
             <nav
-              aria-label="Explorar por categoría y ciudad"
+              aria-label="Explorar por provincia, categoría y ciudad"
               className="mt-gap-lg flex flex-col gap-gap-sm"
             >
+              {provinceLinks.length > 0 && (
+                <div className="flex flex-col gap-gap-xs">
+                  <span className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
+                    Provincias
+                  </span>
+                  <div className="scrollbar-hide flex flex-nowrap items-center gap-gap-xs overflow-x-auto sm:flex-wrap">
+                    {provinceLinks.map((province) => (
+                      <Link
+                        key={province.slug}
+                        href={provincePath(province.slug)}
+                        className="inline-flex h-9 shrink-0 items-center rounded-full border border-ink/10 bg-white px-4 font-lv-display text-small font-semibold text-ink transition-colors hover:border-verde-300 hover:bg-verde-50"
+                      >
+                        {province.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
               {categoryLinks.length > 0 && (
                 <div className="flex flex-col gap-gap-xs">
                   <span className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
@@ -496,6 +520,7 @@ export default async function DirectorioPage({
               )}
             </nav>
           )}
+
 
           {filtered.length > 0 ? (
             <div className="mt-gap-md grid gap-gap-sm sm:grid-cols-2 sm:gap-gap-md lg:grid-cols-3">

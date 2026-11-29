@@ -44,6 +44,12 @@ export default function robots(): MetadataRoute.Robots {
           /* Fichas de desarrollo: la ruta devuelve 404 en producción, pero no
              hay razón para ofrecérsela a un rastreador. */
           "/dev-login",
+          /* Páginas de un dispositivo o con token: la lista de tarjetas de
+             cliente lee el `localStorage` de quien la abre, y las facturas y
+             las tarjetas sueltas solo existen para quien tiene el enlace. */
+          "/tarjetas",
+          "/factura",
+          "/m/*/tarjeta",
           /* El mapa depende de la sesión y no tiene una versión «de todos». */
           "/home",
         ],

@@ -58,6 +58,18 @@ export function categoryCityPath(
   return `/lugares/${categorySlug}/${citySlug}`;
 }
 
+/** La página de toda una provincia: agrupa sus municipios, no solo una ciudad. */
+export function provincePath(provinceSlug: string): string {
+  return `/lugares/provincia/${provinceSlug}`;
+}
+
+export function provinceCategoryPath(
+  categorySlug: string,
+  provinceSlug: string,
+): string {
+  return `/lugares/provincia/${provinceSlug}/${categorySlug}`;
+}
+
 /** URL absoluta de una ruta interna, para JSON-LD y `sameAs`. */
 export function absoluteUrl(path: string): string {
   return `${siteConfig.url.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;

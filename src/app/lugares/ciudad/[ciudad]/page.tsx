@@ -4,7 +4,7 @@ import { HubPage } from "@/components/directory/hub-page";
 import { siteConfig } from "@/config/site";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
-import { categoryCityPath, cityPath } from "@/lib/structured-data";
+import { categoryCityPath, cityPath, provincePath } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 
 /**
@@ -66,6 +66,7 @@ export default async function CityPage({ params }: Params) {
   if (!data) notFound();
 
   const { city, places } = data;
+  const province = places[0]!.province ?? "";
   let categorySlugByName = new Map<string, string>();
   try {
     categorySlugByName = new Map(
@@ -82,6 +83,18 @@ export default async function CityPage({ params }: Params) {
       href: categoryCityPath(item.slug, ciudad),
     }));
 
+  const crumbs: Array<{ name: string; href: string }> = [
+    { name: "Inicio", href: "/" },
+    { name: "Directorio", href: "/lugares" },
+  ];
+  if (province) {
+    const provinceSlug = slugify(province);
+    if (provinceSlug && provinceSlug !== ciudad) {
+      crumbs.push({ name: province, href: provincePath(provinceSlug) });
+    }
+  }
+  crumbs.push({ name: city, href: cityPath(ciudad) });
+
   return (
     <HubPage
       eyebrow="Ciudad"
@@ -89,11 +102,7 @@ export default async function CityPage({ params }: Params) {
       intro={`${places.length} ${
         places.length === 1 ? "negocio publicado" : "negocios publicados"
       } en La Verde para ${city}. Fichas con dirección, horario, precios y formas de pago, sin depender de un mapa que no cargue.`}
-      crumbs={[
-        { name: "Inicio", href: "/" },
-        { name: "Directorio", href: "/lugares" },
-        { name: city, href: cityPath(ciudad) },
-      ]}
+      crumbs={crumbs}
       links={categoryLinks}
       linksLabel="Por categoría"
       places={places}

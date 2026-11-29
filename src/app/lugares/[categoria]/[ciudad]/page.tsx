@@ -7,6 +7,7 @@ import { FILLER_PLACE_IDS } from "@/lib/places";
 import {
   categoryCityPath,
   categoryPath,
+  provincePath,
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 
@@ -73,6 +74,7 @@ export default async function CategoryCityPage({ params }: Params) {
   if (!data) notFound();
 
   const { category, city, places } = data;
+  const province = places[0]!.province ?? "";
 
   /* Las otras ciudades con esta categoría: enlaces laterales que reparten
      autoridad entre los hubs en vez de dejar esta página como un callejón. */
@@ -96,6 +98,19 @@ export default async function CategoryCityPage({ params }: Params) {
       href: categoryCityPath(category.slug, slug),
     }));
 
+  const crumbs: Array<{ name: string; href: string }> = [
+    { name: "Inicio", href: "/" },
+    { name: "Directorio", href: "/lugares" },
+    { name: category.name, href: categoryPath(category.slug) },
+  ];
+  if (province) {
+    const provinceSlug = slugify(province);
+    if (provinceSlug && provinceSlug !== ciudad) {
+      crumbs.push({ name: province, href: provincePath(provinceSlug) });
+    }
+  }
+  crumbs.push({ name: city, href: categoryCityPath(category.slug, ciudad) });
+
   return (
     <HubPage
       eyebrow="Categoría y ciudad"
@@ -103,12 +118,7 @@ export default async function CategoryCityPage({ params }: Params) {
       intro={`${places.length} ${
         places.length === 1 ? "negocio" : "negocios"
       } de ${category.name.toLowerCase()} en ${city} publicados en La Verde. Dirección, horario, precios y formas de pago en cada ficha.`}
-      crumbs={[
-        { name: "Inicio", href: "/" },
-        { name: "Directorio", href: "/lugares" },
-        { name: category.name, href: categoryPath(category.slug) },
-        { name: city, href: categoryCityPath(category.slug, ciudad) },
-      ]}
+      crumbs={crumbs}
       links={cityLinks}
       linksLabel="Otras ciudades"
       places={places}
