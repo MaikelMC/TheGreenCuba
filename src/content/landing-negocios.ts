@@ -110,7 +110,11 @@ export const KYNARI = {
       },
     },
   ],
-  productos: ["Kynari Empleos", "MBM Invoice"],
+  /** Otros productos de Kynari. Con `url`, la chapita es un enlace; vacío = solo el nombre. */
+  productos: [
+    { nombre: "Kynari Empleos", url: "https://kynariempleos.com" },
+    { nombre: "MBM Invoice", url: "" },
+  ],
   /** Las tres garantías que se enseñan en `/negocios`, confirmadas por Kynari. */
   garantias: [
     "Seguridad de tus datos y los de tus clientes",

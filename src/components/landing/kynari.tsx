@@ -145,14 +145,29 @@ function Fundadores() {
 function Productos() {
   return (
     <div className="flex flex-wrap gap-2">
-      {KYNARI.productos.map((producto) => (
-        <span
-          key={producto}
-          className={`inline-flex items-center rounded-full border ${DORADO_BORDE} bg-white px-3 py-1.5 text-xs font-semibold text-ink-soft/80`}
-        >
-          {producto}
-        </span>
-      ))}
+      {KYNARI.productos.map((producto) =>
+        producto.url ? (
+          <a
+            key={producto.nombre}
+            href={producto.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-evento="kynari_click"
+            data-meta-producto={producto.nombre}
+            className={`inline-flex min-h-11 items-center gap-1 rounded-full border ${DORADO_BORDE} bg-white px-4 text-xs font-semibold text-ink-soft/80 transition-colors hover:text-verde-700`}
+          >
+            {producto.nombre}
+            <ArrowUpRight size={12} aria-hidden />
+          </a>
+        ) : (
+          <span
+            key={producto.nombre}
+            className={`inline-flex min-h-11 items-center rounded-full border ${DORADO_BORDE} bg-white px-4 text-xs font-semibold text-ink-soft/80`}
+          >
+            {producto.nombre}
+          </span>
+        ),
+      )}
     </div>
   );
 }
