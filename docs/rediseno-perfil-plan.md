@@ -1,8 +1,13 @@
 # Rediseño del perfil y la navegación — análisis y plan
 
-> Solo análisis. No se modificó código de la aplicación.
+> Análisis original y mapa de implementación.
 > Fecha: 27 de noviembre de 2026.
 > Base: auditorías aportadas + verificación directa de los archivos citados.
+>
+> **Actualización:** el commit `7174096` resolvió la navegación con historial,
+> las cuatro secciones, los favoritos en servidor y la actividad real. Las
+> secciones 1–8 describen el punto de partida; el estado final y el mapa de
+> correspondencia están en la sección 9.
 
 ## 1. Veredicto
 
@@ -183,3 +188,36 @@ Solo si se aprueba §3.1:
 - Preferencias de pago del usuario: `payments` es del negocio; no se debe reutilizar como si fuera del usuario.
 - Historial de pedidos del cliente: no existe. Lo que hay son pedidos recibidos por el negocio.
 - Paginación de notificaciones y borrado de avisos: fuera del alcance; hoy el límite es 20 y no hay API de borrado.
+
+## 9. Mapa final y estado implementado (27 nov 2026)
+
+### 9.1 Correspondencia sección → ruta → componentes → datos
+
+| Sección / entrada | Ruta real | Componentes | Datos y API | Estado |
+|---|---|---|---|---|
+| Mi perfil | `/profile` y `/profile?seccion=perfil` | `ProfilePage`, `DetailsView`, `ProfileHero`, `FormSection` | `UserPreferences`; `GET/POST /api/me` | Implementado. Cabecera de identidad, provincia, tipo de cuenta y progreso calculado con campos reales. |
+| Preferencias | `/profile?seccion=preferencias` | `PreferencesView`, `PreferenceSections`, `Chip` | `interests`, `moods`, `currencies`; `POST /api/me` | Implementado. Monedas y formas de pago en bloques separados; misma persistencia. |
+| Actividad y guardados | `/profile?seccion=lugares` | `PlacesView`, `Stat`, `MiniChart`, `CategoryIcon` | `activity-store`, `saved_places`; `GET/DELETE/POST /api/me/places` | Implementado. Sin actividad no se pintan ceros ni gráficos vacíos; estado vacío con CTA. |
+| Cuenta y ajustes | `/profile?seccion=ajustes` | `SettingsView`, `SupportRequest`, `Dialog` | `GET/DELETE /api/me`, tema, `localStorage` | Implementado. |
+| Alta de negocio | `/profile?seccion=negocio` | `ProjectsView` | `POST /api/business-requests` | Implementado; conserva `modo`. |
+| Alta de proyecto | `/profile?seccion=negocio&modo=proyecto` | `ProjectsView` | `POST /api/project-requests` | Implementado; el `modo` sobrevive a recarga. |
+| Menú del avatar | global | `UserMenu` | `GET /api/me`, `/api/admin/contadores`, `/api/pedidos/pendientes` | Implementado. Agrupado en «Lo mío», «Tus paneles» y «Preferencias»; incluye notificaciones y preferencias. |
+| Notificaciones | `/notifications` | `NotificationsView`, `PushToggle`, `BroadcastOptOut` | `GET/PATCH /api/notifications` | Implementado; sin cambios en esta pasada. |
+| Tarjetas | `/tarjetas` | `TarjetasPage` | `localStorage` + `GET /api/tarjeta/[token]` | Implementado. Progreso por tarjeta, sellos restantes y meta alcanzada. |
+
+Navegación: `ProfileDock` en escritorio y `MobileDock` en móvil comparten las cuatro entradas; `pushState`/`popstate` mantienen atrás/adelante y la URL es recargable. El menú del avatar sigue siendo un desplegable con tope de altura y scroll: en móvil conserva el contexto de la pantalla y no se convirtió en hoja inferior porque el número de entradas actual cabe sin tapar el contenido.
+
+### 9.2 Cambios de esta pasada
+
+- `details-view.tsx`: `ProfileHero` con inicial, nombre, correo, provincia y tipo de cuenta; progreso de perfil solo con campos existentes; separación de monedas y formas de pago.
+- `places-view.tsx`: estado vacío único con enlace al mapa; se ocultan estadísticas de visitas, gráfico y lista cuando no hay visitas; se conserva la lista de guardados.
+- `tarjetas/page.tsx`: barra de progreso accesible, sellos restantes y marca de meta alcanzada con datos de la API.
+- `user-menu.tsx`: accesos directos a notificaciones y preferencias.
+- `profile/page.tsx`: el rol de la cuenta se pasa a la cabecera del perfil.
+
+### 9.3 Límites y pendientes
+
+- No se añadieron métricas, notificaciones, historial de pedidos ni preferencias de pago inventadas.
+- El correo de acceso sigue siendo de solo lectura; se cambia por soporte, no desde el perfil.
+- La validación visual con capturas antes/después sigue pendiente: requiere una sesión real y no se hizo en esta pasada.
+- `npm run lint` no es una verificación válida en este Next; usar `npm run typecheck` y los tests.

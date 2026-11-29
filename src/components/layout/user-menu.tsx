@@ -14,6 +14,8 @@ import {
   ChevronDown,
   Heart,
   CreditCard,
+  Bell,
+  SlidersHorizontal,
   ShoppingBag,
   MoonStar,
   SunMedium,
@@ -495,6 +497,13 @@ export function UserMenu({
           path: "/profile",
         },
         {
+          key: "notificaciones",
+          label: "Notificaciones",
+          sub: null,
+          icon: Bell,
+          path: "/notifications",
+        },
+        {
           key: "favoritos",
           label: "Mis favoritos",
           sub: `${guardados} ${guardados === 1 ? "guardado" : "guardados"}`,
@@ -507,6 +516,13 @@ export function UserMenu({
           sub: `${tarjetas} ${tarjetas === 1 ? "tarjeta" : "tarjetas"}`,
           icon: CreditCard,
           path: "/tarjetas",
+        },
+        {
+          key: "preferencias",
+          label: "Preferencias",
+          sub: null,
+          icon: SlidersHorizontal,
+          path: "/profile?seccion=preferencias",
         },
       ]
     : [];
@@ -638,9 +654,7 @@ export function UserMenu({
         aria-controls="user-menu"
         className={cn(
           "group relative flex shrink-0 cursor-pointer items-center rounded-full bg-verde-950 text-white transition-colors duration-500 hover:bg-verde-800",
-          compact
-            ? "size-11 justify-center"
-            : "gap-1 py-1 pl-1 pr-[10px]",
+          compact ? "size-11 justify-center" : "gap-1 py-1 pl-1 pr-[10px]",
         )}
       >
         <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-verde-800 font-lv-display text-small font-bold">
@@ -738,7 +752,11 @@ export function UserMenu({
                   onClick={() => setOpen(false)}
                   className={ITEM}
                 >
-                  <Icon size={16} strokeWidth={1.8} className="user-menu-icon shrink-0 text-verde-600" />
+                  <Icon
+                    size={16}
+                    strokeWidth={1.8}
+                    className="user-menu-icon shrink-0 text-verde-600"
+                  />
                   {label}
                 </a>
               ) : (
@@ -751,7 +769,11 @@ export function UserMenu({
                   }}
                   className={ITEM}
                 >
-                  <Icon size={16} strokeWidth={1.8} className="user-menu-icon shrink-0 text-verde-600" />
+                  <Icon
+                    size={16}
+                    strokeWidth={1.8}
+                    className="user-menu-icon shrink-0 text-verde-600"
+                  />
                   {label}
                 </button>
               ),
@@ -795,38 +817,36 @@ export function UserMenu({
                 <p className="border-b border-ink/5 px-gap-md pb-[4px] pt-gap-sm font-lv-display text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
                   Tus paneles
                 </p>
-                {paneles.map(
-                  ({ key, label, sub, icon: Icon, path, badge }) => (
-                    <motion.button
-                      key={key}
-                      type="button"
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3 }}
-                      onClick={() => handleSelect(path)}
-                      className={`${ITEM} user-menu-panel-item`}
-                    >
-                      <Icon
-                        size={16}
-                        strokeWidth={1.8}
-                        className="user-menu-icon user-menu-panel-icon shrink-0"
-                      />
-                      <span className="flex min-w-0 flex-1 flex-col py-[4px]">
-                        <span className="truncate">{label}</span>
-                        {sub && (
-                          <span className="truncate text-meta text-ink-soft/60">
-                            {sub}
-                          </span>
-                        )}
-                      </span>
-                      {badge > 0 && (
-                        <span className="inline-flex min-w-[22px] shrink-0 items-center justify-center rounded-full bg-lv-amber px-[6px] font-lv-display text-[12px] font-bold leading-[22px] text-verde-950">
-                          {badge > 99 ? "99+" : badge}
+                {paneles.map(({ key, label, sub, icon: Icon, path, badge }) => (
+                  <motion.button
+                    key={key}
+                    type="button"
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ duration: 0.3 }}
+                    onClick={() => handleSelect(path)}
+                    className={`${ITEM} user-menu-panel-item`}
+                  >
+                    <Icon
+                      size={16}
+                      strokeWidth={1.8}
+                      className="user-menu-icon user-menu-panel-icon shrink-0"
+                    />
+                    <span className="flex min-w-0 flex-1 flex-col py-[4px]">
+                      <span className="truncate">{label}</span>
+                      {sub && (
+                        <span className="truncate text-meta text-ink-soft/60">
+                          {sub}
                         </span>
                       )}
-                    </motion.button>
-                  ),
-                )}
+                    </span>
+                    {badge > 0 && (
+                      <span className="inline-flex min-w-[22px] shrink-0 items-center justify-center rounded-full bg-lv-amber px-[6px] font-lv-display text-[12px] font-bold leading-[22px] text-verde-950">
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    )}
+                  </motion.button>
+                ))}
               </>
             )}
 

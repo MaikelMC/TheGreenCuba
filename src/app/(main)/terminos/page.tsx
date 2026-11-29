@@ -117,6 +117,60 @@ export default function TerminosPage() {
         </section>
 
         <section className="flex flex-col gap-gap-sm">
+          <h2 className={H2}>Planes, módulos y pagos</h2>
+          <p className={P}>
+            La Verde tiene un plan Gratis y planes y módulos de pago. Los
+            precios vigentes se muestran en el panel de planes antes de pagar;
+            el precio que ves al confirmar es el que se aplica.
+          </p>
+          <ul className={UL}>
+            <Item>
+              <span className="font-semibold text-ink">Prueba de Pro.</span> Los
+              negocios nuevos pueden recibir 30 días de prueba de Pro. Al
+              terminar, si no hay un pago, el negocio vuelve al plan Gratis.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">
+                Primer pago y renovaciones.
+              </span>{" "}
+              El alta de un plan o módulo cubre 60 días; las renovaciones y los
+              cambios de plan cubren 30. Los packs a medida muestran su propio
+              periodo antes de pagar.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">
+                Sin renovación automática.
+              </span>{" "}
+              No guardamos tu tarjeta ni cobramos automáticamente la siguiente
+              mensualidad. Cuando vence el periodo, las funciones pagadas dejan
+              de estar disponibles hasta que vuelvas a pagar.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">Cancelación.</span>{" "}
+              Puedes cancelar cuando quieras. La cancelación corta el acceso en
+              el acto, aunque queden días de prueba o de pago, y no genera un
+              reembolso automático del tiempo no usado.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">Cómo se paga.</span> El
+              cobro se hace por QvaPay. Si acuerdas una transferencia o un pago
+              manual con el equipo, la activación ocurre cuando se confirma. No
+              guardamos números de tarjeta ni datos de facturación bancaria: el
+              cobro lo procesa QvaPay.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">Errores de cobro.</span>{" "}
+              Si un cobro se duplica, falla o no activa lo que pagaste, escribe
+              a{" "}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>
+                {SUPPORT_EMAIL}
+              </a>{" "}
+              y se revisa caso a caso.
+            </Item>
+          </ul>
+        </section>
+
+        <section className="flex flex-col gap-gap-sm">
           <h2 className={H2}>Quién responde de esto</h2>
           <p className={P}>
             El responsable del tratamiento de tus datos es{" "}
@@ -241,6 +295,26 @@ export default function TerminosPage() {
                     ficha.
                   </td>
                 </tr>
+                <tr className="border-b border-ink/5">
+                  <td className={TD}>Datos de pago</td>
+                  <td className={TD}>Al contratar un plan o módulo</td>
+                  <td className={TD}>
+                    En La Verde: qué plan o módulo, el monto, el estado y el
+                    identificador de la transacción. Los datos de la tarjeta los
+                    recibe QvaPay, no La Verde.
+                  </td>
+                </tr>
+                <tr className="border-b border-ink/5">
+                  <td className={TD}>Analítica de uso</td>
+                  <td className={TD}>Al navegar por el sitio</td>
+                  <td className={TD}>
+                    En PostHog: páginas vistas, clics, búsquedas, errores y
+                    datos técnicos del navegador. Si inicias sesión, podemos
+                    asociar esos eventos a tu cuenta y enviar tu correo como
+                    identificador. PostHog se configura en memoria: no deja
+                    cookies de analítica.
+                  </td>
+                </tr>
                 <tr>
                   <td className={TD}>Tu dirección IP</td>
                   <td className={TD}>La conexión</td>
@@ -280,10 +354,11 @@ export default function TerminosPage() {
             </Item>
           </ul>
           <p className={P}>
-            <span className="font-semibold text-ink">Lo que no hacemos:</span> no
-            hay pagos en La Verde, así que no hay datos de tarjeta ni de factura;
-            no hay publicidad; no vendemos ni cedemos tus datos a nadie; y no hay
-            ningún rastreador de terceros midiendo lo que haces.
+            <span className="font-semibold text-ink">Lo que no hacemos:</span>{" "}
+            no guardamos números de tarjeta; el cobro lo procesa QvaPay. No hay
+            publicidad ni vendemos tus datos a nadie. Sí usamos PostHog para
+            entender cómo se usa el sitio y detectar errores; está configurado
+            en memoria y no crea cookies de analítica.
           </p>
         </section>
 
@@ -315,6 +390,22 @@ export default function TerminosPage() {
               </span>{" "}
               La IP limita peticiones y evita que un script nos deje sin servicio
               a los demás.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">
+                Cobrar los planes y módulos.
+              </span>{" "}
+              El plan o módulo contratado, el monto y el estado del pago sirven
+              para activar lo que pagaste, renovarlo y atender reclamos. QvaPay
+              procesa el cobro; nosotros no vemos ni guardamos tu tarjeta.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">
+                Entender el uso y corregir errores.
+              </span>{" "}
+              PostHog recibe eventos de páginas, clics, búsquedas y fallos para
+              saber qué funciona y qué se rompe. No se usa para publicidad ni
+              para venderte nada.
             </Item>
           </ul>
           <p className={P}>
@@ -386,6 +477,17 @@ export default function TerminosPage() {
               fotos (Neon). Son quienes guardan físicamente lo que se describe
               arriba.
             </Item>
+            <Item>
+              <span className="font-semibold text-ink">QvaPay</span> recibe el
+              monto y los datos de la transacción para procesar el pago. No le
+              mandamos tu contraseña.
+            </Item>
+            <Item>
+              <span className="font-semibold text-ink">PostHog</span> recibe los
+              eventos de uso y datos técnicos del navegador, y puede recibir tu
+              correo si inicias sesión. Se usa solo para analítica y detección
+              de errores; no para publicidad. Su servidor está fuera de Cuba.
+            </Item>
           </ul>
         </section>
 
@@ -394,8 +496,15 @@ export default function TerminosPage() {
           <p className={P}>
             Hay una sola cookie, y es la de la sesión: la que dice que ya
             entraste. Está firmada y no se puede leer ni modificar sin la clave
-            del servidor. No hay cookies de publicidad, ni de analítica, ni de
-            terceros.
+            del servidor. No hay cookies de publicidad ni de analítica.
+          </p>
+          <p className={P}>
+            PostHog se configura con persistencia en memoria: no crea cookies ni
+            guarda identificadores persistentes en tu navegador. La atribución
+            de campañas se guarda en{" "}
+            <span className="font-mono">localStorage</span> (clave{" "}
+            <span className="font-mono">lv_utm</span>), no en una cookie, y se
+            explica en el apartado siguiente.
           </p>
           <p className={P}>
             La sesión dura siete días. Cuando cierras sesión, la cookie se
@@ -407,8 +516,10 @@ export default function TerminosPage() {
           <h2 className={H2}>Qué se queda en tu navegador</h2>
           <p className={P}>
             Aparte de la base de datos, el navegador guarda cosas para que la
-            aplicación vaya rápida y funcione sin conexión. Esto no sale de tu
-            equipo y lo borras tú cuando quieras:
+            aplicación vaya rápida, funcione sin conexión y recuerde la campaña
+            que te trajo. Puedes borrarlas cuando quieras; la atribución de
+            campaña se manda al servidor cuando ocurre una métrica y las demás
+            se quedan en tu equipo:
           </p>
           <ul className={UL}>
             <Item>
@@ -425,6 +536,12 @@ export default function TerminosPage() {
               </span>{" "}
               — las últimas búsquedas que escribiste. Es lo más personal que
               guarda el navegador.
+            </Item>
+            <Item>
+              <span className="font-mono text-meta">lv_utm</span> — la campaña
+              que te trajo (<span className="font-mono">utm_source</span>,
+              medio, campaña y contenido), con caducidad de 30 días. Se usa para
+              saber qué canal trae negocios; no es una cookie.
             </Item>
             <Item>
               <span className="font-mono text-meta">
@@ -445,6 +562,11 @@ export default function TerminosPage() {
           <p className={P}>
             Mientras tengas cuenta. No hay borrado automático por inactividad:
             una cuenta sin usar sigue ahí con sus datos hasta que la borres.
+          </p>
+          <p className={P}>
+            Los registros de pagos —plan o módulo, monto, estado y referencia de
+            la transacción— se conservan mientras la cuenta exista y mientras
+            hagan falta para atender un reclamo o cuadrar la contabilidad.
           </p>
           <p className={P}>
             El negocio que registres se queda mientras tu cuenta exista. Borrar
@@ -500,6 +622,9 @@ export default function TerminosPage() {
             en una cookie firmada que no se puede falsificar sin la clave del
             servidor. El sitio viaja siempre por HTTPS y no se puede incrustar en
             otra página, que es como se roban las sesiones desde fuera.
+          </p>
+          <p className={P}>
+            No guardamos números de tarjeta: el cobro lo procesa QvaPay.
           </p>
           <p className={P}>
             Ninguna de esas medidas te sirve si reutilizas la contraseña en otro

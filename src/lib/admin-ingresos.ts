@@ -4,7 +4,6 @@ import {
   desc,
   eq,
   gt,
-  gte,
   isNotNull,
   lt,
   lte,
@@ -16,6 +15,7 @@ import { whatsappHref } from "@/lib/contact-links";
 import { db } from "@/lib/db";
 import {
   businessOwners,
+  facturas,
   pagos,
   places,
   reembolsosFacturas,
@@ -38,8 +38,13 @@ import { normalizarTelefono } from "@/lib/telefono";
  *
  * Hay **dos verdades distintas** y no se mezclan:
  *
- * - **Facturado**: los pagos que ya están en `pagos` como `pagado` este mes.
- *   Es dinero que entró, venga de QvaPay o de una confirmación manual.
+ * - **Facturado**: los pagos que ya están en `pagos` como `pagado` este mes,
+ *   menos los reembolsos de esos mismos pagos. Es dinero que entró, venga de
+ *   QvaPay o de una confirmación manual.
+ *
+ * El reembolso se descuenta del mes **de la factura que se devolvió**, no del
+ * mes en que administración pulsa «reembolsar»: devolver en noviembre una
+ * factura de octubre no debe inflar octubre ni dejar noviembre en negativo.
  * - **Recurrente esperado**: lo que deberían facturar las suscripciones activas
  *   al precio del catálogo. No es dinero cobrado; es la foto de lo contratado.
  *
@@ -106,7 +111,7 @@ export interface DatosIngresosAdmin {
   mes: string;
   /** Pagos confirmados del mes antes de descontar reembolsos. */
   facturadoBrutoCentavos: number;
-  /** Reembolsos registrados en el mes. */
+  /** Reembolsos de pagos hechos en el mes, ya atribuidos a su factura. */
   reembolsosCentavos: number;
   reembolsosCup: number;
   /** Bruto menos reembolsos: lo que de verdad queda facturado. */
@@ -271,10 +276,12 @@ export async function cargarIngresosAdmin(
       db
         .select({ montoCentavos: reembolsosFacturas.montoCentavos })
         .from(reembolsosFacturas)
+        .leftJoin(pagos, eq(pagos.id, reembolsosFacturas.pagoId))
+        .leftJoin(facturas, eq(facturas.id, reembolsosFacturas.facturaId))
         .where(
           and(
-            gte(reembolsosFacturas.creadoEn, inicio),
-            lt(reembolsosFacturas.creadoEn, fin),
+            sql`coalesce(${pagos.pagadoEn}, ${pagos.createdAt}, ${facturas.pagadaEn}, ${facturas.creadoEn}, ${reembolsosFacturas.creadoEn}) >= ${inicio}`,
+            sql`coalesce(${pagos.pagadoEn}, ${pagos.createdAt}, ${facturas.pagadaEn}, ${facturas.creadoEn}, ${reembolsosFacturas.creadoEn}) < ${fin}`,
           ),
         ),
       db

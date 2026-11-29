@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { navegar } from "@/lib/navegar";
+import { puedeVolverAtras } from "@/lib/navegacion-historial";
 import { MapPin, ArrowLeft } from "lucide-react";
 import type { UserPlace } from "@/lib/places-store";
 import { userPlaceToPlaceData, type PlaceState } from "@/lib/ficha/place-data";
@@ -33,19 +34,11 @@ function placeState(p: UserPlace): PlaceState {
  * mucha gente entra directo sin haber pasado por La Verde. Para ellos
  * `router.back()` saldría del sitio (o no haría nada): se les lleva al home.
  * A quien sí venía de una página de La Verde se le retrocede normal, al mapa o
- * la lista de donde salió.
+ * la lista de donde salió. `puedeVolverAtras` sabe si esa página existe porque
+ * la pila de rutas se mantiene al día en el layout raíz.
  */
 function volverAtras(router: ReturnType<typeof useRouter>) {
-  let interno = false;
-  try {
-    interno =
-      window.history.length > 1 &&
-      !!document.referrer &&
-      new URL(document.referrer).origin === window.location.origin;
-  } catch {
-    interno = false;
-  }
-  if (interno) router.back();
+  if (puedeVolverAtras()) router.back();
   else router.push("/home");
 }
 

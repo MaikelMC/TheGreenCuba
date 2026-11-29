@@ -862,7 +862,9 @@ export interface ActorReembolso {
  * La factura pasa a `reembolsada` dentro de la misma transacción que crea el
  * reembolso. El pago original no se toca: el descuento del mes lo hace el
  * panel de Ingresos a partir de esta fila, así que el historial conserva lo
- * que se cobró y lo que se devolvió.
+ * que se cobró y lo que se devolvió. El descuento va al mes **del pago
+ * devuelto**, no al mes en que se pulsa «reembolsar»: devolver en noviembre
+ * una factura de octubre corrige octubre.
  */
 export async function reembolsarFactura(
   id: string,

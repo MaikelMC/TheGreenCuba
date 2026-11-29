@@ -65,7 +65,10 @@ export function isProtected(pathname: string): boolean {
  * cabecera.
  *
  * El proxy la borra siempre antes de poner la suya: si no, cualquiera podría
- * mandarla desde el cliente y hacerse pasar por otro.
+ * mandarla desde el cliente y hacerse pasar por otro. Como las rutas de API no
+ * pasan por el proxy, el valor viaja además firmado (`AUTH_SIGNATURE_HEADER`) y
+ * `getAppUser` no se lo cree sin firma válida. Ver
+ * `src/lib/auth/proxy-identity.ts`.
  */
 export const AUTH_USER_HEADER = "x-lv-auth-user";
 

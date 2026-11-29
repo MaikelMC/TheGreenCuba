@@ -329,7 +329,7 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
             <div className="mt-gap-md flex flex-col gap-gap-xs border-t border-ink/10 pt-gap-sm">
               <div className="flex items-baseline justify-between gap-gap-sm">
                 <span className="text-small text-ink-soft/75">
-                  Reembolsos del mes
+                  Reembolsos de facturas del mes
                 </span>
                 <span className="font-lv-display text-small font-semibold tabular-nums text-destructive">
                   −{formatoUsd(datos.reembolsosCentavos)}

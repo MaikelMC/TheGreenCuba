@@ -253,48 +253,122 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const [row] = await db
-    .insert(places)
-    .values(toNewPlaceValues(body, categoryId, generateId()))
-    .returning();
+  let row: typeof places.$inferSelect;
+  try {
+    const [insertada] = await db
+      .insert(places)
+      .values({
+        ...toNewPlaceValues(body, categoryId, generateId()),
+        /* Un alta manual del administrador no pasa por moderación: nace
+           revisada y publicada. La cola de Solicitudes es solo para los altas
+           que envía el dueño desde su perfil. */
+        reviewStatus: "approved",
+      })
+      .returning();
+    if (!insertada) throw new Error("El INSERT no devolvió la fila creada.");
+    row = insertada;
+  } catch (error) {
+    console.error("[api/places] no se pudo insertar el negocio", error);
+    return NextResponse.json(
+      {
+        error:
+          "No se pudo crear el negocio. No se guardó nada; inténtalo otra vez.",
+      },
+      { status: 500 },
+    );
+  }
 
-  /* Misma regla que el alta del perfil: negocio nuevo, gratis con 30 días de
-     Pro de prueba. Sin esto, una ficha creada desde el panel nacería gratis y
-     sin prueba, y su dueño vería menos que quien se dio de alta solo. */
-  await crearSuscripcion(row!.id);
+  /* **Lo que puede fallar va antes de dar el alta por buena.** Antes el
+     `INSERT` quedaba confirmado y los pasos de después —suscripción, carta—
+     iban sueltos: un corte de conexión en cualquiera de ellos devolvía 500 con
+     el negocio ya creado y publicado (`isActive` nace en `true`), así que
+     aparecía en el mapa mientras el panel decía «no se pudo guardar», y al
+     reintentar quedaba duplicado. Si algo falla aquí, la ficha se borra (la
+     suscripción y la carta caen con ella por las claves foráneas) y la
+     respuesta vuelve a significar «no se creó nada». */
+  try {
+    /* Misma regla que el alta del perfil: negocio nuevo, gratis con 30 días de
+       Pro de prueba. Sin esto, una ficha creada desde el panel nacería gratis y
+       sin prueba, y su dueño vería menos que quien se dio de alta solo. */
+    await crearSuscripcion(row.id);
+
+    /* El alta puede traer carta (formulario de administración). Va a la tabla
+       `productos`, con el tope del plan y el precio numérico de siempre; la
+       prueba de 30 días ya está creada, así que el tope es el de Pro. */
+    if (Array.isArray(body.menu) && body.menu.length > 0) {
+      const catalogo = await aplicarCatalogo(
+        row.id,
+        diferenciasCatalogo([], body.menu as UserPlaceMenuItem[], false),
+      );
+      /* Un tope de plan incumplido no se puede ignorar: la ficha quedaría sin
+         la carta que el administrador acaba de escribir. */
+      if (!catalogo.ok) {
+        throw new ErrorAlta(catalogo.error, catalogo.status);
+      }
+    }
+  } catch (error) {
+    await db
+      .delete(places)
+      .where(eq(places.id, row.id))
+      .catch((borrado: unknown) => {
+        console.error(
+          "[api/places] el alta falló y no se pudo deshacer la ficha",
+          borrado,
+        );
+      });
+    console.error("[api/places] el alta falló y se deshizo", error);
+    if (error instanceof ErrorAlta) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
+    }
+    return NextResponse.json(
+      {
+        error:
+          "No se pudo crear el negocio. No se guardó nada; inténtalo otra vez.",
+      },
+      { status: 500 },
+    );
+  }
 
   await registrarActividad({
     accion: ACCION.crearNegocio,
     objetoTipo: "negocio",
-    objetoId: row!.id,
-    resumen: `Creó el negocio «${row!.name}»`,
+    objetoId: row.id,
+    resumen: `Creó el negocio «${row.name}»`,
   });
+
+  invalidarCatalogo();
 
   /* Un alta desde el panel nace publicada, así que también es «negocio nuevo»
      para quien vive en su provincia. La función comprueba por sí misma que la
      ficha esté activa. */
   after(async () => {
-    await avisarNegocioNuevo(row!.id);
+    await avisarNegocioNuevo(row.id);
   });
-
-  /* El alta puede traer carta (formulario de administración). Va a la tabla
-     `productos`, con el tope del plan y el precio numérico de siempre; la
-     prueba de 30 días ya está creada, así que el tope es el de Pro. */
-  if (Array.isArray(body.menu) && body.menu.length > 0) {
-    await aplicarCatalogo(
-      row!.id,
-      diferenciasCatalogo([], body.menu as UserPlaceMenuItem[], false),
-    );
-  }
-
-  invalidarCatalogo();
 
   /* Se relee con la suscripción ya creada: el alta acaba de arrancar la prueba
      de 30 días, y devolver la fila cruda dejaba al panel sin la píldora de
-     «Prueba gratis» hasta la siguiente recarga. */
-  const created = await getPlaceById(row!.id);
+     «Prueba gratis» hasta la siguiente recarga. Si la relectura falla, la ficha
+     ya está creada: se devuelve la fila del `INSERT` en vez de un 500 que haría
+     pensar en un alta duplicada. */
+  const created = await getPlaceById(row.id).catch((error: unknown) => {
+    console.error("[api/places] la ficha se creó pero no se pudo releer", error);
+    return null;
+  });
   return NextResponse.json(
-    created ?? toUserPlace({ ...row!, categoryName: body.category ?? null }),
+    created ?? toUserPlace({ ...row, categoryName: body.category ?? null }),
     { status: 201 },
   );
+}
+
+/** Un fallo del alta con su código HTTP, para responder sin convertirlo en 500. */
+class ErrorAlta extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
 }

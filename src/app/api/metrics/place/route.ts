@@ -6,7 +6,6 @@ import { getAppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
 import { placeMetrics, places } from "@/lib/db/schema";
 import { generateId } from "@/lib/utils";
-import { cookies } from "next/headers";
 
 /**
  * Registro de métricas de negocio desde el cliente.
@@ -61,10 +60,37 @@ const EVENT_BY_KIND: Record<string, AnalyticsEventType> = {
   save: "place_saved",
 };
 
+/**
+ * La atribución que manda el cliente en el cuerpo.
+ *
+ * Antes se leía de una cookie `lv_utm`; se quitó para que la única cookie del
+ * sitio sea la de sesión. Se acota cada valor para que un cuerpo hostil no
+ * meta texto arbitrario en `analytics_events`.
+ */
+function leerUtm(value: unknown): {
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+} {
+  const vacio = { utm_source: null, utm_medium: null, utm_campaign: null };
+  if (!value || typeof value !== "object") return vacio;
+  const datos = value as Record<string, unknown>;
+  const texto = (clave: string): string | null => {
+    const v = datos[clave];
+    return typeof v === "string" && v.length > 0 ? v.slice(0, 200) : null;
+  };
+  return {
+    utm_source: texto("utm_source"),
+    utm_medium: texto("utm_medium"),
+    utm_campaign: texto("utm_campaign"),
+  };
+}
+
 export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => null)) as {
     placeId?: unknown;
     kind?: unknown;
+    utm?: unknown;
   } | null;
 
   const placeId = typeof body?.placeId === "string" ? body.placeId.trim() : "";
@@ -122,33 +148,15 @@ export async function POST(req: NextRequest) {
     typeof body?.kind === "string" ? EVENT_BY_KIND[body.kind] : undefined;
   if (internalType) {
     const user = await getAppUser().catch(() => null);
-
-    // Read UTM parameters from cookie
-    const cookieStore = await cookies();
-    const utmCookie = cookieStore.get("lv_utm");
-    let utmParams = { utm_source: null, utm_medium: null, utm_campaign: null };
-    if (utmCookie) {
-      try {
-        // The cookie value is expected to be a JSON string with UTM parameters
-        const parsed = JSON.parse(utmCookie.value);
-        utmParams = {
-          utm_source: parsed.utm_source ?? null,
-          utm_medium: parsed.utm_medium ?? null,
-          utm_campaign: parsed.utm_campaign ?? null,
-        };
-      } catch (e) {
-        console.warn("[metrics] Failed to parse UTM cookie:", e);
-        utmParams = { utm_source: null, utm_medium: null, utm_campaign: null };
-      }
-    }
+    const utm = leerUtm(body?.utm);
 
     trackEvent({
       type: internalType,
       userId: user?.id ?? null,
       businessId: placeId,
-      source: utmParams.utm_source,
-      medium: utmParams.utm_medium,
-      campaign: utmParams.utm_campaign,
+      source: utm.utm_source,
+      medium: utm.utm_medium,
+      campaign: utm.utm_campaign,
     });
   }
 

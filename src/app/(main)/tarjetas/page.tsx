@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CreditCard, ArrowRight } from "lucide-react";
+import { CreditCard, ArrowRight, Gift } from "lucide-react";
 import { Skeleton } from "@/components/ui/loading";
 
 const PREFIJO = "la-verde:tarjeta:";
@@ -166,33 +166,76 @@ export default function TarjetasPage() {
         </div>
       ) : (
         <ul className="flex flex-col gap-gap-xs">
-          {tarjetas.map((tarjeta) => (
-            <li key={tarjeta.token}>
-              <Link
-                href={`/m/${tarjeta.slug}/tarjeta/${tarjeta.token}`}
-                className="flex min-h-[92px] items-center gap-gap-sm rounded-2xl border border-ink/5 bg-white p-3 transition-colors duration-300 hover:border-verde-300 hover:bg-verde-50"
-              >
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-verde-50 text-verde-700">
-                  <CreditCard size={22} strokeWidth={1.8} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-lv-display text-small font-semibold text-ink">
-                    {tarjeta.nombre}
+          {tarjetas.map((tarjeta) => {
+            const meta = Math.max(tarjeta.meta, 0);
+            const sellos = Math.max(tarjeta.sellos, 0);
+            const percent =
+              meta > 0 ? Math.min(100, Math.round((sellos / meta) * 100)) : 0;
+            const faltan = Math.max(meta - sellos, 0);
+            const completa = meta > 0 && faltan === 0;
+
+            return (
+              <li key={tarjeta.token}>
+                <Link
+                  href={`/m/${tarjeta.slug}/tarjeta/${tarjeta.token}`}
+                  className="flex min-h-[108px] items-center gap-gap-sm rounded-2xl border border-ink/5 bg-white p-3 transition-colors duration-300 hover:border-verde-300 hover:bg-verde-50"
+                >
+                  <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-verde-50 text-verde-700">
+                    <CreditCard size={22} strokeWidth={1.8} aria-hidden />
                   </span>
-                  <span className="mt-[2px] block text-meta text-ink-soft/75">
-                    {tarjeta.sellos} de {tarjeta.meta} sellos
-                    {tarjeta.premio ? ` · ${tarjeta.premio}` : ""}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5">
+                      <span className="min-w-0 truncate font-lv-display text-small font-semibold text-ink">
+                        {tarjeta.nombre}
+                      </span>
+                      {completa && (
+                        <Gift
+                          size={14}
+                          strokeWidth={1.8}
+                          className="shrink-0 text-verde-600"
+                          aria-label="Meta alcanzada"
+                        />
+                      )}
+                    </span>
+                    <span className="mt-[2px] block text-meta text-ink-soft/75">
+                      {meta > 0
+                        ? `${sellos} de ${meta} sellos`
+                        : `${sellos} ${sellos === 1 ? "sello" : "sellos"}`}
+                    </span>
+                    {meta > 0 && (
+                      <>
+                        <span
+                          role="progressbar"
+                          aria-label={`Progreso de ${tarjeta.nombre}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={percent}
+                          className="mt-2 flex h-[6px] overflow-hidden rounded-full bg-sand-deep"
+                        >
+                          <span
+                            className="block h-full rounded-full bg-verde-400 transition-[width] duration-500 ease-outquint"
+                            style={{ width: `${percent}%` }}
+                          />
+                        </span>
+                        <span className="mt-1 block truncate text-[11px] text-ink-soft/70">
+                          {completa
+                            ? "Meta alcanzada"
+                            : `Te ${faltan === 1 ? "falta" : "faltan"} ${faltan} ${faltan === 1 ? "sello" : "sellos"}`}
+                          {tarjeta.premio ? ` · ${tarjeta.premio}` : ""}
+                        </span>
+                      </>
+                    )}
                   </span>
-                </span>
-                <ArrowRight
-                  size={17}
-                  strokeWidth={1.8}
-                  aria-hidden
-                  className="shrink-0 text-verde-700"
-                />
-              </Link>
-            </li>
-          ))}
+                  <ArrowRight
+                    size={17}
+                    strokeWidth={1.8}
+                    aria-hidden
+                    className="shrink-0 text-verde-700"
+                  />
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

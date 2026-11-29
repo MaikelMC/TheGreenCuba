@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 import {
-  ArrowLeft,
   ChevronRight,
   LayoutDashboard,
   LifeBuoy,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/layout/user-menu";
+import { BotonVolver } from "@/components/layout/boton-volver";
 import {
   MobileDock,
   type MobileDockItem,
@@ -131,13 +131,7 @@ export function AdminShell({
     <div className="admin-panel flex h-dvh flex-col bg-sand font-lv text-ink">
       {/* Barra superior: el título de la sección, no el nombre del sistema. */}
       <header className="safe-top sticky top-0 z-50 flex h-header shrink-0 items-center gap-2 border-b border-ink/5 bg-sand-warm/90 px-3 backdrop-blur-[16px] sm:gap-gap-sm sm:px-gap-md">
-        <Link
-          href="/home"
-          className="grid size-11 shrink-0 place-items-center rounded-full text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-verde-50 hover:text-verde-600"
-          aria-label="Volver al inicio"
-        >
-          <ArrowLeft size={18} strokeWidth={1.8} />
-        </Link>
+        <BotonVolver className="size-11" label="Volver atrás" />
         <div className="min-w-0 flex-1">
           <p className="font-lv-display text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-soft/45">
             La Verde Admin

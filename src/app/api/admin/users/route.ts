@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, ilike, inArray, lt, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { hashPassword } from "better-auth/crypto";
 import { ACCION, registrarActividad } from "@/lib/admin-actividad";
@@ -74,17 +74,43 @@ export async function GET(request: NextRequest) {
   const page = Math.max(1, Number(params.get("page")) || 1);
   const perPage = Math.min(100, Math.max(10, Number(params.get("perPage")) || 25));
   const q = (params.get("q") ?? "").trim();
+  /* Antigüedad de la cuenta: `7d`, `30d`, `90d` y `1a` son «registrado dentro
+     de los últimos N»; `mas-de-1a` es lo anterior al año. Cualquier otro valor
+     se ignora para no romper la lista. */
+  const antiguedad = (params.get("antiguedad") ?? "").trim();
+  const DIAS_ANTIGUEDAD: Record<string, number> = {
+    "7d": 7,
+    "30d": 30,
+    "90d": 90,
+    "1a": 365,
+  };
+  const dias = DIAS_ANTIGUEDAD[antiguedad];
+  const desdeAntiguedad =
+    dias !== undefined
+      ? new Date(Date.now() - dias * 86_400_000)
+      : antiguedad === "mas-de-1a"
+        ? new Date(Date.now() - 365 * 86_400_000)
+        : null;
   const vivo = sql`${users.authUserId} IN (SELECT id::text FROM neon_auth.user)`;
-  const filtro = q
-    ? and(
-        vivo,
-        or(
-          ilike(users.name, `%${q}%`),
-          ilike(users.email, `%${q}%`),
-          ilike(users.locationCity, `%${q}%`),
-        ),
-      )
-    : vivo;
+  const filtro = and(
+    vivo,
+    ...(q
+      ? [
+          or(
+            ilike(users.name, `%${q}%`),
+            ilike(users.email, `%${q}%`),
+            ilike(users.locationCity, `%${q}%`),
+          ),
+        ]
+      : []),
+    ...(desdeAntiguedad
+      ? [
+          antiguedad === "mas-de-1a"
+            ? lt(users.createdAt, desdeAntiguedad)
+            : gte(users.createdAt, desdeAntiguedad),
+        ]
+      : []),
+  );
 
   const [rows, totalRows, adminRows] = await Promise.all([
     db

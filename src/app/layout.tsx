@@ -11,6 +11,7 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { EstadoConexion } from "@/components/layout/estado-conexion";
 import { NavOffline } from "@/components/layout/nav-offline";
 import { CargandoNavegacion } from "@/components/layout/cargando-navegacion";
+import { RegistroNavegacion } from "@/components/layout/registro-navegacion";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -306,6 +307,8 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <PostHogAnalytics />
+          {/* Pila de rutas de la pestaña: la usa la flecha de retroceder. */}
+          <RegistroNavegacion />
           {children}
           {/* PWA. Los dos devuelven `null` si la bandera está apagada, así
               que en producción hasta que se apruebe no se pinta nada. */}

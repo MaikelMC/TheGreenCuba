@@ -1,6 +1,10 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { forcePublicRedirect } from "@/lib/auth/public-origin";
+import {
+  AUTH_SIGNATURE_HEADER,
+  firmarIdentidad,
+} from "@/lib/auth/proxy-identity";
 import { auth } from "@/lib/auth/server";
 import {
   DEV_COOKIE,
@@ -121,6 +125,7 @@ async function handle(request: NextRequest) {
      de la petición —la cookie, para empezar—. */
   const headers = new Headers(request.headers);
   headers.delete(AUTH_USER_HEADER);
+  headers.delete(AUTH_SIGNATURE_HEADER);
 
   if (!wantsUser) return NextResponse.next({ request: { headers } });
 
@@ -141,7 +146,10 @@ async function handle(request: NextRequest) {
     pathname !== "/login" &&
     isDevCookie(request.cookies.get(DEV_COOKIE)?.value)
   ) {
-    headers.set(AUTH_USER_HEADER, encodeUser(DEV_IDENTITY));
+    const valor = encodeUser(DEV_IDENTITY);
+    headers.set(AUTH_USER_HEADER, valor);
+    const firma = firmarIdentidad(valor);
+    if (firma) headers.set(AUTH_SIGNATURE_HEADER, firma);
     return NextResponse.next({ request: { headers } });
   }
 
@@ -149,7 +157,14 @@ async function handle(request: NextRequest) {
      cookies. Ver `AUTH_USER_HEADER` en `src/lib/session.ts`. */
   const session = await auth.api.getSession({ headers: request.headers });
   const user = session?.user ?? null;
-  headers.set(AUTH_USER_HEADER, user ? encodeUser(user) : "");
+  if (user) {
+    const valor = encodeUser(user);
+    headers.set(AUTH_USER_HEADER, valor);
+    const firma = firmarIdentidad(valor);
+    if (firma) headers.set(AUTH_SIGNATURE_HEADER, firma);
+  } else {
+    headers.set(AUTH_USER_HEADER, "");
+  }
 
   if (!isProtected(pathname)) return NextResponse.next({ request: { headers } });
 

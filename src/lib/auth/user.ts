@@ -1,6 +1,10 @@
 import { cookies, headers } from "next/headers";
 import { eq, sql } from "drizzle-orm";
 import { trackEvent } from "@/lib/analytics/events";
+import {
+  AUTH_SIGNATURE_HEADER,
+  firmaValida,
+} from "@/lib/auth/proxy-identity";
 import { auth } from "@/lib/auth/server";
 import { ensureContact } from "@/lib/contacts";
 import { db } from "@/lib/db";
@@ -109,23 +113,39 @@ interface AuthIdentity {
  * —vacía cuando no hay sesión, que es distinto de que no haya cabecera—. Si no
  * está, la petición no pasó por el proxy: son las rutas de API, excluidas del
  * matcher, y esas sí pueden preguntar por la sesión desde aquí.
+ *
+ * **La cabecera solo vale con su firma.** Las rutas de API aceptan cabeceras
+ * del cliente, así que una petición podría traer `AUTH_USER_HEADER` escrita a
+ * mano con el id de otra cuenta. El proxy firma el valor con
+ * `BETTER_AUTH_SECRET` y aquí se comprueba la firma antes de creérselo; sin
+ * firma válida se sigue al camino de la sesión, como si no hubiera cabecera.
+ * Ver `src/lib/auth/proxy-identity.ts`.
  */
 async function readAuthIdentity(): Promise<AuthIdentity | null> {
   const incoming = await headers();
   const fromProxy = incoming.get(AUTH_USER_HEADER);
   if (fromProxy !== null) {
     if (!fromProxy) return null;
-    try {
-      return JSON.parse(decodeURIComponent(fromProxy)) as AuthIdentity;
-    } catch {
-      /* Cabecera ilegible. Mejor quedarse sin sesión que fiarse de un valor
-         a medio parsear. */
-      return null;
+
+    /* Solo se cree la cabecera si viene firmada por el proxy. Es el único que
+       conoce el secreto, y las rutas de API —que no pasan por él— aceptan
+       cabeceras escritas por el cliente: sin esta comprobación, un `fetch` con
+       el id de otra cuenta se hacía pasar por ella. Si la firma no cuadra se
+       sigue al camino normal de la sesión, que es el que usan esas rutas. */
+    if (firmaValida(fromProxy, incoming.get(AUTH_SIGNATURE_HEADER))) {
+      try {
+        return JSON.parse(decodeURIComponent(fromProxy)) as AuthIdentity;
+      } catch {
+        /* Cabecera legible por la firma pero con JSON roto: mejor quedarse sin
+           sesión que fiarse de un valor a medio parsear. */
+        return null;
+      }
     }
   }
 
-  /* Sin cabecera: o la petición no pasó por el proxy —las rutas de API están
-     fuera de su matcher— o es una que no pregunta por el usuario. Antes de
+  /* Sin cabecera fiable: o la petición no pasó por el proxy —las rutas de API
+     están fuera de su matcher—, o traía una cabecera sin firma válida, o es una
+     que no pregunta por el usuario. Antes de
      preguntar la sesión, la puerta de atrás del desarrollo: si no, entrar con
      `/dev-login` valdría para ver las páginas pero no para las rutas de API,
      que seguirían viendo a nadie y es justo lo que hace que la mitad de la

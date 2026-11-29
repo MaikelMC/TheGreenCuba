@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  Clock3,
   KeyRound,
   Link2,
   Pencil,
@@ -40,12 +41,50 @@ const ROLE_LABELS: Record<Role, string> = {
   admin: "Administrador",
 };
 
+const RELATIVO = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+
+/** Cuánto lleva la cuenta en La Verde, a partir de su fecha de alta. */
+function antiguedadDe(iso: string): { texto: string; titulo: string } {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return { texto: "Sin fecha", titulo: "" };
+
+  const dias = Math.floor((Date.now() - fecha.getTime()) / 86_400_000);
+  const titulo = `Registrado el ${fecha.toLocaleDateString("es-CU", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })}`;
+
+  if (dias <= 0) return { texto: "Hoy", titulo };
+  if (dias < 30) return { texto: RELATIVO.format(-dias, "day"), titulo };
+
+  const meses = Math.floor(dias / 30);
+  if (meses < 12) return { texto: RELATIVO.format(-meses, "month"), titulo };
+
+  return { texto: RELATIVO.format(-Math.floor(dias / 365), "year"), titulo };
+}
+
+/** El badge de antigüedad de la tarjeta del usuario. */
+function BadgeAntiguedad({ createdAt }: { createdAt: string }) {
+  const { texto, titulo } = antiguedadDe(createdAt);
+  return (
+    <span
+      title={titulo}
+      className="inline-flex items-center gap-1 rounded-full border border-ink/10 bg-sand px-2 py-[2px] text-[11px] font-semibold text-ink-soft/75"
+    >
+      <Clock3 size={11} strokeWidth={2} />
+      {texto}
+    </span>
+  );
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [admins, setAdmins] = useState<AdminResumen[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
+  const [antiguedad, setAntiguedad] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,7 +95,11 @@ export default function AdminUsersPage() {
   const [draftPasswordConfirmation, setDraftPasswordConfirmation] =
     useState("");
 
-  async function loadUsers(pagina = page, busqueda = query) {
+  async function loadUsers(
+    pagina = page,
+    busqueda = query,
+    edad = antiguedad,
+  ) {
     setLoading(true);
     setError(null);
     try {
@@ -64,6 +107,7 @@ export default function AdminUsersPage() {
         page: String(pagina),
         perPage: "25",
         ...(busqueda.trim() ? { q: busqueda.trim() } : {}),
+        ...(edad ? { antiguedad: edad } : {}),
       });
       const response = await fetch(`/api/admin/users?${params.toString()}`);
       const data = (await response.json()) as {
@@ -100,11 +144,11 @@ export default function AdminUsersPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setPage(1);
-      void loadUsers(1, query);
+      void loadUsers(1, query, antiguedad);
     }, 300);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, antiguedad]);
 
   const filteredUsers = users;
 
@@ -301,15 +345,33 @@ export default function AdminUsersPage() {
         </section>
       ) : null}
 
-      <div className="flex items-center gap-gap-sm rounded-2xl border border-ink/10 bg-white px-gap-sm py-2 transition-colors duration-500 ease-outquint focus-within:border-verde-400 focus-within:ring-2 focus-within:ring-verde-400/20">
-        <Search size={17} className="shrink-0 text-ink-soft/75" />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          aria-label="Buscar usuarios por nombre, correo o rol"
-          placeholder="Buscar por nombre, correo o rol"
-          className="min-w-0 flex-1 bg-transparent text-small text-ink outline-none placeholder:text-ink-soft/70"
-        />
+      <div className="flex flex-wrap items-center gap-gap-sm">
+        <div className="flex min-w-0 flex-1 items-center gap-gap-sm rounded-2xl border border-ink/10 bg-white px-gap-sm py-2 transition-colors duration-500 ease-outquint focus-within:border-verde-400 focus-within:ring-2 focus-within:ring-verde-400/20">
+          <Search size={17} className="shrink-0 text-ink-soft/75" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Buscar usuarios por nombre, correo o rol"
+            placeholder="Buscar por nombre, correo o rol"
+            className="min-w-0 flex-1 bg-transparent text-small text-ink outline-none placeholder:text-ink-soft/70"
+          />
+        </div>
+        <label className="flex items-center gap-2 text-meta text-ink-soft/75">
+          <Clock3 size={15} className="shrink-0 text-ink-soft/60" />
+          <select
+            value={antiguedad}
+            onChange={(event) => setAntiguedad(event.target.value)}
+            aria-label="Filtrar usuarios por antigüedad"
+            className="h-11 cursor-pointer rounded-full border border-ink/10 bg-white px-3 font-lv-display text-meta font-semibold text-ink outline-none transition-colors duration-500 ease-outquint focus-visible:border-verde-400 focus-visible:ring-2 focus-visible:ring-verde-400/20 sm:h-9"
+          >
+            <option value="">Cualquier antigüedad</option>
+            <option value="7d">Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="90d">Últimos 3 meses</option>
+            <option value="1a">Último año</option>
+            <option value="mas-de-1a">Más de un año</option>
+          </select>
+        </label>
       </div>
 
       {error && (
@@ -372,8 +434,11 @@ export default function AdminUsersPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="font-lv-display text-small font-semibold text-ink">
-                        {user.name || "Sin nombre"}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-lv-display text-small font-semibold text-ink">
+                          {user.name || "Sin nombre"}
+                        </span>
+                        <BadgeAntiguedad createdAt={user.createdAt} />
                       </div>
                       <div className="text-meta text-ink-soft/75">
                         {user.email}
@@ -528,7 +593,7 @@ export default function AdminUsersPage() {
           onClick={() => {
             const siguiente = page - 1;
             setPage(siguiente);
-            void loadUsers(siguiente, query);
+            void loadUsers(siguiente, query, antiguedad);
           }}
           className="inline-flex h-11 items-center rounded-full border border-ink/10 px-4 text-small font-semibold disabled:opacity-40"
         >
@@ -543,7 +608,7 @@ export default function AdminUsersPage() {
           onClick={() => {
             const siguiente = page + 1;
             setPage(siguiente);
-            void loadUsers(siguiente, query);
+            void loadUsers(siguiente, query, antiguedad);
           }}
           className="inline-flex h-11 items-center rounded-full border border-ink/10 px-4 text-small font-semibold disabled:opacity-40"
         >

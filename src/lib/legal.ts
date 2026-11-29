@@ -11,10 +11,10 @@
  * primero es el que se guarda y con el que se compara, el segundo es el que se
  * enseña. Se cambian a la vez.
  */
-export const TERMS_VERSION = "2026-09-23";
+export const TERMS_VERSION = "2026-11-27";
 
 /** El mismo día que `TERMS_VERSION`, escrito para leerse. */
-export const TERMS_UPDATED_LABEL = "septiembre de 2026";
+export const TERMS_UPDATED_LABEL = "noviembre de 2026";
 
 /** La dirección de soporte real del servicio. */
 export const SUPPORT_EMAIL = "laverdecuba@gmail.com";
@@ -31,11 +31,11 @@ export const SUPPORT_WHATSAPP = "+5355336238";
 /**
  * Quién responde de los datos.
  *
- * Todavía no hay entidad constituida, así que queda el hueco marcado en lugar de
- * inventarse un nombre. Un responsable falso es peor que uno pendiente: parece
- * que hay a quién reclamar y no lo hay.
+ * Kynari, la empresa detrás del sitio. Se escribe el nombre y el dominio tal
+ * como los dio la empresa; el domicilio no se inventa, y la vía para ejercer
+ * derechos sigue siendo el correo de soporte.
  */
-export const DATA_CONTROLLER = "[razón social y domicilio]";
+export const DATA_CONTROLLER = "Kynari (kynari.dev)";
 
 /** Nombre en corto de lo mismo, para frases que no admiten el hueco. */
 export const PLATFORM_NAME = "La Verde";

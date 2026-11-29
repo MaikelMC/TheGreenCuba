@@ -28,6 +28,7 @@ import { clsx } from "clsx";
 import { UserMenu, type EntradaMenu } from "@/components/layout/user-menu";
 import { MobileDock } from "@/components/layout/mobile-dock";
 import { puedeSalir } from "@/lib/unsaved-guard";
+import { puedeVolverAtras } from "@/lib/navegacion-historial";
 import { whatsappHref } from "@/lib/contact-links";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import { BotonIcono } from "./ui/botones";
@@ -223,14 +224,19 @@ export function PanelShell({
 
   const volver = useCallback(() => {
     /* Con una entrada propia detrás, el atrás vuelve a la pantalla de origen
-       (si se llegó desde Hoy, a Hoy). Entrando por un enlace directo no hay
-       nada propio detrás: se sube a la pantalla madre. */
+       (si se llegó desde Hoy, a Hoy). Si el panel se abrió desde otra página
+       de La Verde —un aviso, el perfil, un correo—, vuelve allí. Solo cuando
+       se entró directo, sin historial propio, se sube a la pantalla madre. */
     if ((window.history.state as { lv?: boolean } | null)?.lv) {
       window.history.back();
       return;
     }
+    if (puedeVolverAtras()) {
+      router.back();
+      return;
+    }
     ir(padreDe(destinoRef.current));
-  }, [ir]);
+  }, [ir, router]);
 
   const abrirHoja = useCallback((h: HojaId) => {
     window.history.pushState({ lv: true, hoja: h }, "", urlCon(destinoRef.current, h));

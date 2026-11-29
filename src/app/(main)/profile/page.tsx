@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Save } from "lucide-react";
+import { Save } from "lucide-react";
 import { EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { fetchMe, refreshSession } from "@/lib/session-client";
@@ -11,11 +10,15 @@ import { clavePerfil, guardarSnapshot } from "@/lib/offline/store";
 import { construirPerfilSnapshot } from "@/lib/offline/snapshots";
 import { mensajeDeRed } from "@/lib/errores-red";
 import { UserMenu } from "@/components/layout/user-menu";
+import { BotonVolver } from "@/components/layout/boton-volver";
 import { DetailsView } from "@/components/profile/details-view";
 import { PlacesView } from "@/components/profile/places-view";
 import { PreferencesView } from "@/components/profile/preferences-view";
 import { SettingsView } from "@/components/profile/settings-view";
-import { ProjectsView, type ProjectFlow } from "@/components/profile/projects-view";
+import {
+  ProjectsView,
+  type ProjectFlow,
+} from "@/components/profile/projects-view";
 import { Skeleton } from "@/components/ui";
 import {
   DOCK_ITEMS,
@@ -53,6 +56,7 @@ export default function ProfilePage() {
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);
   const [saved, setSaved] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [hasBusiness, setHasBusiness] = useState(false);
   /* Si `/api/me` ya contestó. La actividad no puede leer la clave del usuario
      antes de saber cuál es, o leería la de invitado y enseñaría otra cosa. */
@@ -98,8 +102,7 @@ export default function ProfilePage() {
 
     aplicarSeccionDesdeUrl();
     window.addEventListener("popstate", aplicarSeccionDesdeUrl);
-    return () =>
-      window.removeEventListener("popstate", aplicarSeccionDesdeUrl);
+    return () => window.removeEventListener("popstate", aplicarSeccionDesdeUrl);
   }, []);
 
   /* Cambiar de sección sí deja un paso en el historial, para que «atrás»
@@ -143,8 +146,13 @@ export default function ProfilePage() {
         phone?: string | null;
         locationCity?: string | null;
         onboardingCompleted?: boolean;
+        role?: string | null;
         business?: { isActive: boolean } | null;
-        preferences?: { interests?: string[]; moods?: string[]; currencies?: string[] } | null;
+        preferences?: {
+          interests?: string[];
+          moods?: string[];
+          currencies?: string[];
+        } | null;
       } | null;
     }>()
       .then((data) => {
@@ -154,8 +162,12 @@ export default function ProfilePage() {
 
         const nextUserId = user.id ?? null;
         setUserId(nextUserId);
+        setRole(user.role ?? null);
         setHasBusiness(Boolean(user.business));
-        const nextLocalPrefs = mergeRemoteUserPreferences(readUserPreferences(nextUserId), user);
+        const nextLocalPrefs = mergeRemoteUserPreferences(
+          readUserPreferences(nextUserId),
+          user,
+        );
 
         const nextName = user.name || nextLocalPrefs.name;
         const nextEmail = user.email || nextLocalPrefs.email;
@@ -167,24 +179,25 @@ export default function ProfilePage() {
         /* Copia de lectura para el modo offline. Se guarda con el `fetchMe`
            correcto, que es el único momento en que el servidor ha confirmado
            quién es el usuario y qué preferencias tiene. */
-        if (nextUserId) void guardarSnapshot({
-          key: clavePerfil(nextUserId),
-          data: construirPerfilSnapshot({
-            user: {
-              id: nextUserId,
-              name: nextName,
-              email: nextEmail,
-              phone: nextPhone,
-              locationCity: user.locationCity,
-            },
-            preferences: {
-              ...nextLocalPrefs,
-              name: nextName,
-              email: nextEmail,
-              phone: nextPhone,
-            },
-          }),
-        });
+        if (nextUserId)
+          void guardarSnapshot({
+            key: clavePerfil(nextUserId),
+            data: construirPerfilSnapshot({
+              user: {
+                id: nextUserId,
+                name: nextName,
+                email: nextEmail,
+                phone: nextPhone,
+                locationCity: user.locationCity,
+              },
+              preferences: {
+                ...nextLocalPrefs,
+                name: nextName,
+                email: nextEmail,
+                phone: nextPhone,
+              },
+            }),
+          });
 
         setPrefs((current) => {
           const merged = {
@@ -209,7 +222,7 @@ export default function ProfilePage() {
       ? projectFlow === "business"
         ? "Registrar negocio"
         : "Registrar proyecto"
-      : DOCK_ITEMS.find((item) => item.id === view)?.label ?? "Perfil";
+      : (DOCK_ITEMS.find((item) => item.id === view)?.label ?? "Perfil");
 
   if (!prefs) {
     /* Armazón con la forma de lo que viene: título y tres campos al ancho del
@@ -240,11 +253,17 @@ export default function ProfilePage() {
     );
   }
 
-  function set<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
+  function set<K extends keyof UserPreferences>(
+    key: K,
+    value: UserPreferences[K],
+  ) {
     setPrefs((p) => (p ? { ...p, [key]: value } : p));
   }
 
-  function toggle(listKey: "interests" | "moods" | "currencies", value: string) {
+  function toggle(
+    listKey: "interests" | "moods" | "currencies",
+    value: string,
+  ) {
     setPrefs((p) => {
       if (!p) return p;
       const next = p[listKey].includes(value)
@@ -260,11 +279,14 @@ export default function ProfilePage() {
     setGuardando(true);
     setErrorGuardado(null);
 
-    writeUserPreferences({
-      ...prefs,
-      onboardingCompleted: true,
-      locationName: locationLabel(prefs.location),
-    }, userId);
+    writeUserPreferences(
+      {
+        ...prefs,
+        onboardingCompleted: true,
+        locationName: locationLabel(prefs.location),
+      },
+      userId,
+    );
 
     try {
       /* El correo no viaja: es el de acceso y esta ruta no puede cambiarlo de
@@ -332,7 +354,10 @@ export default function ProfilePage() {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={handleSave}
-            className={cn(SAVE_BTN, "flex h-11 shrink-0 items-center gap-gap-xs rounded-full px-gap-md text-small")}
+            className={cn(
+              SAVE_BTN,
+              "flex h-11 shrink-0 items-center gap-gap-xs rounded-full px-gap-md text-small",
+            )}
           >
             <motion.span
               key={saved ? "saved" : "save"}
@@ -380,21 +405,23 @@ export default function ProfilePage() {
                 prefs={prefs}
                 set={set}
                 hasBusiness={hasBusiness}
+                role={role}
                 onRegisterBusiness={() => openProjectFlow("business")}
                 onRegisterProject={() => openProjectFlow("registration")}
+                onOpenPreferences={() => changeView("preferencias")}
               />
             )}
             {view === "lugares" && (
-              <PlacesView
-                userId={userId}
-                sesionResuelta={sesionResuelta}
-              />
+              <PlacesView userId={userId} sesionResuelta={sesionResuelta} />
             )}
             {view === "preferencias" && (
               <PreferencesView prefs={prefs} toggle={toggle} />
             )}
             {view === "negocio" && (
-              <ProjectsView flow={projectFlow} onBack={() => changeView("perfil")} />
+              <ProjectsView
+                flow={projectFlow}
+                onBack={() => changeView("perfil")}
+              />
             )}
             {view === "ajustes" && <SettingsView />}
           </motion.div>
@@ -444,13 +471,7 @@ function TopBar({
       transition={{ duration: 0.3, ease: EASE }}
       className="safe-top sticky top-0 z-50 flex h-header items-center gap-2 border-b border-ink/5 bg-sand-warm/90 px-3 backdrop-blur-[16px] sm:gap-gap-sm sm:px-gap-md"
     >
-      <Link
-        href="/home"
-        className="grid size-9 shrink-0 place-items-center rounded-full text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-verde-50 hover:text-verde-600"
-        aria-label="Volver al inicio"
-      >
-        <ArrowLeft size={18} strokeWidth={1.8} />
-      </Link>
+      <BotonVolver label="Volver atrás" />
       <h1 className="truncate font-lv-display text-[18px] font-bold tracking-[-0.02em] text-ink">
         {title}
       </h1>

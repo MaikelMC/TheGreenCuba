@@ -13,11 +13,13 @@
  * - **`$pageview` manual.** `capture_pageview: false` y el provider emite el
  *   pageview en cada cambio de ruta: es la única forma de contar bien una SPA
  *   de App Router (el conteo automático solo ve la primera carga).
- * - **UTM persistente.** posthog-js ya adjunta los `utm_*` que llegan en la URL
- *   al `$pageview` de esa entrada, pero se pierden en cuanto el usuario navega
- *   por dentro. Aquí se guardan en `localStorage` —última fuente, con caducidad
- *   de 30 días— y se registran como *super properties*, así un registro o un
- *   alta de negocio días después siguen llevando la campaña que lo trajo.
+ * - **UTM persistente, sin cookie.** posthog-js ya adjunta los `utm_*` que
+ *   llegan en la URL al `$pageview` de esa entrada, pero se pierden en cuanto
+ *   el usuario navega por dentro. Aquí se guardan en `localStorage` —última
+ *   fuente, con caducidad de 30 días— y se registran como *super properties*,
+ *   así un registro o un alta de negocio días después siguen llevando la
+ *   campaña que lo trajo. El servidor recibe esos mismos datos en el cuerpo de
+ *   la métrica, no en una cookie.
  * - **Eventos con nombre, no autocaptura de negocio.** La autocaptura queda
  *   activada para tener clicks genéricos desde el día uno, pero lo que el plan
  *   pide medir se emite explícito aquí, con propiedades estables que no cambian
@@ -130,7 +132,11 @@ function cargar(): Promise<ClientePostHog | null> {
              automático solo contaría la primera carga de cada visita. */
           capture_pageview: false,
           capture_exceptions: true,
-          persistence: "localStorage+cookie",
+          /* Sin cookies ni almacenamiento persistente del SDK: la analítica
+             vive en memoria. La atribución de campañas se guarda aparte en
+             `localStorage` (ver `storeUtm`) y viaja al servidor en el cuerpo de
+             la métrica, para que la única cookie del sitio sea la de sesión. */
+          persistence: "memory",
         });
       }
 
@@ -253,12 +259,13 @@ function readStoredUtm(): Utm {
 
 function storeUtm(utm: Utm): void {
   try {
+    /* Solo `localStorage`: la cookie de atribución se quitó para que la única
+       cookie del sitio sea la de sesión. El servidor recibe estos mismos datos
+       en el cuerpo de `/api/metrics/place`. */
     window.localStorage.setItem(
       UTM_STORAGE_KEY,
       JSON.stringify({ savedAt: Date.now(), utm }),
     );
-    // Also store in cookie for server-side access
-    document.cookie = `lv_utm=${JSON.stringify({ savedAt: Date.now(), utm })};path=/;max-age=${UTM_TTL_MS / 1000}`;
   } catch {
     // Almacenamiento lleno o bloqueado: se pierde la atribución, no la página.
   }
@@ -282,6 +289,23 @@ function restoreAttribution(): void {
   if (Object.keys(stored).length > 0) {
     posthog.register(stored);
   }
+}
+
+/**
+ * La campaña vigente, para mandarla al servidor con una métrica.
+ *
+ * No lee ni escribe cookies: usa la misma copia de `localStorage` que ya
+ * alimenta a PostHog. Si la URL trae UTM nuevos, los guarda antes de devolverlos
+ * para que la siguiente métrica de la sesión también los lleve.
+ */
+export function getUtmForRequest(): Utm {
+  if (typeof window === "undefined") return {};
+  const fromUrl = readUtmFromUrl();
+  if (Object.keys(fromUrl).length > 0) {
+    storeUtm(fromUrl);
+    return fromUrl;
+  }
+  return readStoredUtm();
 }
 
 /* ─── Discovery (§27) ─────────────────────────────────────────────────── */

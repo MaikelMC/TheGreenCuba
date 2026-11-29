@@ -10,14 +10,19 @@
  * puede leer de su propia base sin llamar a servicios externos.
  */
 
-export type MetricKind = "view" | "map_click" | "route" | "ai_match" | "save" | "share";
+import { getUtmForRequest } from "@/lib/analytics";
+
+export type MetricKind =
+  "view" | "map_click" | "route" | "ai_match" | "save" | "share";
 
 export function trackPlaceMetric(placeId: string, kind: MetricKind): void {
   if (typeof window === "undefined") return;
   void fetch("/api/metrics/place", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ placeId, kind }),
+    /* La atribución va en el cuerpo, no en una cookie: el servidor la usa para
+       el evento interno y no necesita leer almacenamiento del navegador. */
+    body: JSON.stringify({ placeId, kind, utm: getUtmForRequest() }),
     keepalive: true,
   }).catch(() => {});
 }

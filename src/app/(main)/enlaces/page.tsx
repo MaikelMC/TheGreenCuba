@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getAppUser } from "@/lib/auth/user";
 import { siteConfig } from "@/config/site";
 import { REFERRAL_PARAM } from "@/lib/referral";
 import { aCup, formatoCup, METODOS_COBRO, REGLAS_AFILIADOS as R, resumenAfiliado, tasaUsdCup } from "@/lib/afiliados";
 import { UserMenu } from "@/components/layout/user-menu";
+import { BotonVolver } from "@/components/layout/boton-volver";
 import { CopyLink } from "@/components/profile/copy-link";
 import { PedirCobro } from "@/components/afiliados/pedir-cobro";
 import { Barra, Dinero, TablaNegocios, fecha, rotulo, tarjeta, textoMeta } from "@/components/afiliados/piezas";
@@ -36,13 +35,7 @@ export default async function LinksPage() {
   return (
     <div className="min-h-dvh bg-sand font-lv text-ink">
       <header className="safe-top sticky top-0 z-50 flex h-header items-center gap-2 border-b border-ink/5 bg-sand-warm/90 px-3 backdrop-blur-[16px] sm:gap-gap-sm sm:px-gap-md">
-        <Link
-          href="/home"
-          className="grid size-9 shrink-0 place-items-center rounded-full text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-verde-50 hover:text-verde-600"
-          aria-label="Volver al inicio"
-        >
-          <ArrowLeft size={18} strokeWidth={1.8} />
-        </Link>
+        <BotonVolver label="Volver atrás" />
         <h1 className="truncate font-lv-display text-[18px] font-bold tracking-[-0.02em] text-ink">Panel de afiliado</h1>
         <div className="min-w-0 flex-1" />
         <UserMenu initial={user.name.charAt(0)} />

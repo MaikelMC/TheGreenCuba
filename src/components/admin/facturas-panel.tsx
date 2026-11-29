@@ -123,7 +123,9 @@ export function FacturasPanel({
       setReembolsando(null);
       setMotivoReembolso("");
       setEntiendeReembolso(false);
-      toast.success("Reembolso registrado y descontado del facturado del mes.");
+      toast.success(
+        "Reembolso registrado y descontado del facturado del mes de la factura.",
+      );
       router.refresh();
     } catch {
       toast.error("No hubo respuesta del servidor.");
@@ -401,9 +403,9 @@ export function FacturasPanel({
             <div className="flex gap-gap-xs rounded-xl border border-amber-200 bg-amber-50 p-gap-sm text-small text-amber-900">
               <AlertTriangle size={18} className="mt-[1px] shrink-0" />
               <p>
-                El importe se descontará del facturado del mes en Ingresos. La
-                factura quedará marcada como reembolsada y el motivo se guarda
-                en el registro de control.
+                El importe se descontará en Ingresos del facturado del mes en
+                que se pagó esta factura. La factura quedará marcada como
+                reembolsada y el motivo se guarda en el registro de control.
               </p>
             </div>
 
@@ -433,7 +435,7 @@ export function FacturasPanel({
               />
               <span>
                 Confirmo que quiero reembolsar esta factura y que el importe se
-                descuente del facturado del mes.
+                descuente del facturado del mes en que se pagó.
               </span>
             </label>
 
