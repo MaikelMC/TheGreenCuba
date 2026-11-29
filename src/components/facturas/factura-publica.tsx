@@ -194,6 +194,11 @@ export function FacturaPublica({
 
   const totalServicios = factura.conceptos.length;
 
+  /* El panel se abre en el negocio de esta factura, no en el primero de la
+     cuenta. Sin sesión, el proxy manda a `/login` con este mismo destino, así
+     que quien acaba de pagar puede entrar o crear su cuenta y caer aquí. */
+  const panelHref = `/business?negocio=${encodeURIComponent(factura.negocioId)}`;
+
   const enlaceFactura = `${siteConfig.url.replace(/\/+$/, "")}/factura/${factura.id}`;
   const mensajeTransferencia = mensajeTransferenciaCup({
     id: factura.id,
@@ -1220,7 +1225,7 @@ export function FacturaPublica({
             >
               <Download size={16} /> Descargar copia
             </button>
-            <Link href="/business" className={BOTON_PRIMARIO}>
+            <Link href={panelHref} className={BOTON_PRIMARIO}>
               Ir a mi panel <ArrowRight size={16} />
             </Link>
           </div>
@@ -1449,7 +1454,7 @@ export function FacturaPublica({
               : "Tu factura ya está disponible."}
           </DialogDescription>
           <Link
-            href="/business"
+            href={panelHref}
             className={BOTON_PRIMARIO}
             onClick={() => setPagoConfirmado(false)}
           >

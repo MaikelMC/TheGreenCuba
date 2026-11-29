@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import {
   COOKIE_ULTIMA,
   leerDestino,
@@ -7,6 +8,8 @@ import {
 } from "@/components/business/panel-nav";
 import { accesoNegocio } from "@/lib/admin-server";
 import { getAppUser } from "@/lib/auth/user";
+import { db } from "@/lib/db";
+import { places } from "@/lib/db/schema";
 import {
   allPlaceNames,
   getPlaceById,
@@ -31,6 +34,7 @@ import { menuUrl } from "@/lib/structured-data";
 import { CatalogoProvider } from "@/providers/catalogo-provider";
 import { BusinessPanel } from "@/components/business/business-panel";
 import { BusinessEntry } from "@/components/business/business-entry";
+import { FichaEnCamino } from "@/components/business/ficha-en-camino";
 import { PlansSection } from "@/components/business/plans-section";
 import type { NegocioPanel } from "@/components/business/business-switcher";
 
@@ -131,11 +135,23 @@ export default async function BusinessPage({
       : []),
   ];
 
-  /* Quién manda: el `?negocio=` **solo si está entre los abribles**. Un id ajeno
-     en la URL no puede abrir la ficha de otro —salvo para un admin, que puede
-     con todos—, así que se descarta y se cae al primero. Sin query, el primero
-     es el negocio propio si lo hay —el orden de arriba—, que es el
-     comportamiento de siempre para quien no tiene fixture. */
+  /* Un `?negocio=` que no está entre los abribles suele llegar del botón «Ir a
+     mi panel» de una factura pagada: la cuenta acaba de entrar y su ficha aún
+     se está creando o no está vinculada. Antes esto abría otro negocio de la
+     cuenta —o caía en el perfil— sin explicar nada; ahora se avisa y se espera.
+     Un administrador no llega aquí: tiene todos los negocios entre los suyos. */
+  if (pedido && !negocios.some((n) => n.id === pedido)) {
+    const [ficha] = await db
+      .select({ nombre: places.name })
+      .from(places)
+      .where(eq(places.id, pedido))
+      .limit(1);
+    return <FichaEnCamino nombre={ficha?.nombre ?? null} />;
+  }
+
+  /* Quién manda el resto del tiempo: el `?negocio=` si está entre los abribles;
+     sin query, el primero —el negocio propio si lo hay, por el orden de
+     arriba—, que es el comportamiento de siempre para quien no tiene fixture. */
   const elegido =
     negocios.find((n) => n.id === pedido) ?? negocios[0] ?? null;
   /* La entrada ahora ofrece los dos caminos de creación. El alta de negocio
