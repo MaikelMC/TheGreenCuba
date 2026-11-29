@@ -96,13 +96,18 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * POST — el administrador crea un pack borrador para un negocio.
+ * POST — el administrador crea un pack para un negocio.
  *
  * Pensado para cuando administración abre el pack directamente (sin solicitud
  * previa del dueño). Si el negocio ya tiene uno pendiente, la DB lanza y se
  * devuelve 409.
  *
- * Body: { negocioId, servicios, precioUsd?, oferta2x1?, notaCliente?, notaInterna? }
+ * Body: { negocioId, servicios, precioUsd?, oferta2x1?, notaCliente?,
+ *         notaInterna?, estado?: "borrador" | "enviado" }
+ *
+ * `estado` permite crear y enviar en un solo paso: el editor lo usa al pulsar
+ * «Enviar al dueño» cuando el negocio aún no tenía pack. Sin él se crea en
+ * borrador, como siempre.
  */
 export async function POST(req: NextRequest) {
   if (!(await isAdminRequest(req))) {
@@ -113,7 +118,10 @@ export async function POST(req: NextRequest) {
   try {
     body = (await req.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Cuerpo JSON inválido" },
+      { status: 400 },
+    );
   }
 
   const negocioId =
@@ -122,9 +130,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Falta negocioId" }, { status: 400 });
   }
 
+  /* Solo se crea en borrador o ya enviado. Cancelar o rechazar exige un pack
+     existente y tiene su propio camino en el PATCH. */
+  const estado = body.estado === "enviado" ? "enviado" : "borrador";
+
   const serviciosBrutos = Array.isArray(body.servicios)
     ? (body.servicios as unknown[])
-        .filter((s): s is string => typeof s === "string" && SERVICIOS_VALIDOS.has(s))
+        .filter(
+          (s): s is string => typeof s === "string" && SERVICIOS_VALIDOS.has(s),
+        )
         .slice(0, 50)
     : [];
   /* Con «Reservas y pedidos» dentro, Menú Pro no se guarda ni se cobra aparte. */
@@ -143,10 +157,14 @@ export async function POST(req: NextRequest) {
     typeof body.oferta2x1 === "boolean" ? body.oferta2x1 : false;
 
   const notaCliente =
-    typeof body.notaCliente === "string" ? body.notaCliente.trim() || null : null;
+    typeof body.notaCliente === "string"
+      ? body.notaCliente.trim() || null
+      : null;
 
   const notaInterna =
-    typeof body.notaInterna === "string" ? body.notaInterna.trim() || null : null;
+    typeof body.notaInterna === "string"
+      ? body.notaInterna.trim() || null
+      : null;
 
   const id = generateId();
 
@@ -154,7 +172,8 @@ export async function POST(req: NextRequest) {
     await db.insert(packsMedida).values({
       id,
       negocioId,
-      estado: "borrador",
+      estado,
+      enviadoEn: estado === "enviado" ? new Date() : null,
       serviciosSolicitados: [],
       servicios,
       funciones,
@@ -186,9 +205,15 @@ export async function POST(req: NextRequest) {
     accion: ACCION.editarPack,
     objetoTipo: "negocio",
     objetoId: negocioId,
-    resumen: "Creó un pack a medida para un negocio",
-    datos: { packId: id, servicios },
+    resumen:
+      estado === "enviado"
+        ? "Envió un pack a medida a un negocio"
+        : "Creó un pack a medida para un negocio",
+    datos: { packId: id, servicios, estado },
   });
 
-  return NextResponse.json({ pack: row ? serializar(row) : { id } }, { status: 201 });
+  return NextResponse.json(
+    { pack: row ? serializar(row) : { id } },
+    { status: 201 },
+  );
 }
