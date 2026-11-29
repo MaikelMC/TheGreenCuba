@@ -88,7 +88,7 @@ export const KYNARI = {
       nombre: "Maikel de Arma Mourlot",
       rol: "Fundador y CEO, ingeniero en ciberseguridad",
       /** Foto real en `public/`; `null` = se pintan las iniciales. */
-      foto: "/fundadores/maikel-de-arma.jpg",
+      foto: "/fundadores/maikel-de-arma.jpg" as string | null,
       /** Perfiles públicos, URL completa. Vacío = el icono no se pinta. */
       redes: {
         instagram: "",
@@ -98,9 +98,9 @@ export const KYNARI = {
       },
     },
     {
-      nombre: "Mauricio Benitez",
+      nombre: "Mauricio Benitez Mora",
       rol: "Cofundador; producto, SEO y canales digitales",
-      foto: null,
+      foto: "/fundadores/mauricio-benitez-mora.png" as string | null,
       redes: {
         instagram: "",
         facebook: "",
