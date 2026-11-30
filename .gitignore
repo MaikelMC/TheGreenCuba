@@ -98,3 +98,5 @@ scripts/tunel.ps1
 
 # informe local del bot de Telegram: nota de trabajo, no del proyecto
 Telegram_Informe.md
+
+prompt-rediseno-servicios.md
