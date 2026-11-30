@@ -49,46 +49,50 @@ export function ADomicilio({
         </div>
 
         <div className="mt-6 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
-          {/* El destacado: tarjeta grande con el logo a buen tamaño. */}
+          {/* El destacado, compacto: logo, chapita, nombre y tipo en una fila,
+              y la flecha a la derecha. Destaca por el borde y el fondo verde,
+              no por el tamaño. */}
           <Link
             href={primero.href}
             data-evento="landing_place_click"
             data-negocio={primero.id}
             data-meta-seccion="domicilio_destacado"
-            className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl border-2 border-verde-300 bg-verde-50 p-5 shadow-card transition duration-300 ease-outquint hover:-translate-y-0.5 sm:flex-row sm:items-center sm:p-6"
+            className="group flex items-center gap-3.5 self-start rounded-2xl border-2 border-verde-300 bg-verde-50 p-3.5 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:shadow-card sm:gap-4 sm:p-4"
           >
-            <span className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white text-verde-600 shadow-soft sm:size-28">
+            <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-verde-600 shadow-soft">
               {primero.logoUrl ? (
                 <Image
                   src={primero.logoUrl}
                   alt={`Logo de ${primero.name}`}
                   fill
-                  sizes="112px"
+                  sizes="64px"
                   className="object-cover"
                 />
               ) : (
-                <Bike size={36} strokeWidth={1.6} aria-hidden />
+                <Bike size={24} strokeWidth={1.6} aria-hidden />
               )}
             </span>
-            <span className="min-w-0">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-verde-600 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+            <span className="min-w-0 flex-1">
+              <span className="inline-flex items-center gap-1 rounded-full bg-verde-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
                 {primeroEsTop ? (
-                  <Crown size={12} aria-hidden />
+                  <Crown size={10} aria-hidden />
                 ) : (
-                  <Sparkles size={12} aria-hidden />
+                  <Sparkles size={10} aria-hidden />
                 )}
                 {primeroEsTop ? "Top a domicilio" : "Recomendado por La Verde"}
               </span>
-              <span className="mt-3 block font-lv-display text-2xl font-bold leading-tight tracking-[-0.02em] text-ink group-hover:text-verde-700">
+              <span className="mt-1 block truncate font-lv-display text-lg font-bold leading-tight tracking-[-0.02em] text-ink group-hover:text-verde-700">
                 {primero.name}
               </span>
-              <span className="mt-1 block text-sm text-ink-soft/75">
+              <span className="block truncate text-xs text-ink-soft/75">
                 {[primero.category, primero.barrio || primero.city].filter(Boolean).join(" · ")}
               </span>
-              <span className="mt-3 inline-flex items-center gap-1.5 font-lv-display text-sm font-semibold text-verde-700">
-                Ver su carta y pedir
-                <ArrowRight size={14} aria-hidden />
-              </span>
+            </span>
+            <span
+              aria-hidden
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-verde-700 shadow-soft transition-transform duration-300 group-hover:translate-x-0.5"
+            >
+              <ArrowRight size={16} />
             </span>
           </Link>
 
