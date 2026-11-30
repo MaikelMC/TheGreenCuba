@@ -6,7 +6,7 @@ import type { PruebaSocial as Datos } from "@/lib/landing-social";
 import { Titulo } from "./titulo";
 
 /**
- * «Negocios verificados»: todos los negocios con permiso registrado, en un
+ * «Negocios registrados»: todos los negocios con permiso registrado, en un
  * carrusel de tres filas, una cita con permiso y cifras.
  *
  * Solo se pinta lo que existe. Si no hay ningún negocio con permiso registrado,
@@ -123,8 +123,8 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
         <div className="max-w-2xl">
           <Titulo
             as="h2"
-            text="Negocios verificados."
-            accent="verificados"
+            text="Negocios registrados."
+            accent="registrados"
             className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
           />
         </div>

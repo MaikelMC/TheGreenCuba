@@ -2152,7 +2152,7 @@ html[data-moneda="transfer"] [data-ver="transfer"] {
   display: inline;
 }
 
-/* ── Carrusel de «Negocios verificados» (/negocios) ───────────────────────
+/* ── Carrusel de «Negocios registrados» (/negocios) ───────────────────────
    Tres pistas que se mueven a la izquierda sin fin. Cada pista lleva su lista
    dos veces seguidas, así que desplazarla la mitad de su ancho la deja igual
    que al principio y el salto no se ve. Solo CSS: ni JavaScript ni librería.
