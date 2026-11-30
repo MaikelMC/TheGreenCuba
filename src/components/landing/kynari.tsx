@@ -26,7 +26,7 @@ import { whatsappHref } from "@/lib/contact-links";
  * bordes y las chapitas de productos. Sobre fondo claro se usa un tono más
  * oscuro para que el texto siga cumpliendo contraste.
  */
-const DORADO_BORDE = "border-[#D4AF37]/50";
+const DORADO_BORDE = "border-kynari-oro/50";
 
 function iniciales(nombre: string): string {
   return nombre

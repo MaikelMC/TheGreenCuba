@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import type { LugarTop } from "@/lib/portada-server";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 function TarjetaTop({ lugar }: { lugar: LugarTop }) {
   return (
@@ -69,7 +69,7 @@ export function TopMensual({ lugares }: { lugares: LugarTop[] }) {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Reveal
+            <Titulo
               as="h2"
               text="Top del mes."
               accent="Top"

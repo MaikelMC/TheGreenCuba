@@ -1,5 +1,5 @@
 import { MessageSquareQuote, Store, Footprints } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «Así de fácil»: los tres pasos de quien busca, con el ejemplo que ya usa la
@@ -29,7 +29,7 @@ export function AsiDeFacil() {
     <section className="py-14 sm:py-20">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <Reveal
+          <Titulo
             as="h2"
             text="Así de fácil."
             accent="fácil"

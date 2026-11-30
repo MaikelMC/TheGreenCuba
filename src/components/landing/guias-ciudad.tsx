@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { guiaPath, guiasDeCiudad } from "@/content/guias";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «Guías de [ciudad]»: las guías publicadas de la ciudad de la portada.
@@ -18,7 +18,7 @@ export function GuiasCiudad({ ciudad }: { ciudad: string }) {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <Reveal
+            <Titulo
               as="h2"
               text={`Guías de ${ciudad}.`}
               accent={ciudad}

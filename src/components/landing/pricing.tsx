@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, Gift } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   PACKS_ORDER,
@@ -8,7 +8,7 @@ import {
   type Pack,
 } from "@/lib/plans";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 import { ServicesPicker } from "./services-picker";
 
 interface Plan {
@@ -58,61 +58,13 @@ export function Pricing({
     <section id={id} className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
-          <Reveal
+          <Titulo
             as="h2"
             text={mostrarPromo ? "Precios claros, sin sorpresas." : "O elige un plan."}
             accent="sorpresas"
             className="mt-4 font-lv-display text-[clamp(32px,5vw,52px)] font-bold leading-[1.02] tracking-[-0.04em] text-ink text-balance"
           />
 
-          {/* El 2×1 es la promoción vigente: el primer pago de un pack o de un
-              módulo cubre dos meses. Va aquí, antes de las tarjetas, porque es
-              lo que decide la compra; escondido en una nota al pie no lo lee
-              nadie. */}
-          <div className={cn("mt-6 flex justify-center", !mostrarPromo && "hidden")}>
-            <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50 via-amber-50 to-rose-50 px-5 py-4 text-center ring-1 ring-inset ring-white/60 sm:w-auto sm:max-w-none sm:py-3 sm:text-left">
-              {/* Los brillos van dentro de su propia capa recortada: un `blur` sobre
-                  un hijo de un contenedor con `overflow-hidden` y esquinas redondas
-                  se escapa del recorte en Chrome y Safari, y asomaban las puntas del
-                  naranja en dos esquinas. Con `isolate` y `transform-gpu` el recorte
-                  respeta el radio. */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 isolate transform-gpu overflow-hidden rounded-[inherit]"
-              >
-                {/* Dos brillos cálidos, muy difuminados, dan la sensación de caja
-                    de regalo sin convertir la tarjeta en un anuncio de feria. */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full bg-orange-300/35 blur-2xl"
-                />
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute -bottom-14 -left-10 size-32 rounded-full bg-red-400/20 blur-2xl"
-                />
-                {/* El filete superior imita el lazo de la caja. */}
-                <span
-                  aria-hidden
-                  className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-orange-400/60 to-transparent"
-                />
-              </div>
-
-              <div className="relative flex flex-col items-center gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-700 to-red-600 px-2.5 py-1 font-lv-display text-xs font-bold uppercase tracking-[0.12em] text-white shadow-sm">
-                  <Gift size={12} strokeWidth={2.4} aria-hidden />
-                  2×1
-                </span>
-                <div className="min-w-0">
-                  <p className="font-lv-display text-base leading-snug font-semibold text-orange-950 sm:text-sm">
-                    Paga un mes y llévate otro gratis
-                  </p>
-                  <p className="mt-1 text-small leading-snug text-balance text-orange-900/75 sm:mt-0.5 sm:text-meta">
-                    El primer pago de un pack o módulo cubre 60 días.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="mt-5 flex justify-center">

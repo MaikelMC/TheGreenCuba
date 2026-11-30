@@ -120,7 +120,7 @@ export default async function LandingPage() {
         <Header />
 
         <main id="content" className="flex-1">
-          <Hero />
+          <Hero fotos={portada.fotosHero} />
           <AbiertoAhora
             ciudad={portada.ciudad}
             abiertos={portada.abiertos}

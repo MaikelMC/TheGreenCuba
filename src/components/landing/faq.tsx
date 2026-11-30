@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * Las dudas que frenan a un dueño antes de dar de alta su negocio.
@@ -98,7 +98,7 @@ export function FAQ() {
     <section id="preguntas" className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
-          <Reveal
+          <Titulo
             as="h2"
             text="Las dudas de siempre, resueltas."
             accent="resueltas"

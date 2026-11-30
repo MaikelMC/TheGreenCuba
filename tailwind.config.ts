@@ -121,6 +121,10 @@ const config: Config = {
           warm: "#FBF9F4",
           deep: "#EAE4D6",
         },
+        /* El dorado de Kynari (#D4AF37). Solo para los bordes de la sección
+           «Quién está detrás» y sus chapitas; el texto dorado va en CSS
+           (`.kynari-eyebrow`) porque en claro necesita un tono más oscuro. */
+        "kynari-oro": "rgb(212 175 55 / <alpha-value>)",
       },
       fontFamily: {
         display: [

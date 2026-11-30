@@ -1,5 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
+import type { LugarTop } from "@/lib/portada-server";
 import { Reveal } from "./reveal";
 
 /**
@@ -29,7 +31,7 @@ const CHIPS = [
 /** La ciudad que la portada usa por defecto, escrita una sola vez. */
 const CIUDAD = "Santiago de Cuba";
 
-export function Hero() {
+export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
   return (
     <section className="relative overflow-hidden pt-28 sm:pt-36 lg:pt-40">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
@@ -116,6 +118,38 @@ export function Hero() {
                 <ArrowRight size={12} aria-hidden />
               </Link>
             </p>
+
+            {/* Sitios de verdad, no una ilustración: las fotos de los negocios
+                más vistos del mes, cada una con su nombre y un toque a su
+                ficha. Si ninguno tiene foto, la tira no existe. */}
+            {fotos.length > 0 && (
+              <ul className="mx-auto mt-5 grid max-w-md grid-cols-4 gap-2 lg:mx-0 lg:max-w-none">
+                {fotos.map((lugar) => (
+                  <li key={lugar.id}>
+                    <Link
+                      href={lugar.href}
+                      data-evento="landing_place_click"
+                      data-negocio={lugar.id}
+                      data-meta-seccion="hero"
+                      className="group block"
+                    >
+                      <span className="relative block aspect-square overflow-hidden rounded-xl bg-verde-50">
+                        <Image
+                          src={lugar.foto!}
+                          alt={`Foto de ${lugar.name}`}
+                          fill
+                          sizes="(min-width: 1024px) 140px, 96px"
+                          className="object-cover transition-transform duration-500 ease-outquint group-hover:scale-[1.04]"
+                        />
+                      </span>
+                      <span className="mt-1.5 block truncate text-xs font-medium text-ink-soft/75 group-hover:text-verde-700">
+                        {lugar.name}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <p className="mx-auto -mt-4 text-center text-sm text-ink-soft/75 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:mt-0 lg:text-left">

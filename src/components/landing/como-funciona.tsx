@@ -1,5 +1,5 @@
 import { OFERTA_2X1_VIGENTE, PASOS } from "@/content/landing-negocios";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * Los tres pasos para llegar al pack.
@@ -13,7 +13,7 @@ export function ComoFunciona() {
     <section id="como-funciona-negocios" className="scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <Reveal
+          <Titulo
             as="h2"
             text="Tres pasos y estás dentro."
             accent="estás dentro"

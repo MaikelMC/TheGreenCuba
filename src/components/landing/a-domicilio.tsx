@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Bike, Crown, Sparkles } from "lucide-react";
 import type { LugarTop } from "@/lib/portada-server";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «A domicilio»: los negocios que reparten, con el primero en grande.
@@ -27,7 +27,7 @@ export function ADomicilio({
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Reveal
+            <Titulo
               as="h2"
               text="A domicilio, hasta tu casa."
               accent="A domicilio"

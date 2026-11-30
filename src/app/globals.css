@@ -767,7 +767,8 @@
   /* `divide-*` pinta el borde en los **hijos** (`> * + *`), no en el
      contenedor: la regla de arriba no los alcanzaba y en oscuro las filas de
      «Más» se separaban con tinta sobre tinta. */
-  html[data-theme="dark"] .divide-ink\/5 > :not([hidden]) ~ :not([hidden]) {
+  html[data-theme="dark"] .divide-ink\/5 > :not([hidden]) ~ :not([hidden]),
+  html[data-theme="dark"] .divide-ink\/10 > :not([hidden]) ~ :not([hidden]) {
     border-color: rgba(237, 247, 240, 0.08) !important;
   }
 

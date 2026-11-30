@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import { whatsappHref } from "@/lib/contact-links";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * La puerta para dueños dentro de la portada.
@@ -22,7 +22,7 @@ export function NegocioCTA() {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="relative overflow-hidden rounded-2xl border border-verde-300/60 bg-verde-50 p-6 sm:p-9">
           <div className="max-w-2xl">
-            <Reveal
+            <Titulo
               as="h2"
               text="¿Tienes un negocio?"
               accent="negocio"

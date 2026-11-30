@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Quote } from "lucide-react";
 import type { PruebaSocial as Datos } from "@/lib/landing-social";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «Ya están en La Verde»: nombres reales, una cita con permiso y cifras.
@@ -48,7 +48,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
     <section id="ya-estan" className="scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <Reveal
+          <Titulo
             as="h2"
             text="Ya están en La Verde."
             accent="La Verde"

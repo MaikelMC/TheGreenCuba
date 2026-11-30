@@ -3,7 +3,7 @@ import { CategoryIcon } from "@/components/admin/category-icon";
 import type { CategoriaPortada } from "@/lib/portada-server";
 import { provincePath } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «Explora [ciudad]»: solo las categorías que tienen negocios publicados.
@@ -27,7 +27,7 @@ export function ExploraCiudad({
   return (
     <section className="py-8 sm:py-12">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        <Reveal
+        <Titulo
           as="h2"
           text={`Explora ${ciudad}.`}
           accent={ciudad}

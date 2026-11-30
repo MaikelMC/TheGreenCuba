@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, MapPin } from "lucide-react";
 import type { LugarPortada } from "@/lib/portada-server";
-import { Reveal } from "./reveal";
+import { Titulo } from "./titulo";
 
 /**
  * «Abierto ahora en [ciudad]»: tres fichas de verdad, con su estado.
@@ -69,7 +69,7 @@ export function AbiertoAhora({
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Reveal
+            <Titulo
               as="h2"
               text={abiertos.length > 0 ? `Abierto ahora en ${ciudad}.` : `Lo primero que abre en ${ciudad}.`}
               accent={ciudad}

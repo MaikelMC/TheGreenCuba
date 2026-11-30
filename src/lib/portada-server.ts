@@ -81,6 +81,8 @@ export interface Portada {
   domicilio: LugarTop[];
   /** `true` si el primero de `domicilio` es de verdad el de más interacciones. */
   domicilioPrimeroEsTop: boolean;
+  /** Hasta 4 negocios con foto para la tira del hero, los más vistos primero. */
+  fotosHero: LugarTop[];
 }
 
 const VACIA: Portada = {
@@ -92,6 +94,7 @@ const VACIA: Portada = {
   top: [],
   domicilio: [],
   domicilioPrimeroEsTop: false,
+  fotosHero: [],
 };
 
 /** Días que cuenta el «Top del mes» de la portada. */
@@ -272,6 +275,7 @@ export async function cargarPortada(): Promise<Portada> {
       top,
       domicilio: domicilio.lista,
       domicilioPrimeroEsTop: domicilio.primeroEsTop,
+      fotosHero: porInteracciones.filter((lugar) => lugar.foto).slice(0, 4),
     };
   } catch (error) {
     console.error("[portada]", error);
