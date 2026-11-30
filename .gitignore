@@ -92,3 +92,6 @@ prompt-rediseno-landing.md
 # scripts sueltos de prueba/diagnóstico local, no del proyecto
 scripts/consulta-rapida.mjs
 scripts/probar-tunel.mjs
+
+# script local del túnel al VPS: lleva la IP y el usuario SSH
+scripts/tunel.ps1
