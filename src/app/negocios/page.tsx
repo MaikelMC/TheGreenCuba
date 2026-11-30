@@ -73,7 +73,7 @@ export default async function NegociosPage() {
   ]);
 
   return (
-    <div className="lv-dot-grid flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
+    <div className="lv-dot-grid lv-fondo-vivo flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
       {/* La misma relación que en la portada: La Verde es un producto de
           Kynari, y esta página es donde más importa decirlo. */}
       <JsonLd

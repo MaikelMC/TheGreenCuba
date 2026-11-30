@@ -2202,3 +2202,74 @@ html[data-moneda="transfer"] [data-ver="transfer"] {
     display: none;
   }
 }
+
+/* ── Fondo vivo del landing (/ y /negocios) ─────────────────────────────────
+   Dos manchas de luz verde, muy suaves, que derivan despacio detrás de todo el
+   contenido para que bajar por la página no se sienta como leer un documento.
+   Son degradados radiales (sin `filter: blur`, que cuesta en móviles baratos) y
+   solo se anima `transform`, que va por la GPU y no repinta. Van en `fixed`
+   para que acompañen el scroll, y por debajo del contenido gracias al
+   `isolation` del contenedor. Con movimiento reducido se quedan quietas. */
+.lv-fondo-vivo {
+  position: relative;
+  isolation: isolate;
+}
+
+.lv-fondo-vivo::before,
+.lv-fondo-vivo::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 75vmax;
+  height: 75vmax;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.lv-fondo-vivo::before {
+  top: -28vmax;
+  left: -22vmax;
+  background: radial-gradient(closest-side, rgba(53, 175, 109, 0.14), rgba(53, 175, 109, 0) 72%);
+  animation: lv-deriva-a 38s ease-in-out infinite alternate;
+}
+
+.lv-fondo-vivo::after {
+  bottom: -32vmax;
+  right: -26vmax;
+  background: radial-gradient(closest-side, rgba(103, 199, 146, 0.12), rgba(103, 199, 146, 0) 72%);
+  animation: lv-deriva-b 46s ease-in-out infinite alternate;
+}
+
+html[data-theme="dark"] .lv-fondo-vivo::before {
+  background: radial-gradient(closest-side, rgba(53, 175, 109, 0.16), rgba(53, 175, 109, 0) 72%);
+}
+
+html[data-theme="dark"] .lv-fondo-vivo::after {
+  background: radial-gradient(closest-side, rgba(15, 122, 65, 0.22), rgba(15, 122, 65, 0) 72%);
+}
+
+@keyframes lv-deriva-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18vw, 16vh, 0) scale(1.12);
+  }
+}
+
+@keyframes lv-deriva-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.06);
+  }
+  to {
+    transform: translate3d(-16vw, -14vh, 0) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-fondo-vivo::before,
+  .lv-fondo-vivo::after {
+    animation: none;
+  }
+}

@@ -129,7 +129,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
   const cifrasVisibles = candidatas.filter(
     (c): c is Cifra & { valor: number } => c.valor !== null,
   );
-  const [destacada, ...resto] = cifrasVisibles;
+  const destacada = cifrasVisibles[0];
 
   return (
     <section id="ya-estan" className="scroll-mt-24 py-16 sm:py-24">
@@ -182,60 +182,63 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
       )}
 
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        {/* Las cifras, en un panel de tinta con mosaico: la primera en grande
-            y en verde, el resto con su icono, y el servicio más contratado con
-            corona. Los números cuentan desde cero al aparecer (`Contador`),
-            pero el HTML ya trae el valor final. La ventana es de 30 días,
-            salvo los negocios, que son el total de hoy. */}
+        {/* Las cifras, en un mosaico de tarjetas iguales: icono, número y
+            etiqueta. La primera lleva el acento verde para abrir la lectura,
+            sin crecer más que las otras. Todo son tokens con su versión
+            oscura (`bg-white`, `text-ink`, `bg-verde-50`, `border-verde-200`),
+            así que el bloque cambia con el tema. Los números cuentan desde cero
+            al aparecer (`Contador`), pero el HTML ya trae el valor final. La
+            ventana es de 30 días, salvo los negocios, que son el total de hoy. */}
         {(cifrasVisibles.length > 0 || cifras.servicioTop) && (
-          <div className="mt-12 rounded-2xl bg-ink p-5 text-white sm:p-8">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h3 className="font-lv-display text-xl font-semibold tracking-[-0.02em] text-white sm:text-2xl">
+          <div className="mt-10 sm:mt-12">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h3 className="font-lv-display text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
                 Lo que se mueve en La Verde
               </h3>
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1.5 text-sm text-white/75">
-                <span aria-hidden className="size-2 rounded-full bg-verde-400" />
+              <p className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3 py-1 text-xs text-ink-soft/75 sm:text-sm">
+                <span aria-hidden className="size-1.5 rounded-full bg-verde-500" />
                 Datos reales · últimos {DIAS_CIFRAS} días
               </p>
             </div>
 
-            <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {destacada && (
-                <div className="col-span-2 flex flex-col-reverse justify-between gap-6 rounded-2xl bg-verde-400 p-6 text-verde-950 lg:row-span-2 lg:p-8">
-                  <dt className="flex items-center gap-2 text-base font-semibold">
-                    <destacada.Icono size={18} strokeWidth={2} aria-hidden />
-                    {destacada.etiqueta}
-                  </dt>
-                  <dd className="font-lv-display text-[clamp(56px,9vw,96px)] font-bold leading-none tracking-[-0.04em]">
-                    <Contador valor={destacada.valor} />
-                  </dd>
-                </div>
-              )}
-
-              {resto.map((cifra) => (
-                <div
-                  key={cifra.etiqueta}
-                  className="flex flex-col-reverse justify-between gap-5 rounded-2xl border border-white/10 bg-white/[0.06] p-5"
-                >
-                  <dt className="text-sm leading-snug text-white/75">{cifra.etiqueta}</dt>
-                  <dd className="flex flex-col gap-4">
-                    <span className="grid size-10 place-items-center rounded-xl bg-verde-400/15 text-verde-300">
-                      <cifra.Icono size={18} strokeWidth={1.9} aria-hidden />
-                    </span>
-                    <span className="font-lv-display text-3xl font-bold leading-none tracking-[-0.03em] text-white sm:text-4xl">
-                      <Contador valor={cifra.valor} />
-                    </span>
-                  </dd>
-                </div>
-              ))}
+            <dl className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-5 sm:gap-3 lg:grid-cols-3">
+              {cifrasVisibles.map((cifra) => {
+                const acento = cifra === destacada;
+                return (
+                  <div
+                    key={cifra.etiqueta}
+                    className={`flex flex-col-reverse rounded-2xl border p-4 transition-colors duration-300 sm:p-5 ${
+                      acento
+                        ? "border-verde-200 bg-verde-50"
+                        : "border-ink/10 bg-white hover:border-verde-200"
+                    }`}
+                  >
+                    <dt className="mt-1 text-xs leading-snug text-ink-soft/75 sm:text-sm">
+                      {cifra.etiqueta}
+                    </dt>
+                    <dd>
+                      <span
+                        className={`grid size-8 place-items-center rounded-lg sm:size-9 ${
+                          acento ? "bg-white text-verde-700" : "bg-verde-50 text-verde-700"
+                        }`}
+                      >
+                        <cifra.Icono size={16} strokeWidth={2} aria-hidden />
+                      </span>
+                      <span className="mt-3 block font-lv-display text-2xl font-bold leading-none tracking-[-0.03em] text-ink sm:text-3xl">
+                        <Contador valor={cifra.valor} />
+                      </span>
+                    </dd>
+                  </div>
+                );
+              })}
 
               {cifras.servicioTop && (
-                <div className="col-span-2 flex flex-col-reverse justify-between gap-4 rounded-2xl border border-verde-400/40 bg-verde-400/10 p-5 sm:flex-row-reverse sm:items-center">
-                  <dt className="flex items-center gap-2 text-sm text-white/75">
-                    <Crown size={16} className="text-verde-300" aria-hidden />
+                <div className="col-span-2 flex flex-col-reverse gap-1 rounded-2xl border border-ink/10 bg-white p-4 sm:flex-row-reverse sm:items-center sm:justify-between sm:p-5 lg:col-span-3">
+                  <dt className="flex items-center gap-2 text-xs text-ink-soft/75 sm:text-sm">
+                    <Crown size={14} className="text-verde-600" aria-hidden />
                     El servicio más contratado
                   </dt>
-                  <dd className="font-lv-display text-2xl font-bold leading-tight tracking-[-0.02em] text-white sm:text-3xl">
+                  <dd className="font-lv-display text-lg font-bold leading-tight tracking-[-0.02em] text-ink sm:text-xl">
                     {cifras.servicioTop}
                   </dd>
                 </div>

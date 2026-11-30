@@ -113,7 +113,7 @@ export default async function LandingPage() {
           faqPageJsonLd(PREGUNTAS_USUARIOS),
         ]}
       />
-      <div className="lv-dot-grid flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
+      <div className="lv-dot-grid lv-fondo-vivo flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
         <a href="#content" className="skip-link">
           Saltar al contenido
         </a>
