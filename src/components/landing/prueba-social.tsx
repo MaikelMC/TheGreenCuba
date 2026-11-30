@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Quote } from "lucide-react";
-import type { PruebaSocial as Datos } from "@/lib/landing-social";
+import { DIAS_CIFRAS, type PruebaSocial as Datos } from "@/lib/landing-social";
 import { Titulo } from "./titulo";
 
 /**
@@ -105,17 +105,19 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
   const { negocios, testimonio, cifras } = datos;
   if (negocios.length === 0 && !testimonio) return null;
 
-  const cifrasVisibles = [
-    cifras.negocios !== null
-      ? { valor: cifras.negocios, etiqueta: "negocios en el mapa" }
-      : null,
-    cifras.visitasMes !== null
-      ? { valor: cifras.visitasMes, etiqueta: "visitas a fichas este mes" }
-      : null,
-    cifras.pedidosMes !== null
-      ? { valor: cifras.pedidosMes, etiqueta: "pedidos este mes" }
-      : null,
-  ].filter((c): c is { valor: number; etiqueta: string } => c !== null);
+  /* Solo las que pasan el umbral (`aplicarUmbral`); el resto llega en `null`
+     y no se pinta. Todas salen de la base, ninguna se escribe a mano. */
+  const candidatas: { valor: number | null; etiqueta: string }[] = [
+    { valor: cifras.negocios, etiqueta: "negocios en el mapa" },
+    { valor: cifras.visitasFichas, etiqueta: "visitas a fichas" },
+    { valor: cifras.aperturasCarta, etiqueta: "cartas y catálogos abiertos" },
+    { valor: cifras.contactosWhatsapp, etiqueta: "contactos por WhatsApp" },
+    { valor: cifras.busquedas, etiqueta: "búsquedas en el mapa" },
+    { valor: cifras.pedidos, etiqueta: "pedidos recibidos" },
+  ];
+  const cifrasVisibles = candidatas.filter(
+    (c): c is { valor: number; etiqueta: string } => c.valor !== null,
+  );
 
   return (
     <section id="ya-estan" className="scroll-mt-24 py-16 sm:py-24">
@@ -168,6 +170,37 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
       )}
 
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
+        {/* Las cifras, en una banda bajo el carrusel: números grandes
+            separados por una línea, sin tarjeta por cifra. La ventana es de
+            30 días (salvo los negocios, que son el total de hoy). */}
+        {(cifrasVisibles.length > 0 || cifras.servicioTop) && (
+          <div className="mt-10">
+            {cifrasVisibles.length > 0 && (
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ink/10 bg-ink/10 sm:grid-cols-3">
+                {cifrasVisibles.map((cifra) => (
+                  <div
+                    key={cifra.etiqueta}
+                    className="flex flex-col-reverse bg-white px-5 py-5 sm:px-6"
+                  >
+                    <dt className="mt-1 text-sm text-ink-soft/75">{cifra.etiqueta}</dt>
+                    <dd className="font-lv-display text-3xl font-bold tabular-nums tracking-[-0.02em] text-ink sm:text-4xl">
+                      {numero(cifra.valor)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft/75">
+              {cifras.servicioTop && (
+                <span>
+                  El servicio más contratado:{" "}
+                  <span className="font-semibold text-verde-700">{cifras.servicioTop}</span>
+                </span>
+              )}
+              {cifrasVisibles.length > 0 && <span>Últimos {DIAS_CIFRAS} días.</span>}
+            </p>
+          </div>
+        )}
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10">
           {testimonio && (
@@ -192,23 +225,6 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
             </figure>
           )}
 
-          {cifrasVisibles.length > 0 && (
-            <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
-              {cifrasVisibles.map((cifra) => (
-                <div
-                  key={cifra.etiqueta}
-                  className="rounded-2xl border border-ink/10 bg-sand px-5 py-4"
-                >
-                  <dt className="text-xs font-medium uppercase tracking-[0.08em] text-ink-soft/75">
-                    {cifra.etiqueta}
-                  </dt>
-                  <dd className="mt-1 font-lv-display text-2xl font-bold tabular-nums text-ink">
-                    {numero(cifra.valor)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </div>
       </div>
     </section>

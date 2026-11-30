@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Trophy, MapPin } from "lucide-react";
+import { cargarPortada, type LugarTop } from "@/lib/portada-server";
 import {
   leerRanking,
   ultimoPeriodo,
@@ -93,8 +94,60 @@ function Fila({ puesto }: { puesto: PuestoPublico }) {
   );
 }
 
+/** Una fila del Top: la misma lista y el mismo orden que la portada. */
+function FilaTop({ lugar }: { lugar: LugarTop }) {
+  const imagen = lugar.foto ?? lugar.logoUrl;
+  return (
+    <li>
+      <Link
+        href={lugar.href}
+        className="flex items-center gap-gap-sm rounded-xl border border-ink/10 bg-white p-gap-sm transition-colors duration-500 ease-outquint hover:border-verde-300"
+      >
+        <span
+          className="grid size-9 shrink-0 place-items-center font-lv-display text-body font-bold tabular-nums text-verde-700"
+          aria-label={`Puesto ${lugar.posicion}`}
+        >
+          {MEDALLAS[lugar.posicion - 1] ?? `${lugar.posicion}º`}
+        </span>
+        <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-verde-50">
+          {imagen ? (
+            <Image
+              src={imagen}
+              alt={`${lugar.foto ? "Foto" : "Logo"} de ${lugar.name}`}
+              fill
+              sizes="48px"
+              className="object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center text-verde-600">
+              <Trophy size={18} strokeWidth={1.8} aria-hidden />
+            </span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate font-lv-display text-body font-semibold text-ink">
+            {lugar.name}
+          </div>
+          <div className="truncate font-lv-display text-meta text-ink-soft/75">
+            {[lugar.category, lugar.barrio || lugar.city].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+        <div className="shrink-0 text-right font-lv-display text-meta text-ink-soft/75">
+          <span className="block font-semibold tabular-nums text-ink">
+            {lugar.interacciones.toLocaleString("es-CU")}
+          </span>
+          {lugar.interacciones === 1 ? "interacción" : "interacciones"}
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 export default async function RankingPage() {
-  const periodo = await ultimoPeriodo();
+  /* El Top es el de la portada, literalmente: la misma función y el mismo
+     orden (interacciones de 30 días). El podio oficial del mes, que es el
+     que da el descuento, va debajo. */
+  const [{ top }, periodo] = await Promise.all([cargarPortada(), ultimoPeriodo()]);
   const puestos = periodo ? await leerRanking(periodo) : [];
 
   /* Agrupado en el servidor, que es donde están los datos: categoría →
@@ -125,30 +178,46 @@ export default async function RankingPage() {
           Los más visitados de La Verde
         </h1>
         <p className="mt-gap-xs text-small leading-[1.7] text-ink-soft">
-          {periodo
-            ? `El podio de ${mes(periodo)}, por categoría y municipio. Se renueva cada mes.`
-            : "El podio se publica a principios de cada mes."}
+          Todos los negocios con visitas y clics en los últimos 30 días: aperturas
+          de ficha y de carta, WhatsApp, llamadas y rutas.
         </p>
       </header>
 
-      {porCategoria.size === 0 ? (
+      {top.length === 0 ? (
         <p className="rounded-xl border border-ink/5 bg-white p-gap-md text-small text-ink-soft">
-          Todavía no hay podio. Vuelve a principios del mes que viene.
+          Todavía no hay visitas este mes. Vuelve en unos días.
         </p>
       ) : (
-        <div className="flex flex-col gap-gap-xl">
+        <ol className="flex flex-col gap-gap-xs">
+          {top.map((lugar) => (
+            <FilaTop key={lugar.id} lugar={lugar} />
+          ))}
+        </ol>
+      )}
+
+      {porCategoria.size > 0 && periodo && (
+        <div className="mt-gap-2xl flex flex-col gap-gap-xl">
+          <div>
+            <h2 className="font-lv-display text-h3 font-bold tracking-[-0.02em] text-ink">
+              Podio de {mes(periodo)}
+            </h2>
+            <p className="mt-gap-xs text-small leading-[1.7] text-ink-soft">
+              Los ganadores del mes cerrado, por categoría y municipio. Se calcula
+              el día 1 con visitas únicas y descarta las infladas.
+            </p>
+          </div>
           {[...porCategoria.entries()].map(([categoria, grupo]) => (
             <section key={categoria}>
-              <h2 className="mb-gap-sm font-lv-display text-h3 font-bold tracking-[-0.02em] text-ink">
+              <h3 className="mb-gap-sm font-lv-display text-body font-bold tracking-[-0.02em] text-ink">
                 {grupo.nombre}
-              </h2>
+              </h3>
               <div className="flex flex-col gap-gap-md">
                 {[...grupo.municipios.entries()].map(([municipio, lista]) => (
                   <div key={municipio}>
-                    <h3 className="mb-gap-xs inline-flex items-center gap-[4px] font-lv-display text-meta font-semibold uppercase tracking-[0.06em] text-ink-soft/75">
+                    <h4 className="mb-gap-xs inline-flex items-center gap-[4px] font-lv-display text-meta font-semibold uppercase tracking-[0.06em] text-ink-soft/75">
                       <MapPin size={12} strokeWidth={2} />
                       {municipio}
-                    </h3>
+                    </h4>
                     <ol className="flex flex-col gap-gap-xs">
                       {lista.map((puesto) => (
                         <Fila key={puesto.negocioId} puesto={puesto} />

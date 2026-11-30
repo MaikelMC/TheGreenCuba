@@ -1,14 +1,17 @@
-import { and, count, eq, gte, notInArray } from "drizzle-orm";
+import { and, count, eq, gte, inArray, notInArray, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import {
   analyticsEvents,
   categories,
+  eventosDiarios,
   pedidos,
   places,
+  suscripciones,
   testimonios,
 } from "@/lib/db/schema";
 import { FILLER_PLACE_IDS } from "@/lib/places";
+import { MODULOS, PACKS } from "@/lib/plans";
 
 /**
  * La prueba social de la landing, resuelta en el servidor.
@@ -52,12 +55,31 @@ export interface TestimonioPruebaSocial {
   ciudad: string;
 }
 
-/** Cifras agregadas. `null` = no llega al umbral y no se pinta. */
-export interface CifrasPublicas {
-  negocios: number | null;
-  visitasMes: number | null;
-  pedidosMes: number | null;
+/** Los conteos crudos, antes del umbral. Todo en los últimos 30 días salvo `negocios`. */
+export interface ConteosPublicos {
+  /** Negocios publicados en el mapa (total, no del periodo). */
+  negocios: number;
+  /** Aperturas de fichas. */
+  visitasFichas: number;
+  /** Aperturas de cartas y catálogos (`/m/<slug>`). */
+  aperturasCarta: number;
+  /** Toques en «WhatsApp» desde fichas y cartas. */
+  contactosWhatsapp: number;
+  /** Búsquedas lanzadas en el mapa. */
+  busquedas: number;
+  /** Pedidos recibidos. */
+  pedidos: number;
 }
+
+/** Cifras agregadas. `null` = no llega al umbral y no se pinta. */
+export type CifrasPublicas = { [K in keyof ConteosPublicos]: number | null } & {
+  /** Nombre del plan o módulo que más negocios tienen activo; `null` si
+      ninguno lo tienen al menos `MIN_CONTRATOS` negocios. */
+  servicioTop: string | null;
+};
+
+/** Días que cuentan las cifras del periodo. Ventana móvil: el día 1 no se vacía. */
+export const DIAS_CIFRAS = 30;
 
 export interface PruebaSocial {
   negocios: NegocioPruebaSocial[];
@@ -68,7 +90,15 @@ export interface PruebaSocial {
 const VACIA: PruebaSocial = {
   negocios: [],
   testimonio: null,
-  cifras: { negocios: null, visitasMes: null, pedidosMes: null },
+  cifras: {
+    negocios: null,
+    visitasFichas: null,
+    aperturasCarta: null,
+    contactosWhatsapp: null,
+    busquedas: null,
+    pedidos: null,
+    servicioTop: null,
+  },
 };
 
 /**
@@ -79,27 +109,66 @@ const VACIA: PruebaSocial = {
  * producto, no de la consulta.
  */
 export function aplicarUmbral(
-  cifras: { negocios: number; visitasMes: number; pedidosMes: number },
+  cifras: ConteosPublicos,
   umbral: number = UMBRAL_CIFRAS,
-): CifrasPublicas {
+): { [K in keyof ConteosPublicos]: number | null } {
   const visible = (valor: number) => (valor >= umbral ? valor : null);
   return {
     negocios: visible(cifras.negocios),
-    visitasMes: visible(cifras.visitasMes),
-    pedidosMes: visible(cifras.pedidosMes),
+    visitasFichas: visible(cifras.visitasFichas),
+    aperturasCarta: visible(cifras.aperturasCarta),
+    contactosWhatsapp: visible(cifras.contactosWhatsapp),
+    busquedas: visible(cifras.busquedas),
+    pedidos: visible(cifras.pedidos),
   };
 }
 
-function inicioDeMes(ahora: Date): Date {
-  return new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1));
+/** Negocios que tienen que tener un servicio para llamarlo «el más contratado». */
+export const MIN_CONTRATOS = 2;
+
+/**
+ * El servicio de pago que más negocios tienen activo: un plan (Esencial,
+ * Publicidad Max, Pro) o un módulo suelto (Menú Pro, Reservas y pedidos…).
+ * Cuenta negocios, no cobros: un negocio con Pro y Menú Pro suma uno a cada.
+ * El plan gratis no cuenta, y un módulo con `hasta` ya pasado tampoco.
+ */
+export function servicioMasContratado(
+  suscripciones: readonly {
+    plan: string;
+    modulos: readonly { clave: string; hasta: string | null }[];
+  }[],
+  ahora: Date,
+  nombres: Record<string, string>,
+  minimo: number = MIN_CONTRATOS,
+): string | null {
+  const cuenta = new Map<string, number>();
+  const sumar = (clave: string) => cuenta.set(clave, (cuenta.get(clave) ?? 0) + 1);
+  for (const s of suscripciones) {
+    if (s.plan !== "gratis") sumar(s.plan);
+    const vistos = new Set<string>();
+    for (const m of s.modulos) {
+      if (m.hasta && new Date(m.hasta) < ahora) continue;
+      if (vistos.has(m.clave)) continue;
+      vistos.add(m.clave);
+      sumar(m.clave);
+    }
+  }
+  let mejor: [string, number] | null = null;
+  for (const [clave, n] of cuenta) {
+    if (!nombres[clave]) continue;
+    if (!mejor || n > mejor[1]) mejor = [clave, n];
+  }
+  return mejor && mejor[1] >= minimo ? nombres[mejor[0]]! : null;
 }
 
 async function leerPruebaSocial(): Promise<PruebaSocial> {
   const ahora = new Date();
-  const desde = inicioDeMes(ahora);
+  const desde = new Date(ahora.getTime() - DIAS_CIFRAS * 86_400_000);
+  /* `eventos_diarios.fecha` es «YYYY-MM-DD» en UTC. */
+  const desdeFecha = desde.toISOString().slice(0, 10);
   const relleno = [...FILLER_PLACE_IDS];
 
-  const [negocios, citas, cuentaNegocios, visitas, pedidosMes] =
+  const [negocios, citas, cuentaNegocios, eventos, busquedas, pedidosPeriodo, subs] =
     await Promise.all([
       db
         .select({
@@ -157,12 +226,27 @@ async function leerPruebaSocial(): Promise<PruebaSocial> {
             notInArray(places.id, relleno),
           ),
         ),
+      /* Ficha, carta y WhatsApp: la misma tabla que alimenta las
+         estadísticas de cada dueño y el Top del mes. */
+      db
+        .select({
+          tipo: eventosDiarios.tipo,
+          total: sql<number>`coalesce(sum(${eventosDiarios.conteo}), 0)::int`,
+        })
+        .from(eventosDiarios)
+        .where(
+          and(
+            gte(eventosDiarios.fecha, desdeFecha),
+            inArray(eventosDiarios.tipo, ["vista_perfil", "vista_menu", "click_whatsapp"]),
+          ),
+        )
+        .groupBy(eventosDiarios.tipo),
       db
         .select({ total: count() })
         .from(analyticsEvents)
         .where(
           and(
-            eq(analyticsEvents.eventType, "business_viewed"),
+            eq(analyticsEvents.eventType, "search_performed"),
             gte(analyticsEvents.createdAt, desde),
           ),
         ),
@@ -170,13 +254,33 @@ async function leerPruebaSocial(): Promise<PruebaSocial> {
         .select({ total: count() })
         .from(pedidos)
         .where(gte(pedidos.createdAt, desde)),
+      db
+        .select({ plan: suscripciones.plan, modulos: suscripciones.modulos })
+        .from(suscripciones)
+        .where(eq(suscripciones.estado, "activa")),
     ]);
 
-  const cifras = aplicarUmbral({
-    negocios: Number(cuentaNegocios[0]?.total ?? 0),
-    visitasMes: Number(visitas[0]?.total ?? 0),
-    pedidosMes: Number(pedidosMes[0]?.total ?? 0),
-  });
+  const porTipo = new Map(eventos.map((e) => [e.tipo, Number(e.total)]));
+  const nombres: Record<string, string> = {
+    ...Object.fromEntries(
+      Object.entries(PACKS).map(([clave, pack]) => [clave, pack.nombre]),
+    ),
+    ...Object.fromEntries(
+      Object.entries(MODULOS).map(([clave, modulo]) => [clave, modulo.nombre]),
+    ),
+  };
+
+  const cifras: CifrasPublicas = {
+    ...aplicarUmbral({
+      negocios: Number(cuentaNegocios[0]?.total ?? 0),
+      visitasFichas: porTipo.get("vista_perfil") ?? 0,
+      aperturasCarta: porTipo.get("vista_menu") ?? 0,
+      contactosWhatsapp: porTipo.get("click_whatsapp") ?? 0,
+      busquedas: Number(busquedas[0]?.total ?? 0),
+      pedidos: Number(pedidosPeriodo[0]?.total ?? 0),
+    }),
+    servicioTop: servicioMasContratado(subs, ahora, nombres),
+  };
 
   return {
     negocios,
