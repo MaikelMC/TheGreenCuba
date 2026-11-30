@@ -43,13 +43,60 @@ interface Props {
  * Los servicios de `estado: "proximo"` no se venden: se enseñan con su etiqueta
  * y el CTA es pedir el aviso por WhatsApp.
  */
+/** Lo que sirve a cualquier negocio: no es un filtro, va dentro de todos. */
+const GENERAL = CATEGORIAS.find((c) => c.slug === "cualquier-negocio");
+const ESPECIFICAS = CATEGORIAS.filter((c) => c.slug !== "cualquier-negocio");
+
+/**
+ * Une varias listas sin repetir (por nombre) y deja los disponibles delante de
+ * los «Próximamente», respetando el orden en que aparecen.
+ */
+function unir(listas: readonly (readonly ServicioCatalogo[])[]): ServicioCatalogo[] {
+  const vistos = new Set<string>();
+  const todos: ServicioCatalogo[] = [];
+  for (const lista of listas) {
+    for (const servicio of lista) {
+      if (vistos.has(servicio.nombre)) continue;
+      vistos.add(servicio.nombre);
+      todos.push(servicio);
+    }
+  }
+  return [
+    ...todos.filter((s) => s.estado === "ya"),
+    ...todos.filter((s) => s.estado !== "ya"),
+  ];
+}
+
+/* «Todas» es el catálogo entero en una sola lista, no las categorías una
+   detrás de otra: así se veía solo la primera y parecía que faltaban
+   servicios. Su pack sugerido es el general. */
+const TODAS: CategoriaServicios | null = GENERAL
+  ? {
+      ...GENERAL,
+      slug: "todas",
+      nombre: "Todos los servicios",
+      corto: "Todas",
+      descripcion:
+        "Todo lo que ofrece La Verde. Elige tu tipo de negocio para ver solo lo que te sirve.",
+      servicios: unir(CATEGORIAS.map((c) => c.servicios)),
+    }
+  : null;
+
 export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props) {
   const [filtro, setFiltro] = useState<string>("todas");
 
-  const visibles =
-    filtro === "todas"
-      ? CATEGORIAS
-      : CATEGORIAS.filter((c) => c.slug === filtro);
+  /* Una categoría trae lo suyo y además lo que sirve a cualquier negocio. */
+  const elegida = ESPECIFICAS.find((c) => c.slug === filtro);
+  const visibles: CategoriaServicios[] = elegida
+    ? [
+        {
+          ...elegida,
+          servicios: unir([elegida.servicios, GENERAL?.servicios ?? []]),
+        },
+      ]
+    : TODAS
+      ? [TODAS]
+      : [];
 
   /** El destino de pago (o de alta) con la pieza ya elegida. */
   function hrefPago(plan?: Pack, modulos: readonly ClaveModulo[] = []): string {
@@ -123,7 +170,7 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
         >
           Todas
         </button>
-        {CATEGORIAS.map((categoria) => (
+        {ESPECIFICAS.map((categoria) => (
           <button
             key={categoria.slug}
             type="button"
