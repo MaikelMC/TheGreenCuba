@@ -184,11 +184,12 @@ export function Kynari({
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-start lg:gap-12">
           <div>
-            {/* El logo va sobre un círculo blanco porque el PNG trae fondo
-                blanco: así se ve igual en tema claro y oscuro sin tocar el
-                archivo original. */}
+            {/* El logo es dorado sobre fondo transparente: en un círculo de
+                tinta casi negra (`bg-ink`) resalta en los dos temas. En oscuro
+                el mismo token sube un escalón (`globals.css`) para no fundirse
+                con la página. */}
             <div className="flex items-center gap-3">
-              <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-white p-1.5 shadow-soft">
+              <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-ink p-2">
                 <Image
                   src="/kynari-logo.png"
                   alt="Kynari"
