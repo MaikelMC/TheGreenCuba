@@ -95,3 +95,6 @@ scripts/probar-tunel.mjs
 
 # script local del túnel al VPS: lleva la IP y el usuario SSH
 scripts/tunel.ps1
+
+# informe local del bot de Telegram: nota de trabajo, no del proyecto
+Telegram_Informe.md
