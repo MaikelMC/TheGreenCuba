@@ -85,7 +85,7 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       },
       { nombre: "Reseñas y valoración", estado: "ya" },
       { nombre: "Contador de visitas y estadísticas", estado: "ya" },
-      { nombre: "Equipo con permisos", estado: "ya" },
+      { nombre: "Equipo con permisos", estado: "ya", modulo: "menu_pro" },
       {
         nombre: "Precios con tasa del día: USD con el CUP calculado",
         estado: "ya",
