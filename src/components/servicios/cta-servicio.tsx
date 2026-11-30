@@ -98,7 +98,7 @@ export function CtaServicio({
         Preguntar por WhatsApp
       </a>
       {!esAutenticado && (
-        <Link href="/sign-in" className={secundario}>
+        <Link href="/login" className={secundario}>
           Iniciar sesión
         </Link>
       )}
