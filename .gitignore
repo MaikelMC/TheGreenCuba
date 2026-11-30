@@ -87,6 +87,7 @@ RECONOCIMIENTO-DISENO.md
 RECONOCIMIENTO-LANDING.md
 prompt-reconocimiento-diseno.md
 prompt-rediseno-business-panel.md
+prompt-rediseno-landing.md
 
 # scripts sueltos de prueba/diagnóstico local, no del proyecto
 scripts/consulta-rapida.mjs
