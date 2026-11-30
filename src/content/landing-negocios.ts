@@ -103,8 +103,8 @@ export const KYNARI = {
       rol: "Cofundador; producto, SEO y canales digitales",
       foto: "/fundadores/mauricio-benitez-mora.png" as string | null,
       redes: {
-        instagram: "",
-        facebook: "",
+        instagram: "https://www.instagram.com/bmau.37",
+        facebook: "https://www.facebook.com/share/1DDM4nrTWG/",
         linkedin: "",
         github: "",
       },
