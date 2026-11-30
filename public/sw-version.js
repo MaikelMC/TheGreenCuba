@@ -1,1 +1,1 @@
-self.SW_VERSION = "lv-2026-11-23-21-42-45";
+self.SW_VERSION = "lv-340abb979385";
