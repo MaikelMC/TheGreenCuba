@@ -8,8 +8,11 @@ import {
   PACKS_ORDER,
   PLAN_ORDER,
   PRECIO_MENSUAL,
+  DIAS_GRACIA,
   cupDe,
+  enGracia,
   enTrial,
+  finDeGracia,
   funcionesDe,
   limiteDe,
   packDe,
@@ -25,6 +28,8 @@ import {
 const AHORA = new Date("2026-10-08T12:00:00Z");
 const AYER = new Date("2026-10-07T12:00:00Z");
 const MANANA = new Date("2026-10-09T12:00:00Z");
+/** Vencido hace más que la gracia (7 días): ya no funciona. */
+const HACE_8_DIAS = new Date("2026-09-30T12:00:00Z");
 
 function susc(parcial: Partial<Suscripcion> = {}): Suscripcion {
   return {
@@ -55,13 +60,25 @@ test("la prueba viva vale Pro entero, aunque no haya pack", () => {
   }
 });
 
-test("la prueba vencida no deja nada: se cae al pack contratado", () => {
-  assert.equal(planEfectivo(susc({ trialHasta: AYER }), AHORA), "gratis");
+test("la prueba vencida y pasada la gracia se cae al pack contratado", () => {
+  assert.equal(planEfectivo(susc({ trialHasta: HACE_8_DIAS }), AHORA), "gratis");
   assert.equal(
-    planEfectivo(susc({ plan: "esencial", trialHasta: AYER }), AHORA),
+    planEfectivo(susc({ plan: "esencial", trialHasta: HACE_8_DIAS }), AHORA),
     "esencial",
   );
   assert.equal(enTrial(susc({ trialHasta: AYER }), AHORA), false);
+});
+
+test("la prueba vencida sigue funcionando 7 días, pero ya no se llama prueba", () => {
+  const s = susc({ trialHasta: AYER });
+  assert.equal(planEfectivo(s, AHORA), "pro");
+  assert.ok(funcionesDe(s, AHORA).has("asistente_ia"));
+  assert.equal(enTrial(s, AHORA), false);
+  const lista = enGracia(s, AHORA);
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0]!.concepto, "prueba");
+  assert.equal(lista[0]!.hasta.getTime(), finDeGracia(AYER).getTime());
+  assert.equal(finDeGracia(AYER).getTime() - AYER.getTime(), DIAS_GRACIA * 86_400_000);
 });
 
 test("cancelar corta en el acto, aunque queden días de prueba o de pago", () => {
@@ -78,8 +95,10 @@ test("cancelar corta en el acto, aunque queden días de prueba o de pago", () =>
 
 test("un pack de pago sin fecha no vence; pasado de fecha cae a gratis", () => {
   assert.equal(planEfectivo(susc({ plan: "pro" }), AHORA), "pro");
-  assert.equal(planEfectivo(susc({ plan: "pro", venceEn: AYER }), AHORA), "gratis");
-  assert.equal(planEfectivo(susc({ plan: "esencial", venceEn: AYER }), AHORA), "gratis");
+  assert.equal(planEfectivo(susc({ plan: "pro", venceEn: HACE_8_DIAS }), AHORA), "gratis");
+  assert.equal(planEfectivo(susc({ plan: "esencial", venceEn: HACE_8_DIAS }), AHORA), "gratis");
+  /* Vencido ayer: dentro de la gracia, sigue funcionando. */
+  assert.equal(planEfectivo(susc({ plan: "esencial", venceEn: AYER }), AHORA), "esencial");
   assert.equal(planEfectivo(susc({ plan: "pro", venceEn: MANANA }), AHORA), "pro");
 });
 
@@ -105,13 +124,20 @@ test("el módulo suelto se suma al pack, no lo sustituye", () => {
   assert.ok(funciones.has("asistente_ia"), "se perdió el módulo suelto");
 });
 
-test("un módulo vencido no da nada, pero el pack sigue vivo", () => {
+test("un módulo vencido y pasada la gracia no da nada, pero el pack sigue vivo", () => {
   const funciones = funcionesDe(
-    susc({ plan: "esencial", modulos: [modulo("asistente_telegram", AYER)] }),
+    susc({ plan: "esencial", modulos: [modulo("asistente_telegram", HACE_8_DIAS)] }),
     AHORA,
   );
   assert.ok(!funciones.has("asistente_ia"));
   assert.ok(funciones.has("qr_sin_marca"));
+});
+
+test("un módulo vencido ayer sigue funcionando por la gracia y se avisa", () => {
+  const s = susc({ modulos: [modulo("asistente_telegram", AYER)] });
+  assert.ok(funcionesDe(s, AHORA).has("asistente_ia"));
+  assert.deepEqual(enGracia(s, AHORA).map((g) => g.concepto), ["modulo"]);
+  assert.deepEqual(enGracia(susc({ modulos: [modulo("asistente_telegram", MANANA)] }), AHORA), []);
 });
 
 test("un pack y un módulo no se excluyen entre sí", () => {

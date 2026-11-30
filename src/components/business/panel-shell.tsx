@@ -36,6 +36,7 @@ import { BotonIcono } from "./ui/botones";
 import { HojaPanel } from "./ui/hoja-panel";
 import { ListaNegocios, type NegocioPanel } from "./business-switcher";
 import { PendientesProvider, usePedidosPendientes } from "./pedidos-pendientes";
+import { AvisoVencimiento } from "./aviso-vencimiento";
 import {
   COOKIE_ULTIMA,
   INICIO,
@@ -316,6 +317,8 @@ export function PanelShell({
         onVerPedidos={() => ir({ seccion: "pedidos", sub: null })}
       >
       <div className="business-panel flex h-dvh flex-col bg-sand font-lv text-ink">
+        {/* Aviso de plan vencido en gracia: una vez al día por negocio. */}
+        <AvisoVencimiento />
         {/* Barra superior: el negocio (con su estado debajo) a la izquierda y la
             cuenta a la derecha. «Volver al inicio» pasó al menú de la cuenta
             como «Ir al mapa», y «Publicado en La Verde» a la pantalla Hoy. El tema

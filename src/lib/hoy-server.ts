@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { pedidos, reservasDias } from "@/lib/db/schema";
 import { clientesConPremio, configFidelidadDe } from "@/lib/fidelidad-server";
 import { suscripcionDe } from "@/lib/plans-server";
-import { DIAS_AVISO_PAGO, DIAS_GRACIA_VENCIDO, diasHastaPago } from "@/lib/recordatorios-pago";
+import { DIAS_AVISO_PAGO, diasHastaPago } from "@/lib/recordatorios-pago";
+import { DIAS_GRACIA } from "@/lib/plans";
 import { estaAgotado } from "@/lib/disponibilidad";
 import { ofertasVigentes } from "@/lib/ofertas";
 import { DEV_PLACE_ID } from "@/lib/dev-place";
@@ -186,7 +187,9 @@ export async function avisosHoy({
     const dias = [suscripcion.trialHasta, suscripcion.venceEn]
       .filter((f): f is Date => Boolean(f))
       .map((f) => diasHastaPago(f, ahora))
-      .filter((d) => d <= DIAS_AVISO_PAGO && d >= -DIAS_GRACIA_VENCIDO)
+      /* Durante toda la gracia: el dueño ve el aviso mientras sus servicios
+         siguen funcionando sin pagar. */
+      .filter((d) => d <= DIAS_AVISO_PAGO && d >= -DIAS_GRACIA)
       .sort((a, b) => a - b)[0];
     if (dias !== undefined) avisos.push({ tipo: "plan", dias });
   }

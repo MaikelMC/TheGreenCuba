@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { clsx } from "clsx";
-import type { Funcion } from "@/lib/plans";
+import { DIAS_GRACIA, type Funcion } from "@/lib/plans";
 import type { PermisoNegocio } from "@/lib/permisos-negocio";
 import type { UserPlace } from "@/lib/places-store";
 import type { VisitasPanel } from "@/lib/eventos";
@@ -239,8 +239,11 @@ export function HoyView({
                   ? "Tu plan vence mañana"
                   : aviso.dias === 0
                     ? "Tu plan vence hoy"
-                    : "Tu plan venció",
-            detalle: "Renuévalo para no perder tus funciones",
+                    : "Tu plan venció, pero todo sigue funcionando",
+            detalle:
+              aviso.dias < 0
+                ? `Tienes ${Math.max(1, DIAS_GRACIA + aviso.dias)} ${DIAS_GRACIA + aviso.dias === 1 ? "día" : "días"} para renovar sin perder nada`
+                : "Renuévalo para no perder tus funciones",
             accion: { texto: "Ver plan", destino: { seccion: "planes", sub: null } },
             ambar: aviso.dias <= 1,
           },

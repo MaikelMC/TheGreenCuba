@@ -6,7 +6,9 @@ import { suscripcionDe } from "@/lib/plans-server";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import {
   CATALOGO,
+  DIAS_GRACIA,
   enTrial,
+  finDeGracia,
   nombreDe,
   planEfectivo,
   type Catalogo,
@@ -172,7 +174,8 @@ export async function asegurarAvisosDeNegocio({
     message:
       `La prueba de Pro de «${nombre}» termina el ${formatDate(fin)} ` +
       `(${dias === 1 ? "queda 1 día" : `quedan ${dias} días`}). ` +
-      "Cuando acabe, el negocio pasa al plan Gratis y se desactivan las funciones de Pro.",
+      `Cuando acabe, todo sigue funcionando ${DIAS_GRACIA} días más, hasta el ` +
+      `${formatDate(finDeGracia(fin))}; después el negocio pasa al plan Gratis.`,
     placeId,
   });
 }

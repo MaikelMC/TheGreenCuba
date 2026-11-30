@@ -84,7 +84,7 @@ test("la víspera dice que mañana es el último día", () => {
   assert.match(aviso.saludo, /mañana/);
 });
 
-test("el aviso de vencido dice que no se renovó y que se puede reactivar", () => {
+test("el aviso de vencido dice que todo sigue funcionando hasta el corte", () => {
   const aviso = avisoDePago({
     negocio: "Panadería El Sol",
     plan: "Pro",
@@ -95,11 +95,34 @@ test("el aviso de vencido dice que no se renovó y que se puede reactivar", () =
     ahora: new Date(PAGO.getTime() + 86_400_000),
   });
 
-  assert.match(aviso.asunto, /no se renovó/);
-  assert.match(aviso.saludo, /venció el/);
-  assert.match(aviso.ctaTexto, /Reactivar/);
-  /* Nada se pierde: el texto tiene que decirlo, o el dueño cree que borró su carta. */
-  assert.ok(aviso.parrafos.some((p) => p.includes("No se perdió nada")));
+  assert.match(aviso.asunto, /venció/);
+  assert.match(aviso.asunto, /siguen activos hasta el/);
+  assert.match(aviso.saludo, /no registramos la renovación/);
+  assert.match(aviso.ctaTexto, /Renovar/);
+  /* No se apagó nada: el texto tiene que decirlo, o el dueño cree que perdió sus servicios. */
+  assert.ok(aviso.parrafos.some((p) => p.includes("No se ha apagado nada")));
+  assert.doesNotMatch(aviso.push.body, /Gratis/);
+});
+
+test("el último aviso de la gracia dice el día del corte", () => {
+  const aviso = avisoDePago({
+    negocio: "Panadería El Sol",
+    plan: "Pro",
+    precioUsd: 10,
+    fechaPago: PAGO,
+    etapa: "corte",
+    sugerencias: [],
+    ahora: new Date(PAGO.getTime() + 6 * 86_400_000),
+  });
+  assert.match(aviso.asunto, /Último aviso/);
+  assert.match(aviso.saludo, /pasa al plan Gratis/);
+});
+
+test("la etapa de corte cae el día antes de acabar la gracia (o ese mismo día)", () => {
+  assert.equal(etapaDePago(-6), "corte");
+  assert.equal(etapaDePago(-7), "corte");
+  assert.equal(etapaDePago(-5), null);
+  assert.equal(etapaDePago(-8), null);
 });
 
 test("las sugerencias no proponen lo que el negocio ya tiene", () => {

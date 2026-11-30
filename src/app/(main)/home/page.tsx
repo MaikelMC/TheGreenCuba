@@ -31,6 +31,7 @@ import { cn, formatDateRange } from "@/lib/utils";
 import { fadeUp, popIn, staggerContainer } from "@/lib/motion";
 import { CategoryBar } from "@/components/layout/category-bar";
 import { HomeTopBar } from "@/components/home/home-top-bar";
+import { AvisoVencimiento } from "@/components/business/aviso-vencimiento";
 import { HomeSearchOverlay } from "@/components/home/home-search-overlay";
 import { BottomSheet } from "@/components/layout/bottom-sheet";
 import { LugarCercanoCard } from "@/components/home/lugar-cercano-card";
@@ -2002,6 +2003,9 @@ function HomePageContent() {
   return (
     <div className="fixed inset-x-0 bottom-0 top-[var(--header-h)] font-lv text-ink">
       <HomeTopBar onOpenSearch={abrirBuscar} />
+      {/* Si el dueño tiene algo vencido que sigue funcionando por la gracia,
+          se lo dice al abrir la app. Solo con sesión: sin ella no hay negocio. */}
+      {authState === "in" && <AvisoVencimiento />}
       {desdeOffline && (
         <div
           role="status"

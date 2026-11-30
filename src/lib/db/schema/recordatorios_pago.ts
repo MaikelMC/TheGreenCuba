@@ -31,7 +31,9 @@ export const recordatoriosPago = pgTable(
     /** La fecha de vencimiento que se recordó: `trial_hasta`, `vence_en` o `packs_medida.vence_en`. */
     fechaPago: timestamp("fecha_pago").notNull(),
     /** `proximo` (cinco días antes), `vispera` o `vencido`. */
-    tipo: text("tipo", { enum: ["proximo", "vispera", "vencido"] }).notNull(),
+    /* `corte`: el día antes de acabar la gracia. Texto sin CHECK en la base,
+       así que añadir una etapa no necesita migración. */
+    tipo: text("tipo", { enum: ["proximo", "vispera", "vencido", "corte"] }).notNull(),
     /**
      * De qué se está avisando. `plan` = plan estándar o trial; `pack_medida` = pack a medida.
      * El default `'plan'` cubre todas las filas que existían antes de esta columna.

@@ -5,11 +5,16 @@ import { packsMedida, suscripciones } from "@/lib/db/schema";
 import { DEV_PLACE_ID } from "@/lib/dev-place";
 import { readDevPlaceContratado } from "@/lib/dev-place-server";
 import {
+  DIAS_GRACIA,
   aSuscripcion,
+  enGracia,
+  finDeGracia,
   funcionesDe,
   limiteDe,
   planEfectivo,
   trialHastaDesde,
+  vigenteConGracia,
+  type EnGracia,
   type ClaveLimite,
   type ClaveModulo,
   type Funcion,
@@ -87,9 +92,12 @@ async function suscripcionYPackDe(negocioId: string): Promise<{
         and(
           eq(packsMedida.negocioId, negocioId),
           eq(packsMedida.estado, "pagado"),
-          gt(packsMedida.venceEn, sql`now()`),
+          /* Con la gracia de `DIAS_GRACIA`: un pack vencido hace menos de
+             esos días sigue dando sus funciones mientras se avisa. */
+          gt(packsMedida.venceEn, sql`now() - make_interval(days => ${DIAS_GRACIA})`),
         ),
       )
+      .orderBy(desc(packsMedida.venceEn))
       .limit(1),
   ]);
 
@@ -169,8 +177,40 @@ export async function modulosDe(negocioId: string): Promise<ClaveModulo[]> {
       : await suscripcionDe(negocioId);
   const ahora = new Date();
   return (susc?.modulos ?? [])
-    .filter((m) => !m.hasta || m.hasta.getTime() > ahora.getTime())
+    .filter((m) => vigenteConGracia(m.hasta, ahora))
     .map((m) => m.clave);
+}
+
+/**
+ * Lo que este negocio tiene vencido pero **todavía funcionando** por la gracia:
+ * la prueba, el plan, cada módulo y el pack a medida. Es lo que enseña la
+ * ventana del panel y del inicio. Lista vacía = nada pendiente.
+ */
+export async function enGraciaDe(negocioId: string): Promise<EnGracia[]> {
+  if (negocioId === DEV_PLACE_ID) return [];
+  const [suscripcion, cat, packs] = await Promise.all([
+    suscripcionDe(negocioId),
+    cargarCatalogo(),
+    db
+      .select({ venceEn: packsMedida.venceEn })
+      .from(packsMedida)
+      .where(
+        and(
+          eq(packsMedida.negocioId, negocioId),
+          eq(packsMedida.estado, "pagado"),
+          gt(packsMedida.venceEn, sql`now() - make_interval(days => ${DIAS_GRACIA})`),
+        ),
+      )
+      .orderBy(desc(packsMedida.venceEn))
+      .limit(1),
+  ]);
+  const ahora = new Date();
+  const lista = enGracia(suscripcion, ahora, cat);
+  const pack = packs[0]?.venceEn;
+  if (pack && pack.getTime() <= ahora.getTime()) {
+    lista.push({ concepto: "plan", nombre: "Pack a medida", vencio: pack, hasta: finDeGracia(pack) });
+  }
+  return lista.sort((a, b) => a.hasta.getTime() - b.hasta.getTime());
 }
 
 type FilaPackResumen = {

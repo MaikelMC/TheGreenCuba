@@ -1,5 +1,7 @@
 import {
   CATALOGO,
+  DIAS_GRACIA,
+  finDeGracia,
   type Catalogo,
   type ClaveModulo,
   type Funcion,
@@ -21,7 +23,12 @@ import { formatDate } from "@/lib/utils";
  * del mes anterior.
  */
 
-export type EtapaPago = "proximo" | "vispera" | "vencido";
+/**
+ * `corte` es el cuarto momento: el día antes de que se acabe la gracia
+ * (`DIAS_GRACIA` de `plans.ts`). Hasta entonces el negocio no ha perdido nada;
+ * es el último aviso antes de que las funciones de pago se apaguen.
+ */
+export type EtapaPago = "proximo" | "vispera" | "vencido" | "corte";
 
 /** Días antes del vencimiento en que empieza el primer aviso. */
 export const DIAS_AVISO_PAGO = 5;
@@ -82,6 +89,8 @@ export function etapaDePago(dias: number): EtapaPago | null {
   if (dias === 1) return "vispera";
   if (dias >= 2 && dias <= DIAS_AVISO_PAGO) return "proximo";
   if (dias <= -1 && dias >= -DIAS_GRACIA_VENCIDO) return "vencido";
+  /* El día antes del corte —o el mismo día, si el cron falló esa noche—. */
+  if (dias === -(DIAS_GRACIA - 1) || dias === -DIAS_GRACIA) return "corte";
   return null;
 }
 
@@ -214,7 +223,7 @@ export function avisoDePago(datos: DatosRecordatorio): AvisoDePago {
       titular: "Mañana es el último día",
       saludo: `El plan ${datos.plan} de «${datos.negocio}» vence mañana, ${dia}.${precio}`,
       parrafos: [
-        "Si no lo renuevas, el negocio vuelve al plan Gratis y se apagan las funciones de pago: ofertas, avisos a seguidores, publicaciones de Facebook y el resto del plan.",
+        `Si no lo renuevas, tus servicios siguen funcionando ${DIAS_GRACIA} días más, hasta el ${fecha(finDeGracia(datos.fechaPago), ahora)}. Después el negocio vuelve al plan Gratis y se apagan las funciones de pago.`,
         "Aprovecha el nuevo mes para añadir una función que todavía no tengas. Se activa en cuanto renuevas, sin esperar a nada más.",
       ],
       sugerencias,
@@ -222,20 +231,42 @@ export function avisoDePago(datos: DatosRecordatorio): AvisoDePago {
     };
   }
 
+  /* Vencido, pero dentro de la gracia: todo sigue funcionando hasta `corte`. */
+  const corte = fecha(finDeGracia(datos.fechaPago), ahora);
+
+  if (datos.etapa === "corte") {
+    return {
+      asunto: `Último aviso: el plan ${datos.plan} de «${datos.negocio}» se apaga el ${corte}`,
+      fecha: dia,
+      push: {
+        title: `Tu plan ${datos.plan} se apaga el ${corte}`,
+        body: `«${datos.negocio}»: renueva hoy para no perder tus servicios.`,
+      },
+      titular: "Es el último día con todo funcionando",
+      saludo: `El plan ${datos.plan} de «${datos.negocio}» venció el ${dia}. Hasta ahora todo ha seguido funcionando, pero el ${corte} el negocio pasa al plan Gratis.`,
+      parrafos: [
+        "Si renuevas hoy, no se corta nada: tus funciones siguen exactamente como están y el nuevo mes empieza a contar desde el pago.",
+        "No se pierde nada de lo que escribiste: si pasa la fecha, todo vuelve a aparecer en cuanto reactivas el plan.",
+      ],
+      sugerencias,
+      ctaTexto: "Renovar ahora",
+    };
+  }
+
   return {
-    asunto: `El plan ${datos.plan} de «${datos.negocio}» no se renovó`,
+    asunto: `El plan ${datos.plan} de «${datos.negocio}» venció: tus servicios siguen activos hasta el ${corte}`,
     fecha: dia,
     push: {
-      title: `No renovaste el plan ${datos.plan}`,
-      body: `«${datos.negocio}» venció el ${dia} y pasó al plan Gratis. Reactívalo cuando quieras.`,
+      title: `Venció tu plan ${datos.plan}`,
+      body: `«${datos.negocio}»: todo sigue funcionando hasta el ${corte}. Renueva para no perderlo.`,
     },
-    titular: "Tu plan no se renovó",
+    titular: "Tu plan venció, pero todo sigue funcionando",
     saludo: `El plan ${datos.plan} de «${datos.negocio}» venció el ${dia} y no registramos la renovación.`,
     parrafos: [
-      "El negocio sigue publicado en La Verde, pero vuelve al plan Gratis y las funciones de pago quedaron apagadas. No se perdió nada de lo que habías escrito: todo vuelve a aparecer en cuanto reactivas el plan.",
+      `No se ha apagado nada: tus servicios siguen funcionando igual hasta el ${corte}. Renueva antes de esa fecha y no notarás ningún corte.`,
       "Si ya pagaste, ignora este aviso: el pago puede tardar un rato en reflejarse. Y si este mes quieres cambiar de plan, este es el momento de mirar qué más puedes activar.",
     ],
     sugerencias,
-    ctaTexto: "Reactivar mi plan",
+    ctaTexto: "Renovar mi plan",
   };
 }

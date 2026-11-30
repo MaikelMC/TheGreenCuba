@@ -783,6 +783,32 @@ export function trialHastaDesde(ahora: Date): Date {
   return new Date(ahora.getTime() + TRIAL_DIAS * 86_400_000);
 }
 
+/**
+ * Días que los servicios **siguen funcionando** después de vencer, sin pagar.
+ *
+ * Vale para todo lo que vence: la prueba de Pro, el pack contratado, cada
+ * módulo suelto y el pack a medida. Durante esos días el negocio no nota nada
+ * —sus funciones siguen igual— y se le avisa por todas las vías (bandeja,
+ * correo, push y una ventana al abrir la app). Pasados, baja a Gratis.
+ *
+ * Solo lo usan las funciones que deciden **permisos** (`funcionesDe`,
+ * `packEfectivo`, `planEfectivo`). `enTrial` sigue diciendo si la prueba está
+ * viva de verdad: es lo que nombra el plan como «en prueba» y lo que programa
+ * el aviso de «tu prueba termina pronto».
+ */
+export const DIAS_GRACIA = 7;
+const GRACIA_MS = DIAS_GRACIA * 86_400_000;
+
+/** Hasta cuándo funcionan los servicios de algo que vence en `fecha`. */
+export function finDeGracia(fecha: Date): Date {
+  return new Date(fecha.getTime() + GRACIA_MS);
+}
+
+/** Si algo que vence en `fecha` sigue funcionando: `null` = no vence nunca. */
+export function vigenteConGracia(fecha: Date | null, ahora: Date = new Date()): boolean {
+  return !fecha || finDeGracia(fecha).getTime() > ahora.getTime();
+}
+
 /** Un módulo suelto contratado, con su propia vigencia. */
 export interface ModuloContratado {
   clave: ClaveModulo;
@@ -816,7 +842,8 @@ export interface Suscripcion {
  *    de que esto existiera, y el defecto tiene que ser el seguro.
  * 2. Cancelada = gratis, aunque queden días de trial o de mes pagado. Cancelar
  *    tiene que cortar en el acto; si no, no sirve para nada.
- * 3. Pack vencido = gratis. `vence_en` nulo significa «sin vencimiento».
+ * 3. Pack vencido **y pasada la gracia** = gratis (`DIAS_GRACIA`). `vence_en`
+ *    nulo significa «sin vencimiento».
  */
 export function packEfectivo(
   suscripcion: Suscripcion | null,
@@ -830,9 +857,7 @@ export function packEfectivo(
      los packs, si la migración no ha corrido— cae a gratis en vez de reventar
      al pedir `cat.packs[plan]`. El defecto seguro, como el de la ficha sin fila. */
   if (!(suscripcion.plan in cat.packs)) return "gratis";
-  if (suscripcion.venceEn && suscripcion.venceEn.getTime() <= ahora.getTime()) {
-    return "gratis";
-  }
+  if (!vigenteConGracia(suscripcion.venceEn, ahora)) return "gratis";
   return suscripcion.plan;
 }
 
@@ -847,8 +872,82 @@ export function planEfectivo(
   ahora: Date = new Date(),
   cat: Catalogo = CATALOGO,
 ): Plan {
-  if (enTrial(suscripcion, ahora)) return "pro";
+  if (pruebaFunciona(suscripcion, ahora)) return "pro";
   return packEfectivo(suscripcion, ahora, cat);
+}
+
+/**
+ * Si la prueba de Pro sigue dando funciones: viva, o vencida hace menos de
+ * `DIAS_GRACIA` días. Para nombrar el plan «en prueba» está `enTrial`.
+ */
+export function pruebaFunciona(
+  suscripcion: Suscripcion | null,
+  ahora: Date = new Date(),
+): boolean {
+  return Boolean(
+    suscripcion &&
+      suscripcion.estado === "activa" &&
+      suscripcion.trialHasta &&
+      vigenteConGracia(suscripcion.trialHasta, ahora),
+  );
+}
+
+/** Algo vencido que todavía funciona por la gracia. */
+export interface EnGracia {
+  concepto: "prueba" | "plan" | "modulo";
+  /** Nombre que se le enseña al dueño: «Pro», «Esencial», «Menú Pro»… */
+  nombre: string;
+  vencio: Date;
+  /** Hasta cuándo sigue funcionando. */
+  hasta: Date;
+}
+
+/**
+ * Todo lo que ya venció pero sigue funcionando por la gracia, de lo que antes
+ * se apaga a lo que después. Es lo que cuentan la ventana del panel y los
+ * avisos: nada de esto ha dejado de funcionar todavía.
+ */
+export function enGracia(
+  suscripcion: Suscripcion | null,
+  ahora: Date = new Date(),
+  cat: Catalogo = CATALOGO,
+): EnGracia[] {
+  if (!suscripcion || suscripcion.estado !== "activa") return [];
+  const t = ahora.getTime();
+  const vencidoYFuncionando = (fecha: Date | null): fecha is Date =>
+    Boolean(fecha && fecha.getTime() <= t && finDeGracia(fecha).getTime() > t);
+
+  const lista: EnGracia[] = [];
+  if (vencidoYFuncionando(suscripcion.trialHasta)) {
+    lista.push({
+      concepto: "prueba",
+      nombre: "Pro (prueba)",
+      vencio: suscripcion.trialHasta,
+      hasta: finDeGracia(suscripcion.trialHasta),
+    });
+  }
+  if (
+    suscripcion.plan !== "gratis" &&
+    suscripcion.plan in cat.packs &&
+    vencidoYFuncionando(suscripcion.venceEn)
+  ) {
+    lista.push({
+      concepto: "plan",
+      nombre: cat.packs[suscripcion.plan].nombre,
+      vencio: suscripcion.venceEn,
+      hasta: finDeGracia(suscripcion.venceEn),
+    });
+  }
+  for (const m of suscripcion.modulos) {
+    if (!vencidoYFuncionando(m.hasta)) continue;
+    lista.push({
+      concepto: "modulo",
+      nombre: cat.modulos[m.clave].nombre,
+      vencio: m.hasta,
+      hasta: finDeGracia(m.hasta),
+    });
+  }
+  return lista.sort((a, b) => a.hasta.getTime() - b.hasta.getTime());
 }
 
 /** Si ahora mismo está dentro de la prueba de Pro. Sirve para explicarlo. */
@@ -866,7 +965,7 @@ export function enTrial(
 
 /** Si un módulo suelto sigue vigente. */
 function moduloVigente(m: ModuloContratado, ahora: Date): boolean {
-  return !m.hasta || m.hasta.getTime() > ahora.getTime();
+  return vigenteConGracia(m.hasta, ahora);
 }
 
 /**
@@ -923,8 +1022,8 @@ export function funcionesDe(
   const set = new Set<Funcion>(cat.gratis);
   if (!suscripcion || suscripcion.estado === "cancelada") return set;
 
-  /* La prueba vale Pro entero, con todo. */
-  if (enTrial(suscripcion, ahora)) {
+  /* La prueba vale Pro entero, con todo, también en sus días de gracia. */
+  if (pruebaFunciona(suscripcion, ahora)) {
     for (const f of cat.packs.pro.funciones) set.add(f);
     return set;
   }

@@ -3,6 +3,7 @@ import { cargarCatalogo } from "@/lib/catalogo-server";
 import { db } from "@/lib/db";
 import {
   businessOwners,
+  notifications,
   packsMedida,
   places,
   recordatoriosPago,
@@ -360,6 +361,31 @@ export async function enviarRecordatoriosDePago(
         ahora,
       });
 
+      /* Vencido y último día de gracia: también a la bandeja de la app, para
+         que lo vea quien no tiene el push activado ni lee el correo. Solo la
+         primera vez que se reclama el aviso (`previo` vacío), así una segunda
+         pasada del cron no duplica la notificación. */
+      if (!previo && (aviso.etapa === "vencido" || aviso.etapa === "corte") && userIds.length > 0) {
+        await db
+          .insert(notifications)
+          .values(
+            userIds.map((userId) => ({
+              id: generateId(),
+              userId,
+              type: aviso.etapa === "corte" ? "plan_corte" : "plan_vencido",
+              title: texto.push.title,
+              message: texto.push.body,
+              placeId: fila.negocioId,
+            })),
+          )
+          .catch((error) =>
+            console.error(
+              "[recordatorios-pago] no se pudo crear el aviso en la app:",
+              error instanceof Error ? error.message : error,
+            ),
+          );
+      }
+
       let quedaPendiente = false;
 
       if (!registro.pushEnviadoEn && userIds.length === 0) {
@@ -434,7 +460,7 @@ export async function enviarRecordatoriosDePago(
                   texto: texto.ctaTexto,
                   url: `${baseUrl()}/business?seccion=planes`,
                 },
-                vencido: aviso.etapa === "vencido",
+                vencido: aviso.etapa === "vencido" || aviso.etapa === "corte",
               }),
             });
             if (id) {
