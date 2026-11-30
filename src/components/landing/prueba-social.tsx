@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Quote } from "lucide-react";
@@ -5,7 +6,8 @@ import type { PruebaSocial as Datos } from "@/lib/landing-social";
 import { Titulo } from "./titulo";
 
 /**
- * «Ya están en La Verde»: nombres reales, una cita con permiso y cifras.
+ * «Negocios verificados»: todos los negocios con permiso registrado, en un
+ * carrusel de tres filas, una cita con permiso y cifras.
  *
  * Solo se pinta lo que existe. Si no hay ningún negocio con permiso registrado,
  * la sección no aparece —una fila de huecos o de negocios inventados es peor que
@@ -26,6 +28,77 @@ function iniciales(nombre: string): string {
 
 function numero(valor: number): string {
   return valor.toLocaleString("es-CU");
+}
+
+/* Segundos que tarda cada fila en dar la vuelta: distintos para que las tres
+   no se muevan en bloque. */
+const DURACIONES = [70, 85, 78];
+
+/** Con menos negocios que esto, la fila se repite hasta llenar la pantalla. */
+const MIN_POR_FILA = 6;
+
+/**
+ * Reparte los negocios en tres filas (o menos, si hay pocos) y repite cada
+ * fila hasta que tenga al menos `MIN_POR_FILA`: una pista más corta que la
+ * pantalla dejaría un hueco al dar la vuelta.
+ */
+function filasDelCarrusel(
+  negocios: Datos["negocios"],
+): Datos["negocios"][] {
+  const total = Math.min(3, negocios.length);
+  const filas = Array.from({ length: total }, (_, n) =>
+    negocios.filter((_, i) => i % total === n),
+  );
+  return filas.map((fila) => {
+    const llena = [...fila];
+    while (llena.length < MIN_POR_FILA) llena.push(...fila);
+    return llena;
+  });
+}
+
+function TarjetaNegocio({
+  negocio,
+  copia,
+}: {
+  negocio: Datos["negocios"][number];
+  copia: boolean;
+}) {
+  return (
+    <Link
+      href={`/m/${negocio.slug}`}
+      tabIndex={copia ? -1 : undefined}
+      className="flex min-h-16 w-[260px] items-center gap-3.5 rounded-2xl border border-ink/10 bg-white px-4 py-3 transition-colors hover:border-verde-300 sm:w-[300px]"
+    >
+      {negocio.logoUrl ? (
+        <Image
+          src={negocio.logoUrl}
+          alt={copia ? "" : `Logo de ${negocio.name}`}
+          width={48}
+          height={48}
+          sizes="48px"
+          className="size-12 shrink-0 rounded-xl object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="grid size-12 shrink-0 place-items-center rounded-xl text-sm font-bold text-white"
+          style={{ backgroundColor: negocio.colorMarca ?? "#0F7A41" }}
+        >
+          {iniciales(negocio.name)}
+        </span>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate font-lv-display text-base font-semibold text-ink">
+          {negocio.name}
+        </span>
+        <span className="mt-0.5 block truncate text-sm text-ink-soft/75">
+          {[negocio.category, negocio.city || negocio.province]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </span>
+    </Link>
+  );
 }
 
 export function PruebaSocial({ datos }: { datos: Datos }) {
@@ -50,43 +123,51 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
         <div className="max-w-2xl">
           <Titulo
             as="h2"
-            text="Ya están en La Verde."
-            accent="La Verde"
+            text="Negocios verificados."
+            accent="verificados"
             className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
           />
         </div>
+      </div>
 
-        {negocios.length > 0 && (
-          <ul className="mt-8 flex flex-wrap gap-3">
-            {negocios.map((negocio) => (
-              <li key={negocio.id}>
-                <Link
-                  href={`/m/${negocio.slug}`}
-                  className="flex min-h-11 items-center gap-2.5 rounded-full border border-ink/10 bg-white px-3 py-2 shadow-lv-xs transition hover:border-ink/25"
-                >
-                  {negocio.logoUrl ? (
-                    <Image
-                      src={negocio.logoUrl}
-                      alt={`Logo de ${negocio.name}`}
-                      width={28}
-                      height={28}
-                      className="size-7 shrink-0 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden
-                      className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
-                      style={{ backgroundColor: negocio.colorMarca ?? "#0F7A41" }}
+      {/* Todos los negocios con permiso, repartidos en tres filas que corren
+          a la izquierda (CSS en `globals.css`, `.lv-carrusel`). Cada fila
+          lleva su lista dos veces para que el bucle no se note; la copia no
+          la anuncia el lector de pantalla ni entra en el tabulador. Va a todo
+          el ancho de la página para que el movimiento tenga recorrido. */}
+      {negocios.length > 0 && (
+        <div className="mt-8 flex flex-col gap-3" aria-label="Negocios que ya están en La Verde">
+          {filasDelCarrusel(negocios).map((fila, n) => (
+            <div
+              key={n}
+              className="lv-carrusel"
+              style={
+                {
+                  "--lv-carrusel-duracion": `${DURACIONES[n] ?? 60}s`,
+                  "--lv-carrusel-retraso": `-${n * 7}s`,
+                } as CSSProperties
+              }
+            >
+              <ul className="lv-carrusel-pista">
+                {[...fila, ...fila].map((negocio, i) => {
+                  const copia = i >= fila.length;
+                  return (
+                    <li
+                      key={`${negocio.id}-${i}`}
+                      className="pr-3"
+                      {...(copia ? { "data-copia": "", "aria-hidden": true } : {})}
                     >
-                      {iniciales(negocio.name)}
-                    </span>
-                  )}
-                  <span className="text-sm font-medium text-ink">{negocio.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+                      <TarjetaNegocio negocio={negocio} copia={copia} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10">
           {testimonio && (

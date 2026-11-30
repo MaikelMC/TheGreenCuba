@@ -2151,3 +2151,54 @@ html[data-moneda="MLC"] [data-ver="MLC"],
 html[data-moneda="transfer"] [data-ver="transfer"] {
   display: inline;
 }
+
+/* ── Carrusel de «Negocios verificados» (/negocios) ───────────────────────
+   Tres pistas que se mueven a la izquierda sin fin. Cada pista lleva su lista
+   dos veces seguidas, así que desplazarla la mitad de su ancho la deja igual
+   que al principio y el salto no se ve. Solo CSS: ni JavaScript ni librería.
+   Se para al pasar el ratón o con el foco dentro, para poder tocar un negocio.
+   Con movimiento reducido no se anima: la fila se desplaza a mano. */
+@keyframes lv-carrusel {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.lv-carrusel {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+
+.lv-carrusel-pista {
+  display: flex;
+  width: max-content;
+  animation: lv-carrusel var(--lv-carrusel-duracion, 60s) linear infinite;
+  animation-delay: var(--lv-carrusel-retraso, 0s);
+}
+
+.lv-carrusel:hover .lv-carrusel-pista,
+.lv-carrusel:focus-within .lv-carrusel-pista {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-carrusel {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+    scrollbar-width: none;
+  }
+  .lv-carrusel::-webkit-scrollbar {
+    display: none;
+  }
+  .lv-carrusel-pista {
+    animation: none;
+  }
+  .lv-carrusel-pista [data-copia] {
+    display: none;
+  }
+}

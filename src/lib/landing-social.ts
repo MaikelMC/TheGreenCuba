@@ -123,7 +123,9 @@ async function leerPruebaSocial(): Promise<PruebaSocial> {
           ),
         )
         .orderBy(places.name)
-        .limit(8),
+        /* Todos los que dieron permiso: van en el carrusel de tres filas de
+           /negocios. El tope es solo de seguridad para el peso de la página. */
+        .limit(60),
       db
         .select({
           id: testimonios.id,
