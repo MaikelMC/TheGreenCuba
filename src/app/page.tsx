@@ -17,10 +17,8 @@ import { Footer } from "@/components/layout/footer";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getAppUser } from "@/lib/auth/user";
 import { faqPageJsonLd } from "@/lib/faq-page-jsonld";
-import {
-  organizacionesJsonLd,
-  websiteJsonLd,
-} from "@/lib/organizaciones-jsonld";
+import { organizacionesJsonLd } from "@/lib/organizaciones-jsonld";
+import { siteConfig } from "@/config/site";
 import { cargarPortada } from "@/lib/portada-server";
 import { OG_IMAGEN } from "@/lib/structured-data";
 import { GuiasCiudad } from "@/components/landing/guias-ciudad";
@@ -53,7 +51,9 @@ export const dynamic = "force-dynamic";
  * la forma más silenciosa de sacar del índice justo las páginas que interesan.
  * Cada ruta de valor declara el suyo; esta es la portada y le toca «/».
  */
-const TITULO = "La Verde · Encuentra dónde comer, comprar y resolver en Cuba";
+/* Empieza por «La Verde |»: es una de las señales con las que Google elige el
+   nombre del sitio, junto al `WebSite` y `og:site_name` del layout raíz. */
+const TITULO = "La Verde | Encuentra dónde comer, comprar y resolver en Cuba";
 /* ~150 caracteres: la IA, «abierto ahora», CUP y planta, que es lo que se busca. */
 const DESCRIPCION =
   "Pregúntale a la IA dónde comer, comprar o resolver en Cuba: qué está abierto ahora, quién acepta CUP y quién tiene planta. Gratis y sin registrarte.";
@@ -61,7 +61,10 @@ const DESCRIPCION =
 export const metadata: Metadata = {
   title: { absolute: TITULO },
   description: DESCRIPCION,
-  alternates: { canonical: "/" },
+  /* Sin `alternates.canonical`: Next quita la barra final de la raíz y
+     escribía `https://laverde.kynari.dev`. El canonical se pinta a mano en el
+     render (`<link rel="canonical">`, que React sube al `<head>`) con la barra,
+     igual que la `url` del `WebSite`. */
   /* La tarjeta de 1200×630 de `/api/og`. Antes iba `/logo.png`, un cuadrado
      que WhatsApp recortaba. */
   openGraph: {
@@ -69,7 +72,6 @@ export const metadata: Metadata = {
     title: TITULO,
     description: "Qué está abierto ahora, quién acepta CUP y quién tiene planta. Pregúntale a la IA.",
     url: "/",
-    siteName: "La Verde",
     images: [OG_IMAGEN],
   },
   twitter: {
@@ -104,14 +106,11 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* Qué es el sitio, quién lo hace y quién es su casa: el `WebSite` con su
-          buscador y las dos organizaciones (La Verde y Kynari). */}
+      <link rel="canonical" href={`${siteConfig.url.replace(/\/$/, "")}/`} />
+      {/* Quién lo hace y quién es su casa: las dos organizaciones (La Verde y
+          Kynari) y las preguntas. El `WebSite` va en el `<head>` del layout. */}
       <JsonLd
-        data={[
-          websiteJsonLd(),
-          ...organizacionesJsonLd(),
-          faqPageJsonLd(PREGUNTAS_USUARIOS),
-        ]}
+        data={[...organizacionesJsonLd(), faqPageJsonLd(PREGUNTAS_USUARIOS)]}
       />
       <div className="lv-dot-grid lv-fondo-vivo flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
         <a href="#content" className="skip-link">

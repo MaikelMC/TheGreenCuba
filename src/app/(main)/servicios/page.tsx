@@ -39,11 +39,11 @@ const SERVICIOS_TOTALES = CATEGORIAS_PUBLICAS.reduce(
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Servicios para negocios · La Verde",
+  title: "Servicios para negocios",
   description: `Catálogo completo de La Verde: ${SERVICIOS_TOTALES} servicios para negocios, agrupados por categoría, con packs armados para cada una.`,
   alternates: { canonical: "/servicios" },
   openGraph: {
-    title: "Servicios para negocios · La Verde",
+    title: "Servicios para negocios | La Verde",
     description:
       "Catálogo completo por categoría, con packs ya armados para completar tu negocio.",
     images: ["/api/og"],

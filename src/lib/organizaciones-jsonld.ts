@@ -75,8 +75,12 @@ export function websiteJsonLd(): Record<string, unknown> {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${siteConfig.url.replace(/\/$/, "")}/#website`,
+    /* Lo que Google usa para el nombre del sitio en los resultados, en vez
+       del subdominio: el nombre, sus variantes y la URL de la portada con la
+       barra final, igual que el canonical de la portada. */
     name: siteConfig.name,
-    url: siteConfig.url,
+    alternateName: ["La Verde Cuba", "laverdecuba"],
+    url: `${siteConfig.url.replace(/\/$/, "")}/`,
     inLanguage: "es-CU",
     description: siteConfig.description,
     publisher: { "@id": LA_VERDE_ID },

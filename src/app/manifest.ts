@@ -23,7 +23,8 @@ import { siteConfig } from "@/config/site";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${siteConfig.name} — ${siteConfig.slogan}`,
+    /* Solo el nombre: es lo que Google y el sistema leen como nombre del sitio. */
+    name: siteConfig.name,
     short_name: siteConfig.name,
     description: siteConfig.description,
     id: "/",

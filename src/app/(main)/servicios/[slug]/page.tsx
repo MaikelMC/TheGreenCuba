@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const servicio = getServicio(slug);
   if (!servicio) return {};
   return {
-    title: `${servicio.titulo} · La Verde`,
+    title: servicio.titulo,
     description: servicio.descripcionCorta,
     openGraph: {
       title: servicio.titulo,

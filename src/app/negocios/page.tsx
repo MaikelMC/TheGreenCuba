@@ -43,15 +43,14 @@ const OG_NEGOCIOS = {
 } as const;
 
 export const metadata: Metadata = {
-  title: {
-    absolute: "La Verde para negocios · Tu negocio en el mapa de Cuba",
-  },
+  /* El sufijo «| La Verde» lo pone la plantilla del layout raíz. */
+  title: "Para negocios · Tu negocio en el mapa de Cuba",
   description:
     "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa de Cuba. Un pack a medida con el precio en CUP y USD desde el principio.",
   alternates: { canonical: "/negocios" },
   openGraph: {
     type: "website",
-    title: "La Verde para negocios · Tu negocio en el mapa de Cuba",
+    title: "Para negocios · Tu negocio en el mapa de Cuba | La Verde",
     description:
       "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa. Un pack a medida hecho para tu negocio.",
     url: "/negocios",
@@ -59,7 +58,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "La Verde para negocios · Tu negocio en el mapa de Cuba",
+    title: "Para negocios · Tu negocio en el mapa de Cuba | La Verde",
     description:
       "Tu carta con QR, pedidos por WhatsApp y tu ficha en el mapa. Un pack a medida hecho para tu negocio.",
     images: [OG_NEGOCIOS.url],

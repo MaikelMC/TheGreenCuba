@@ -9,11 +9,11 @@ import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
 export const revalidate = 600;
 
 export const metadata: Metadata = {
-  title: "Servicios para negocios de comida a domicilio · La Verde",
+  title: "Servicios para negocios de comida a domicilio",
   description:
     "Todo lo que necesitas para recibir pedidos por WhatsApp, gestionar tu carta y fidelizar clientes. Elige solo lo que uses.",
   openGraph: {
-    title: "Servicios para comida a domicilio · La Verde",
+    title: "Servicios para comida a domicilio | La Verde",
     description:
       "Todo lo que necesitas para recibir pedidos por WhatsApp, gestionar tu carta y fidelizar clientes.",
     images: ["/api/og"],

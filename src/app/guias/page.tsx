@@ -12,18 +12,20 @@ import { OG_IMAGEN } from "@/lib/structured-data";
  * hay guías» no ayuda a nadie y Google la trataría como contenido vacío. Las
  * guías se escriben en `src/content/guias.ts`.
  */
-const TITLE = "Guías de La Verde · dónde comer, comprar y resolver en Cuba";
+const TITLE = "Guías · dónde comer, comprar y resolver en Cuba";
+/* Con la plantilla «%s | La Verde» del layout: el título no repite el nombre. */
+const TITLE_COMPARTIR = `${TITLE} | La Verde`;
 const DESCRIPTION =
   "Guías escritas a mano con negocios reales: dónde desayunar pagando en CUP, quién tiene planta, qué abre esta noche.";
 
 export function generateMetadata(): Metadata {
   if (GUIAS_PUBLICADAS.length === 0) notFound();
   return {
-    title: { absolute: TITLE },
+    title: TITLE,
     description: DESCRIPTION,
     alternates: { canonical: "/guias" },
-    openGraph: { type: "website", title: TITLE, description: DESCRIPTION, url: "/guias", images: [OG_IMAGEN] },
-    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: [OG_IMAGEN.url] },
+    openGraph: { type: "website", title: TITLE_COMPARTIR, description: DESCRIPTION, url: "/guias", images: [OG_IMAGEN] },
+    twitter: { card: "summary_large_image", title: TITLE_COMPARTIR, description: DESCRIPTION, images: [OG_IMAGEN.url] },
   };
 }
 

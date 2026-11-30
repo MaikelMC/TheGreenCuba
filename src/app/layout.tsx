@@ -14,6 +14,8 @@ import { CargandoNavegacion } from "@/components/layout/cargando-navegacion";
 import { RegistroNavegacion } from "@/components/layout/registro-navegacion";
 import { Suspense } from "react";
 import { Toaster } from "sonner";
+import { JsonLd } from "@/components/seo/json-ld";
+import { websiteJsonLd } from "@/lib/organizaciones-jsonld";
 import "./globals.css";
 
 /* Las tres de la app, desde el repo, no desde Google. El motivo entero está en
@@ -229,7 +231,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_CU",
-    siteName: siteConfig.name,
+    /* Sin `siteName` aquí a propósito: Next reemplaza el `openGraph` entero
+       cuando una página declara el suyo, y así se perdía en casi todas. La
+       etiqueta va fija en el `<head>` de abajo, una vez para todo el sitio. */
     url: siteConfig.url,
     title: TITLE,
     description: DESCRIPTION,
@@ -285,6 +289,13 @@ export default function RootLayout({
             arranque React, incluidos los de sintaxis en Chrome viejo y los de
             carga de chunks. No bloquea el renderizado; si falla, no pasa nada. */}
         <script dangerouslySetInnerHTML={{ __html: diagScript }} />
+        {/* El nombre del sitio, para Google y para las vistas previas. Las
+            tres señales tienen que decir lo mismo: `og:site_name`, el `WebSite`
+            de aquí abajo y el título (plantilla «%s | La Verde»). Van en el
+            layout raíz para que salgan en todas las páginas, renderizadas en
+            el servidor, sin depender de lo que cada página declare. */}
+        <meta property="og:site_name" content={siteConfig.name} />
+        <JsonLd data={websiteJsonLd()} />
       </head>
       {/* `lvFontVars` solo declara las variables del design system: las
           consume `font-lv` / `font-lv-display`, no son las de la app. `body`
