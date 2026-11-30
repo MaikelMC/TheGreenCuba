@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Loader2,
   MessageCircle,
   Receipt,
@@ -33,6 +34,7 @@ import type {
   CobroPendiente,
   DatosIngresosAdmin,
   GrupoCobro,
+  NegocioDelConcepto,
 } from "@/lib/admin-ingresos";
 
 const MESES = [
@@ -162,9 +164,137 @@ function AccionCobro({
   );
 }
 
+/**
+ * Fila de un concepto de cobro —pack, módulo o pack a medida— que se abre para
+ * enseñar qué negocios lo pagaron o lo tienen contratado.
+ *
+ * Es un `button` de verdad que envuelve toda la cabecera: en móvil el área
+ * táctil pasa de 44 px sin agrandar la fila. La lista de negocios se pinta
+ * debajo, dentro del mismo bloque, para que el total y sus pagadores se lean
+ * juntos.
+ */
+function ConceptoDesplegable({
+  id,
+  titulo,
+  subtitulo,
+  montoPrincipal,
+  montoSecundario,
+  pct,
+  etiquetaBarra,
+  negocios,
+  abierto,
+  onToggle,
+}: {
+  id: string;
+  titulo: string;
+  subtitulo: string;
+  montoPrincipal: string;
+  montoSecundario: string;
+  pct: number;
+  etiquetaBarra: string;
+  negocios: NegocioDelConcepto[];
+  abierto: boolean;
+  onToggle: () => void;
+}) {
+  const listaId = `${id}-negocios`;
+
+  return (
+    <div className="rounded-xl border border-ink/5 bg-sand/40 p-gap-sm">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={abierto}
+        aria-controls={listaId}
+        title={
+          abierto
+            ? "Ocultar los negocios"
+            : "Ver qué negocios lo tienen contratado"
+        }
+        className="flex w-full items-start justify-between gap-gap-sm text-left"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-lv-display text-small font-semibold text-ink">
+            {titulo}
+          </span>
+          <span className="block text-meta text-ink-soft/65">{subtitulo}</span>
+        </span>
+        <span className="flex shrink-0 items-center gap-gap-xs">
+          <span className="text-right">
+            <span className="block font-lv-display text-small font-semibold tabular-nums text-ink">
+              {montoPrincipal}
+            </span>
+            <span className="block text-meta tabular-nums text-ink-soft/65">
+              {montoSecundario}
+            </span>
+          </span>
+          <ChevronDown
+            size={16}
+            strokeWidth={2}
+            aria-hidden
+            className={clsx(
+              "shrink-0 text-ink-soft/60 transition-transform duration-200",
+              abierto && "rotate-180",
+            )}
+          />
+        </span>
+      </button>
+
+      <BarraProgreso pct={pct} etiqueta={etiquetaBarra} className="mt-gap-xs" />
+
+      {abierto && (
+        <div id={listaId} className="mt-gap-sm border-t border-ink/10 pt-gap-sm">
+          <p className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
+            {negocios.length === 1 ? "1 negocio" : `${negocios.length} negocios`}
+          </p>
+          <ul className="mt-gap-xs flex flex-col">
+            {negocios.map((negocio) => (
+              <li key={negocio.negocioId}>
+                <Link
+                  href={`/admin/negocios/${negocio.negocioId}/editar`}
+                  className="flex min-h-11 items-center justify-between gap-gap-sm rounded-lg px-2 transition hover:bg-white"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-small font-medium text-ink">
+                      {negocio.nombre}
+                    </span>
+                    <span className="block text-meta text-ink-soft/60">
+                      {negocio.detalle}
+                    </span>
+                  </span>
+                  <span className="shrink-0 font-lv-display text-meta font-semibold tabular-nums text-ink">
+                    {formatoUsd(negocio.montoCentavos)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
   const router = useRouter();
   const [confirmando, setConfirmando] = useState<string | null>(null);
+  /* Varios conceptos pueden quedar abiertos a la vez: comparar dos packs es
+     justo lo que se hace en esta pantalla. */
+  const [conceptosAbiertos, setConceptosAbiertos] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  function alternarConcepto(clave: string) {
+    setConceptosAbiertos((previas) => {
+      const siguientes = new Set(previas);
+      if (siguientes.has(clave)) {
+        siguientes.delete(clave);
+      } else {
+        siguientes.add(clave);
+      }
+      return siguientes;
+    });
+  }
+
   const actualizada = fechaTasa(datos.tasaActualizadaEn);
   const fuente = datos.tasaFuente === "cambiocup" ? "Cambiocup" : "manual";
 
@@ -269,7 +399,7 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
               </h2>
               <p className="text-meta text-ink-soft/70">
                 Pagos confirmados de {mesLegible(datos.mes)} por concepto,
-                antes de reembolsos.
+                antes de reembolsos. Toca uno para ver qué negocios lo pagaron.
               </p>
             </div>
             <span className="font-lv-display text-small font-semibold text-ink">
@@ -285,43 +415,36 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
             />
           ) : (
             <div className="flex flex-col gap-gap-sm">
-              {datos.origenes.map((origen) => (
-                <div
-                  key={`${origen.tipo}:${origen.clave}`}
-                  className="rounded-xl border border-ink/5 bg-sand/40 p-gap-sm"
-                >
-                  <div className="flex items-baseline justify-between gap-gap-sm">
-                    <div className="min-w-0">
-                      <p className="truncate font-lv-display text-small font-semibold text-ink">
-                        {origen.nombre}
-                      </p>
-                      <p className="text-meta text-ink-soft/65">
-                        {origen.tipo === "plan"
-                          ? "Plan"
-                          : origen.tipo === "modulo"
-                            ? "Módulo suelto"
-                            : "Pack a medida"}{" "}
-                        · {Math.round(origen.porcentaje)} %
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-lv-display text-small font-semibold tabular-nums text-ink">
-                        {formatoUsd(origen.montoCentavos)}
-                      </p>
-                      <p className="text-meta tabular-nums text-ink-soft/65">
-                        {formatoCup(
-                          Math.round((origen.montoCentavos / 100) * datos.tasaCup),
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <BarraProgreso
+              {datos.origenes.map((origen) => {
+                const clave = `origen:${origen.tipo}:${origen.clave}`;
+                return (
+                  <ConceptoDesplegable
+                    key={clave}
+                    id={`origen-${origen.tipo}-${origen.clave}`}
+                    titulo={origen.nombre}
+                    subtitulo={`${
+                      origen.tipo === "plan"
+                        ? "Plan"
+                        : origen.tipo === "modulo"
+                          ? "Módulo suelto"
+                          : "Pack a medida"
+                    } · ${Math.round(origen.porcentaje)} % · ${
+                      origen.negocios.length === 1
+                        ? "1 negocio"
+                        : `${origen.negocios.length} negocios`
+                    }`}
+                    montoPrincipal={formatoUsd(origen.montoCentavos)}
+                    montoSecundario={formatoCup(
+                      Math.round((origen.montoCentavos / 100) * datos.tasaCup),
+                    )}
                     pct={origen.porcentaje}
-                    etiqueta={`${origen.nombre}: ${Math.round(origen.porcentaje)} % del facturado`}
-                    className="mt-gap-xs"
+                    etiquetaBarra={`${origen.nombre}: ${Math.round(origen.porcentaje)} % del facturado`}
+                    negocios={origen.negocios}
+                    abierto={conceptosAbiertos.has(clave)}
+                    onToggle={() => alternarConcepto(clave)}
                   />
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -357,7 +480,8 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
               Negocios por plan
             </h2>
             <p className="text-meta text-ink-soft/70">
-              Suscripciones activas y su ingreso recurrente.
+              Suscripciones activas y su ingreso recurrente. Toca una para ver
+              quién la tiene contratada.
             </p>
           </div>
 
@@ -369,33 +493,34 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
             />
           ) : (
             <div className="flex flex-col gap-gap-sm">
-              {datos.porPlan.map((plan) => (
-                <div key={plan.clave} className="rounded-xl border border-ink/5 p-gap-sm">
-                  <div className="flex items-baseline justify-between gap-gap-sm">
-                    <p className="font-lv-display text-small font-semibold text-ink">
-                      {plan.nombre}
-                    </p>
-                    <span className="shrink-0 text-meta text-ink-soft/70">
-                      {plan.negocios} {plan.negocios === 1 ? "negocio" : "negocios"}
-                    </span>
-                  </div>
-                  <p className="mt-1 font-lv-display text-small font-semibold tabular-nums text-ink">
-                    {formatoUsd(plan.montoCentavos)}
-                    <span className="ml-1 font-sans text-meta font-normal text-ink-soft/60">
-                      / mes
-                    </span>
-                  </p>
-                  <BarraProgreso
+              {datos.porPlan.map((plan) => {
+                const clave = `plan:${plan.clave}`;
+                return (
+                  <ConceptoDesplegable
+                    key={clave}
+                    id={`plan-${plan.clave}`}
+                    titulo={plan.nombre}
+                    subtitulo={`${
+                      plan.negocios === 1
+                        ? "1 negocio"
+                        : `${plan.negocios} negocios`
+                    }`}
+                    montoPrincipal={formatoUsd(plan.montoCentavos)}
+                    montoSecundario={`${formatoCup(
+                      Math.round((plan.montoCentavos / 100) * datos.tasaCup),
+                    )} / mes`}
                     pct={
                       datos.recurrenteCentavos > 0
                         ? (plan.montoCentavos / datos.recurrenteCentavos) * 100
                         : 0
                     }
-                    etiqueta={`${plan.nombre}: ${formatoUsd(plan.montoCentavos)} al mes`}
-                    className="mt-gap-xs"
+                    etiquetaBarra={`${plan.nombre}: ${formatoUsd(plan.montoCentavos)} al mes`}
+                    negocios={plan.contratantes}
+                    abierto={conceptosAbiertos.has(clave)}
+                    onToggle={() => alternarConcepto(clave)}
                   />
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </TarjetaAdmin>

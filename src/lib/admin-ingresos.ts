@@ -90,6 +90,20 @@ export interface CobroPendiente {
   accion: AccionCobro;
 }
 
+/**
+ * Un negocio dentro de un concepto de cobro.
+ *
+ * `detalle` viene ya en español y listo para pintar —«2 pagos · 12 nov»,
+ * «Vence el 3 dic»—, igual que el detalle de un cobro pendiente: así la
+ * pantalla no tiene que saber si la fecha es un pago o un vencimiento.
+ */
+export interface NegocioDelConcepto {
+  negocioId: string;
+  nombre: string;
+  montoCentavos: number;
+  detalle: string;
+}
+
 export interface OrigenDinero {
   tipo: "plan" | "modulo" | "pack_medida";
   clave: string;
@@ -97,6 +111,8 @@ export interface OrigenDinero {
   montoCentavos: number;
   /** Porcentaje del facturado del mes, sin redondear. */
   porcentaje: number;
+  /** Quién pagó este concepto, de mayor a menor importe. */
+  negocios: NegocioDelConcepto[];
 }
 
 export interface PlanPagando {
@@ -104,6 +120,8 @@ export interface PlanPagando {
   nombre: string;
   negocios: number;
   montoCentavos: number;
+  /** Quién tiene el plan o los módulos vigentes, de mayor a menor importe. */
+  contratantes: NegocioDelConcepto[];
 }
 
 export interface DatosIngresosAdmin {
@@ -151,6 +169,7 @@ interface FilaPago {
 
 interface FilaSuscripcion {
   negocioId: string;
+  negocio: string;
   plan: Plan;
   venceEn: Date | null;
   descuentoPct: number | null;
@@ -203,16 +222,23 @@ function planCentavos(
   return centavosDeUsd(precioConDescuento(pack.usd, descuentoPct).final);
 }
 
+function modulosVigentes(
+  modulos: { clave: string; hasta: string | null }[],
+  ahora: Date,
+): { clave: string; hasta: string | null }[] {
+  return modulos.filter(
+    (modulo) =>
+      !modulo.hasta || new Date(modulo.hasta).getTime() > ahora.getTime(),
+  );
+}
+
 function modulosVigentesCentavos(
   modulos: { clave: string; hasta: string | null }[],
   cat: Catalogo,
   ahora: Date,
 ): number {
   let total = 0;
-  for (const modulo of modulos) {
-    if (modulo.hasta && new Date(modulo.hasta).getTime() <= ahora.getTime()) {
-      continue;
-    }
+  for (const modulo of modulosVigentes(modulos, ahora)) {
     const precio = cat.modulos[modulo.clave as ClaveModulo]?.usd;
     if (typeof precio === "number" && Number.isFinite(precio)) {
       total += centavosDeUsd(precio);
@@ -349,12 +375,14 @@ export async function cargarIngresosAdmin(
       db
         .select({
           negocioId: suscripciones.negocioId,
+          negocio: places.name,
           plan: suscripciones.plan,
           venceEn: suscripciones.venceEn,
           descuentoPct: suscripciones.descuentoPct,
           modulos: suscripciones.modulos,
         })
         .from(suscripciones)
+        .innerJoin(places, eq(places.id, suscripciones.negocioId))
         .where(eq(suscripciones.estado, "activa")),
       db
         .selectDistinct({ negocioId: businessOwners.placeId })
@@ -378,30 +406,69 @@ export async function cargarIngresosAdmin(
   );
   const facturadoCentavos = facturadoBrutoCentavos - reembolsosCentavos;
 
-  const origenesMap = new Map<string, OrigenDinero>();
+  /* Se agrupa por concepto y, dentro de cada concepto, por negocio: la
+     pantalla enseña el total del pack y, al abrirlo, quién lo pagó. */
+  interface AcumuladoOrigen {
+    tipo: OrigenDinero["tipo"];
+    clave: string;
+    nombre: string;
+    montoCentavos: number;
+    negocios: Map<
+      string,
+      { nombre: string; montoCentavos: number; pagos: number; ultimoEn: Date }
+    >;
+  }
+
+  const origenesMap = new Map<string, AcumuladoOrigen>();
   for (const pago of pagosDelMes) {
     const clave = `${pago.tipo}:${pago.clave}`;
-    const actual = origenesMap.get(clave);
-    if (actual) {
-      actual.montoCentavos += pago.montoCentavos;
-    } else {
-      origenesMap.set(clave, {
+    let acumulado = origenesMap.get(clave);
+    if (!acumulado) {
+      acumulado = {
         tipo: pago.tipo,
         clave: pago.clave,
         nombre: conceptoDe(pago.tipo, pago.clave, cat),
+        montoCentavos: 0,
+        negocios: new Map(),
+      };
+      origenesMap.set(clave, acumulado);
+    }
+    acumulado.montoCentavos += pago.montoCentavos;
+
+    const fecha = pago.pagadoEn ?? pago.createdAt;
+    const negocio = acumulado.negocios.get(pago.negocioId);
+    if (negocio) {
+      negocio.montoCentavos += pago.montoCentavos;
+      negocio.pagos += 1;
+      if (fecha.getTime() > negocio.ultimoEn.getTime()) negocio.ultimoEn = fecha;
+    } else {
+      acumulado.negocios.set(pago.negocioId, {
+        nombre: pago.negocio,
         montoCentavos: pago.montoCentavos,
-        porcentaje: 0,
+        pagos: 1,
+        ultimoEn: fecha,
       });
     }
   }
 
-  const origenes = [...origenesMap.values()]
-    .map((origen) => ({
-      ...origen,
+  const origenes: OrigenDinero[] = [...origenesMap.values()]
+    .map((acumulado) => ({
+      tipo: acumulado.tipo,
+      clave: acumulado.clave,
+      nombre: acumulado.nombre,
+      montoCentavos: acumulado.montoCentavos,
       porcentaje:
         facturadoBrutoCentavos > 0
-          ? (origen.montoCentavos / facturadoBrutoCentavos) * 100
+          ? (acumulado.montoCentavos / facturadoBrutoCentavos) * 100
           : 0,
+      negocios: [...acumulado.negocios.entries()]
+        .map(([negocioId, fila]) => ({
+          negocioId,
+          nombre: fila.nombre,
+          montoCentavos: fila.montoCentavos,
+          detalle: `${fila.pagos === 1 ? "1 pago" : `${fila.pagos} pagos`} · ${FECHA_CORTA.format(fila.ultimoEn)}`,
+        }))
+        .sort((a, b) => b.montoCentavos - a.montoCentavos),
     }))
     .sort((a, b) => b.montoCentavos - a.montoCentavos);
 
@@ -413,6 +480,7 @@ export async function cargarIngresosAdmin(
     const planVigente =
       fila.plan !== "gratis" &&
       (!fila.venceEn || fila.venceEn.getTime() > ahora.getTime());
+    const modulosActivos = modulosVigentes(fila.modulos, ahora);
     const modulosCentavos = modulosVigentesCentavos(fila.modulos, cat, ahora);
 
     if (!planVigente && modulosCentavos === 0) continue;
@@ -424,29 +492,66 @@ export async function cargarIngresosAdmin(
     const total = plan + modulosCentavos;
     recurrenteCentavos += total;
 
+    /* El detalle dice lo que se puede comprobar: cuándo vence el pack —o que no
+       vence— y cuántos módulos sueltos trae encima; en la fila «solo módulos»,
+       cuáles son. */
+    const nombresModulos = modulosActivos.map(
+      (modulo) =>
+        cat.modulos[modulo.clave as ClaveModulo]?.nombre ?? modulo.clave,
+    );
+    const detalle = planVigente
+      ? [
+          fila.venceEn
+            ? `Vence el ${FECHA_CORTA.format(fila.venceEn)}`
+            : "Sin vencimiento",
+          nombresModulos.length > 0
+            ? `${nombresModulos.length} ${
+                nombresModulos.length === 1 ? "módulo suelto" : "módulos sueltos"
+              }`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : `Módulos: ${nombresModulos.join(", ")}`;
+
     const clave: Plan | "modulos" = planVigente ? fila.plan : "modulos";
-    const actual = porPlanMap.get(clave);
-    if (actual) {
-      actual.negocios += 1;
-      actual.montoCentavos += total;
-    } else {
-      porPlanMap.set(clave, {
+    let actual = porPlanMap.get(clave);
+    if (!actual) {
+      actual = {
         clave,
         nombre:
           clave === "modulos"
             ? "Solo módulos"
             : nombreDe(clave, cat),
-        negocios: 1,
-        montoCentavos: total,
-      });
+        negocios: 0,
+        montoCentavos: 0,
+        contratantes: [],
+      };
+      porPlanMap.set(clave, actual);
     }
+
+    actual.negocios += 1;
+    actual.montoCentavos += total;
+    actual.contratantes.push({
+      negocioId: fila.negocioId,
+      nombre: fila.negocio,
+      montoCentavos: total,
+      detalle,
+    });
   }
 
-  const porPlan = [...porPlanMap.values()].sort(
-    (a, b) =>
-      (a.clave === "modulos" ? 99 : PLAN_ORDER.indexOf(a.clave)) -
-      (b.clave === "modulos" ? 99 : PLAN_ORDER.indexOf(b.clave)),
-  );
+  const porPlan = [...porPlanMap.values()]
+    .map((plan) => ({
+      ...plan,
+      contratantes: plan.contratantes.sort(
+        (a, b) => b.montoCentavos - a.montoCentavos,
+      ),
+    }))
+    .sort(
+      (a, b) =>
+        (a.clave === "modulos" ? 99 : PLAN_ORDER.indexOf(a.clave)) -
+        (b.clave === "modulos" ? 99 : PLAN_ORDER.indexOf(b.clave)),
+    );
 
   const comisionesCentavos = afiliados.reduce((total, afiliado) => {
     const historial = afiliado.resumen.historialMeses.find(
