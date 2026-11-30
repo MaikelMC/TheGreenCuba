@@ -1,38 +1,36 @@
 /**
  * El catálogo de servicios por categoría de negocio.
  *
- * Sale de `SERVICIOS-POR-CATEGORIA.md`, que es el documento que decide qué se
- * vende. Aquí solo se ordena para que la página pueda pintarlo: cada servicio
- * con su estado —lo que ya existe y lo que está por llegar— y cada categoría
- * con un pack armado con los módulos que de verdad la completan.
+ * Una categoría **no lista servicios propios**: referencia claves de
+ * `FUNCIONES` (`src/lib/plans.ts`), que es el único catálogo de funciones. Lo
+ * que sí aporta es el nombre con el que ese rubro reconoce la función —la misma
+ * `reservas_whatsapp` es «Reservas de mesa» en un restaurante, «Citas» en una
+ * barbería y «Apartados» en una tienda— y, si hace falta, una línea propia.
  *
- * `estado: "proximo"` no es un descuento ni una versión beta: es un servicio
- * que todavía no existe en La Verde. **No se publica**: la página `/servicios`
- * solo pinta los `"ya"`, y el listado de próximos se queda en el panel de
- * administración (`/admin/servicios`) para no enseñar el plan de producto a la
+ * Precio, módulo, disponibilidad y ficha «Cómo funciona» **no se escriben
+ * aquí**: salen del catálogo (`moduloDe`, `disponible`) y de las fichas
+ * (`content/servicios`, por su `funcion`). Ver `src/lib/servicios-catalogo.ts`.
+ *
+ * Cada categoría suma lo suyo a lo de «Cualquier negocio», que es lo que sirve
+ * a todos. Lo que todavía no existe va en `proximos`, que **no se publica**:
+ * se lista solo en `/admin/servicios`, para no enseñar el plan de producto a la
  * competencia.
  *
- * `modulo` y `plan` dicen con qué pieza del catálogo de `src/lib/plans.ts` se
- * activa. Un servicio sin ninguno de los dos es de Gratis: no hay nada que
- * cobrar, y su CTA es empezar.
- *
- * Los módulos de los packs sugeridos se cobran por separado —lo que cuesta cada
- * uno—, así que ningún pack lleva dos módulos que ya se incluyan entre sí.
+ * El pack de cada categoría son módulos sueltos con un descuento
+ * (`DESCUENTO_PACK_CATEGORIA`); ningún pack lleva dos módulos que se incluyan
+ * entre sí, y si un módulo depende de otro (`PROPUESTA_MODULOS[].requiere`), el
+ * pack lleva los dos. `completa` cuenta solo lo que traen esos módulos.
  */
 
-import type { ClaveModulo, Pack } from "@/lib/plans";
+import type { ClaveModulo, Funcion } from "@/lib/plans";
 
-export type EstadoServicio = "ya" | "proximo";
-
-export interface ServicioCatalogo {
-  nombre: string;
-  estado: EstadoServicio;
-  /** Ficha extendida que ya existe en `/servicios/[slug]`. */
-  ficha?: string;
-  /** Módulo suelto que lo activa. */
-  modulo?: ClaveModulo;
-  /** Pack estándar que lo trae, cuando no hay módulo suelto. */
-  plan?: Pack;
+/** Una función del catálogo, tal como la llama un rubro. */
+export interface FuncionEnCategoria {
+  id: Funcion;
+  /** Nombre adaptado. Sin él, el `texto` del catálogo. */
+  nombre?: string;
+  /** Línea propia del rubro. Sin ella, el `beneficio` del catálogo. */
+  detalle?: string;
 }
 
 export interface PackSugerido {
@@ -46,76 +44,84 @@ export interface PackSugerido {
 export interface CategoriaServicios {
   slug: string;
   nombre: string;
-  /** Etiqueta corta del filtro. */
+  /** Etiqueta corta del botón de categoría. */
   corto: string;
   descripcion: string;
   pack: PackSugerido;
-  servicios: readonly ServicioCatalogo[];
+  /** Lo que le sirve, además de lo de «Cualquier negocio». */
+  funciones: readonly FuncionEnCategoria[];
+  /** Lo que todavía no existe. Solo administración. */
+  proximos: readonly string[];
+  /** Por dónde suele empezar este rubro, con la ficha que lo explica. */
+  consejo?: { texto: string; ficha: string };
 }
 
-const FACEBOOK = (nombre: string): ServicioCatalogo => ({
-  nombre,
-  estado: "ya",
-  plan: "esencial",
-});
+export const SLUG_GENERAL = "cualquier-negocio";
+
+/* Nombres que se repiten entre rubros. */
+const CITAS: FuncionEnCategoria = { id: "reservas_whatsapp", nombre: "Citas por WhatsApp" };
+const APARTADOS: FuncionEnCategoria = {
+  id: "reservas_whatsapp",
+  nombre: "Apartados",
+  detalle: "El cliente te aparta lo que quiere y pasa a buscarlo.",
+};
+const PEDIDOS_DIRECCION: FuncionEnCategoria = {
+  id: "whatsapp_pedido",
+  nombre: "Pedidos por WhatsApp con dirección",
+};
+const CATALOGO_SIN_TOPE: FuncionEnCategoria = {
+  id: "fotos_ilimitadas",
+  nombre: "Catálogo con fotos, sin tope de productos",
+};
 
 export const CATEGORIAS: readonly CategoriaServicios[] = [
   {
-    slug: "cualquier-negocio",
+    slug: SLUG_GENERAL,
     nombre: "Cualquier negocio",
-    corto: "Cualquiera",
+    corto: "Cualquier negocio",
     descripcion:
       "Lo que lleva todo negocio que aparece en La Verde, sin importar a qué se dedica.",
     pack: {
       nombre: "Base + asistente",
-      lema: "La carta sin nuestra marca y tu menú editable desde Telegram.",
-      modulos: ["menu_pro", "asistente_telegram", "cliente_frecuente"],
+      lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
+      /* `pedidos_reservas` y no `menu_pro`: ya trae todo Menú Pro, y es el
+         módulo del que depende `cliente_frecuente`. */
+      modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
       completa: [
         "Carta ilimitada, sin la marca de La Verde y con «Hoy hay»",
         "Precios con la tasa del día en CUP",
-        "Edita tu menú desde Telegram sin abrir el panel",
+        "Pedidos y reservas por WhatsApp",
+        "Edita tu menú desde Telegram, también escribiéndole",
         "Tarjeta de sellos digital para los clientes que repiten",
-        "Avisos a seguidores incluidos en el plan Esencial",
       ],
     },
-    servicios: [
-      { nombre: "Pin en el mapa y búsqueda con IA", estado: "ya" },
+    funciones: [
+      { id: "pin" },
+      { id: "busqueda_ia" },
       {
-        nombre:
-          "Ficha completa: horario, contacto, fotos, monedas y energía de respaldo",
-        estado: "ya",
+        id: "perfil",
+        nombre: "Ficha completa: horario, contacto, monedas y reseñas",
       },
-      { nombre: "Reseñas y valoración", estado: "ya" },
-      { nombre: "Contador de visitas y estadísticas", estado: "ya" },
-      { nombre: "Equipo con permisos", estado: "ya", modulo: "menu_pro" },
-      {
-        nombre: "Precios con tasa del día: USD con el CUP calculado",
-        estado: "ya",
-        modulo: "menu_pro",
-      },
-      { nombre: "Avisos a seguidores", estado: "ya", plan: "esencial" },
-      FACEBOOK("Publicaciones en grupos de Facebook (1 o 3 por semana)"),
-      {
-        nombre: "Agente de Telegram con botones: edita tu menú sin IA",
-        estado: "ya",
-        modulo: "telegram_botones",
-      },
-      {
-        nombre: "Agente de Telegram con IA: escríbele como a una persona",
-        estado: "ya",
-        modulo: "asistente_telegram",
-      },
-      {
-        nombre: "Cliente frecuente: tarjeta de sellos digital",
-        estado: "ya",
-        modulo: "cliente_frecuente",
-        ficha: "cliente-frecuente",
-      },
-      { nombre: "Ranking mensual", estado: "ya", plan: "pro" },
-      { nombre: "Flyers automáticos", estado: "proximo" },
-      { nombre: "Reporte mensual", estado: "proximo" },
-      { nombre: "Kit para estados de WhatsApp", estado: "proximo" },
+      { id: "energia_respaldo" },
+      { id: "menu_qr" },
+      { id: "fotos_productos" },
+      { id: "stats_resumen" },
+      { id: "tasa_del_dia" },
+      { id: "seguidores" },
+      { id: "publicaciones_fb" },
+      { id: "publicaciones_fb_3" },
+      { id: "telegram_menu", nombre: "Agente de Telegram con botones" },
+      { id: "asistente_ia", nombre: "Agente de Telegram con IA" },
+      { id: "cliente_frecuente" },
+      { id: "verificado" },
+      { id: "stats_basicas" },
+      { id: "prioridad_ia" },
+      { id: "soporte_prioritario" },
+      /* Sin código detrás todavía (`disponible: false`): no se publican. */
+      { id: "ranking" },
+      { id: "stats_completas" },
     ],
+    proximos: ["Flyers automáticos", "Reporte mensual", "Kit para estados de WhatsApp"],
   },
 
   {
@@ -134,32 +140,21 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Apartados y una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Catálogo con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Apartados", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Zonas y costo de domicilio", estado: "ya", modulo: "pedidos_reservas", ficha: "zonas-domicilio" },
-      { nombre: "«Avísame cuando haya»", estado: "proximo" },
-      { nombre: "Lista de precios por mayor", estado: "proximo" },
-      { nombre: "Cupones por WhatsApp", estado: "proximo" },
-      { nombre: "Sistema de gestión: inventario, caja y reportes", estado: "proximo" },
-      { nombre: "Sincronización de existencias con el catálogo", estado: "proximo" },
+    funciones: [
+      CATALOGO_SIN_TOPE,
+      { id: "hoy_hay" },
+      { id: "qr_sin_marca" },
+      { id: "ofertas_flash" },
+      PEDIDOS_DIRECCION,
+      APARTADOS,
+      { id: "zonas_domicilio" },
+    ],
+    proximos: [
+      "«Avísame cuando haya»",
+      "Lista de precios por mayor",
+      "Cupones por WhatsApp",
+      "Sistema de gestión: inventario, caja y reportes",
+      "Sincronización de existencias con el catálogo",
     ],
   },
 
@@ -179,36 +174,23 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Tarjeta de sellos digital: el décimo café, gratis",
       ],
     },
-    servicios: [
+    funciones: [
+      { id: "qr_sin_marca", nombre: "Menú QR con tu nombre" },
+      { id: "fotos_ilimitadas" },
+      { id: "hoy_hay" },
+      { id: "ofertas_flash" },
+      PEDIDOS_DIRECCION,
+      { id: "reservas_whatsapp", nombre: "Reservas de mesa" },
+      { id: "zonas_domicilio" },
       {
-        nombre: "Menú QR con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
+        id: "cliente_frecuente",
+        detalle: "El décimo café, gratis: los de cada mañana tienen premio.",
       },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Reservas de mesa", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Zonas y costo de domicilio", estado: "ya", modulo: "pedidos_reservas", ficha: "zonas-domicilio" },
-      { nombre: "Pedido para recoger con hora", estado: "proximo" },
-      {
-        nombre: "Cliente frecuente: tarjeta de sellos digital",
-        estado: "ya",
-        modulo: "cliente_frecuente",
-        ficha: "cliente-frecuente",
-      },
-      { nombre: "Cupones por WhatsApp", estado: "proximo" },
-      { nombre: "Sistema de gestión: caja, insumos y cuadre", estado: "proximo" },
+    ],
+    proximos: [
+      "Pedido para recoger con hora",
+      "Cupones por WhatsApp",
+      "Sistema de gestión: caja, insumos y cuadre",
     ],
   },
 
@@ -228,36 +210,21 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Menú QR con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      {
-        nombre: "Reservas de mesa con aforo",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-      },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Zonas y costo de domicilio", estado: "ya", modulo: "pedidos_reservas", ficha: "zonas-domicilio" },
-      { nombre: "Menú del día", estado: "ya", modulo: "menu_pro" },
-      { nombre: "Reservas para grupos y celebraciones, con anticipo", estado: "proximo" },
-      { nombre: "Eventos y pin destacado", estado: "proximo" },
-      { nombre: "Comandas por mesa para meseros y cocina", estado: "proximo" },
-      { nombre: "Sistema de gestión: caja, insumos y cuadre", estado: "proximo" },
+    funciones: [
+      { id: "qr_sin_marca", nombre: "Menú QR con tu nombre" },
+      { id: "fotos_ilimitadas" },
+      { id: "hoy_hay", nombre: "«Hoy hay» y menú del día" },
+      { id: "ofertas_flash" },
+      { id: "reservas_whatsapp", nombre: "Reservas de mesa con aforo" },
+      PEDIDOS_DIRECCION,
+      { id: "zonas_domicilio" },
+      { id: "horario_cocina" },
+    ],
+    proximos: [
+      "Reservas para grupos y celebraciones, con anticipo",
+      "Eventos y pin destacado",
+      "Comandas por mesa para meseros y cocina",
+      "Sistema de gestión: caja, insumos y cuadre",
     ],
   },
 
@@ -277,50 +244,23 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Pedidos programados y tarjeta de sellos para los de siempre",
       ],
     },
-    servicios: [
-      {
-        nombre: "Catálogo con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      {
-        nombre: "Zonas y costo de domicilio",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-      },
-      {
-        nombre: "Horario de cocina: pedidos solo cuando está abierta",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "horario-de-cocina",
-      },
-      {
-        nombre: "Pedidos programados para otro día u otra hora",
-        estado: "ya",
-        modulo: "pedidos_programados",
-        ficha: "pedidos-programados",
-      },
-      {
-        nombre: "Cliente frecuente: tarjeta de sellos digital",
-        estado: "ya",
-        modulo: "cliente_frecuente",
-        ficha: "cliente-frecuente",
-      },
-      { nombre: "Sistema de gestión ligero: pedidos del día y caja", estado: "proximo" },
+    funciones: [
+      CATALOGO_SIN_TOPE,
+      { id: "hoy_hay" },
+      { id: "qr_sin_marca" },
+      { id: "ofertas_flash" },
+      PEDIDOS_DIRECCION,
+      { id: "zonas_domicilio" },
+      { id: "horario_cocina" },
+      { id: "pedidos_programados" },
+      { id: "cliente_frecuente" },
     ],
+    proximos: ["Sistema de gestión ligero: pedidos del día y caja"],
+    consejo: {
+      texto:
+        "La mayoría empieza por la carta en línea con QR: con ella ya tienes los productos con foto y el QR para imprimir. Los pedidos y la fidelización se añaden después, cuando los necesites.",
+      ficha: "carta-y-qr",
+    },
   },
 
   {
@@ -339,24 +279,21 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Pedidos programados para el día que toca entregar",
       ],
     },
-    servicios: [
+    funciones: [
+      CATALOGO_SIN_TOPE,
+      { id: "hoy_hay" },
+      PEDIDOS_DIRECCION,
+      APARTADOS,
+      { id: "zonas_domicilio" },
       {
-        nombre: "Catálogo con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
+        id: "pedidos_programados",
+        nombre: "Encargos para el día de entrega",
       },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Apartados", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Zonas y costo de domicilio", estado: "ya", modulo: "pedidos_reservas", ficha: "zonas-domicilio" },
-      { nombre: "Pedidos por encargo con detalles y anticipo", estado: "proximo" },
-      { nombre: "Calendario de encargos", estado: "proximo" },
-      { nombre: "Sistema de gestión: insumos, caja y encargos", estado: "proximo" },
+    ],
+    proximos: [
+      "Pedidos por encargo con detalles y anticipo",
+      "Calendario de encargos",
+      "Sistema de gestión: insumos, caja y encargos",
     ],
   },
 
@@ -376,24 +313,18 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Carta QR con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      { nombre: "Reservas de mesa con aforo", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Eventos y pin destacado", estado: "proximo" },
-      { nombre: "Cartelera semanal: música, DJ, karaoke", estado: "proximo" },
-      { nombre: "Lista de invitados o entrada reservada", estado: "proximo" },
-      { nombre: "Sistema de gestión: caja e inventario de bebidas", estado: "proximo" },
+    funciones: [
+      { id: "qr_sin_marca", nombre: "Carta QR con tu nombre" },
+      { id: "fotos_ilimitadas" },
+      { id: "hoy_hay" },
+      { id: "ofertas_flash" },
+      { id: "reservas_whatsapp", nombre: "Reservas de mesa con aforo" },
+    ],
+    proximos: [
+      "Eventos y pin destacado",
+      "Cartelera semanal: música, DJ, karaoke",
+      "Lista de invitados o entrada reservada",
+      "Sistema de gestión: caja e inventario de bebidas",
     ],
   },
 
@@ -413,21 +344,18 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Carta y QR configurados, sin la marca de La Verde",
       ],
     },
-    servicios: [
-      { nombre: "Citas", estado: "ya" },
-      { nombre: "Catálogo de servicios con precio y fotos", estado: "ya" },
-      { nombre: "Avisos a seguidores", estado: "ya", plan: "esencial" },
-      { nombre: "Servicios con duración para calcular huecos", estado: "proximo" },
-      { nombre: "Agenda por profesional", estado: "proximo" },
-      { nombre: "Recordatorio de cita el día antes", estado: "proximo" },
-      {
-        nombre: "Cliente frecuente: tarjeta de sellos digital",
-        estado: "ya",
-        modulo: "cliente_frecuente",
-        ficha: "cliente-frecuente",
-      },
-      { nombre: "Galería de trabajos por estilo", estado: "proximo" },
-      { nombre: "Cupones por WhatsApp", estado: "proximo" },
+    funciones: [
+      CITAS,
+      { id: "fotos_ilimitadas", nombre: "Servicios con precio y fotos, sin tope" },
+      { id: "qr_sin_marca" },
+      { id: "ofertas_flash" },
+    ],
+    proximos: [
+      "Servicios con duración para calcular huecos",
+      "Agenda por profesional",
+      "Recordatorio de cita el día antes",
+      "Galería de trabajos por estilo",
+      "Cupones por WhatsApp",
     ],
   },
 
@@ -442,21 +370,21 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       lema: "Reservas por WhatsApp y presencia en los grupos de tu zona.",
       modulos: ["pedidos_reservas", "facebook"],
       completa: [
-        "Ficha con fotos, energía de respaldo y características",
+        "Habitaciones con fotos, sin tope, y un QR con tu nombre",
         "Reservas por WhatsApp, ya conectadas a tu ficha",
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Ficha con fotos, energía de respaldo y características",
-        estado: "ya",
-      },
-      { nombre: "Reservas por WhatsApp", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Calendario de disponibilidad", estado: "proximo" },
-      { nombre: "Tarifas por temporada y por cantidad de noches", estado: "proximo" },
-      { nombre: "Servicios extra: desayuno, traslado, lavandería", estado: "proximo" },
-      { nombre: "Gestión de huéspedes: registro, estancias y cobros", estado: "proximo" },
+    funciones: [
+      { id: "reservas_whatsapp", nombre: "Reservas por WhatsApp" },
+      { id: "fotos_ilimitadas", nombre: "Habitaciones con fotos, sin tope" },
+      { id: "qr_sin_marca" },
+    ],
+    proximos: [
+      "Calendario de disponibilidad",
+      "Tarifas por temporada y por cantidad de noches",
+      "Servicios extra: desayuno, traslado, lavandería",
+      "Gestión de huéspedes: registro, estancias y cobros",
     ],
   },
 
@@ -471,18 +399,20 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       lema: "Catálogo de servicios, citas y visibilidad en Facebook.",
       modulos: ["pedidos_reservas", "facebook"],
       completa: [
-        "Ficha y catálogo de servicios con precios",
+        "Catálogo de servicios con precios, sin tope",
         "Citas por WhatsApp conectadas a tu catálogo",
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      { nombre: "Ficha y catálogo de servicios con precios", estado: "ya" },
-      { nombre: "Citas", estado: "ya" },
-      { nombre: "Presupuesto rápido por WhatsApp", estado: "proximo" },
-      { nombre: "Estado de reparación consultable con un código", estado: "proximo" },
-      { nombre: "Garantía registrada con fecha", estado: "proximo" },
-      { nombre: "Sistema de gestión: órdenes, piezas y caja", estado: "proximo" },
+    funciones: [
+      CITAS,
+      { id: "fotos_ilimitadas", nombre: "Catálogo de servicios con precios, sin tope" },
+    ],
+    proximos: [
+      "Presupuesto rápido por WhatsApp",
+      "Estado de reparación consultable con un código",
+      "Garantía registrada con fecha",
+      "Sistema de gestión: órdenes, piezas y caja",
     ],
   },
 
@@ -497,17 +427,20 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       lema: "Servicios con precio, citas y presencia en Facebook.",
       modulos: ["pedidos_reservas", "facebook"],
       completa: [
-        "Ficha, servicios con precios y citas",
+        "Servicios con precio, sin tope",
         "Citas conectadas a tu catálogo, sin llamadas",
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      { nombre: "Ficha, servicios con precios y citas", estado: "ya" },
-      { nombre: "Presupuesto rápido por WhatsApp", estado: "proximo" },
-      { nombre: "Estado de reparación consultable con un código", estado: "proximo" },
-      { nombre: "Recordatorio de mantenimiento", estado: "proximo" },
-      { nombre: "Sistema de gestión: órdenes, piezas y caja", estado: "proximo" },
+    funciones: [
+      CITAS,
+      { id: "fotos_ilimitadas", nombre: "Servicios con precio, sin tope" },
+    ],
+    proximos: [
+      "Presupuesto rápido por WhatsApp",
+      "Estado de reparación consultable con un código",
+      "Recordatorio de mantenimiento",
+      "Sistema de gestión: órdenes, piezas y caja",
     ],
   },
 
@@ -527,31 +460,19 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Catálogo con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Ofertas y novedades",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "ofertas-y-novedades",
-      },
-      {
-        nombre: "Pedidos por WhatsApp con dirección",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Apartados", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Zonas y costo de domicilio", estado: "ya", modulo: "pedidos_reservas", ficha: "zonas-domicilio" },
-      { nombre: "Tallas, colores y variantes por producto", estado: "proximo" },
-      { nombre: "Apartado con plazo para pagar", estado: "proximo" },
-      { nombre: "«Avísame cuando haya» por talla", estado: "proximo" },
-      { nombre: "Sistema de gestión: inventario por talla y color", estado: "proximo" },
+    funciones: [
+      CATALOGO_SIN_TOPE,
+      { id: "hoy_hay" },
+      { id: "ofertas_flash" },
+      PEDIDOS_DIRECCION,
+      APARTADOS,
+      { id: "zonas_domicilio" },
+    ],
+    proximos: [
+      "Tallas, colores y variantes por producto",
+      "Apartado con plazo para pagar",
+      "«Avísame cuando haya» por talla",
+      "Sistema de gestión: inventario por talla y color",
     ],
   },
 
@@ -571,24 +492,17 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      {
-        nombre: "Catálogo con fotos y «Hoy hay»",
-        estado: "ya",
-        modulo: "menu_pro",
-        ficha: "carta-y-qr",
-      },
-      {
-        nombre: "Pedidos por WhatsApp",
-        estado: "ya",
-        modulo: "pedidos_reservas",
-        ficha: "flujo-atencion-pedidos",
-      },
-      { nombre: "Zonas y costo de transporte", estado: "ya", modulo: "pedidos_reservas" },
-      { nombre: "Presupuesto por lista de materiales", estado: "proximo" },
-      { nombre: "Lista de precios por mayor", estado: "proximo" },
-      { nombre: "«Avísame cuando haya»", estado: "proximo" },
-      { nombre: "Sistema de gestión: inventario, caja y crédito", estado: "proximo" },
+    funciones: [
+      CATALOGO_SIN_TOPE,
+      { id: "hoy_hay" },
+      { id: "whatsapp_pedido", nombre: "Pedidos por WhatsApp" },
+      { id: "zonas_domicilio", nombre: "Zonas y costo de transporte" },
+    ],
+    proximos: [
+      "Presupuesto por lista de materiales",
+      "Lista de precios por mayor",
+      "«Avísame cuando haya»",
+      "Sistema de gestión: inventario, caja y crédito",
     ],
   },
 
@@ -600,21 +514,27 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       "Baile, idiomas o deportes: horarios con cupo y alumnos que renuevan el mes.",
     pack: {
       nombre: "Alumnos que vuelven",
-      lema: "Inscripciones, carta de clases y tarjeta de sellos.",
+      lema: "Citas, carta de clases y tarjeta de sellos.",
       modulos: ["pedidos_reservas", "cliente_frecuente"],
       completa: [
-        "Ficha, fotos y citas",
+        "Citas y clases reservadas por WhatsApp",
         "Tarjeta de sellos digital para alumnos constantes",
-        "Inscripciones y clases conectadas a tu catálogo",
+        "Tus clases y servicios en la carta, sin tope",
       ],
     },
-    servicios: [
-      { nombre: "Ficha, fotos y citas", estado: "ya" },
-      { nombre: "Avisos a seguidores", estado: "ya", plan: "esencial" },
-      { nombre: "Horario de clases con cupos", estado: "proximo" },
-      { nombre: "Inscripción a clases por WhatsApp", estado: "proximo" },
-      { nombre: "Clase de prueba", estado: "proximo" },
-      { nombre: "Membresías: pagos mensuales y asistencia", estado: "proximo" },
+    funciones: [
+      CITAS,
+      { id: "fotos_ilimitadas", nombre: "Clases y servicios en tu carta, sin tope" },
+      {
+        id: "cliente_frecuente",
+        nombre: "Tarjeta de sellos para alumnos constantes",
+      },
+    ],
+    proximos: [
+      "Horario de clases con cupos",
+      "Inscripción a clases por WhatsApp",
+      "Clase de prueba",
+      "Membresías: pagos mensuales y asistencia",
     ],
   },
 
@@ -626,20 +546,21 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       "Viajes y envíos que se piden por WhatsApp, con origen y destino ya escritos.",
     pack: {
       nombre: "Transporte que se encuentra",
-      lema: "Tu ficha en el mapa, publicaciones en Facebook y asistente.",
+      lema: "Publicaciones en Facebook y tu negocio desde Telegram.",
       modulos: ["facebook", "asistente_telegram"],
       completa: [
-        "Ficha y contacto visibles en el mapa",
         "Una publicación semanal en grupos de Facebook",
-        "Carta y servicios editables desde Telegram",
+        "Tus servicios y tu estado editables desde Telegram, también escribiéndole",
       ],
     },
-    servicios: [
-      { nombre: "Ficha y contacto", estado: "ya" },
-      { nombre: "Tarifas por zona o recorrido", estado: "proximo" },
-      { nombre: "Solicitud de viaje o envío por WhatsApp", estado: "proximo" },
-      { nombre: "Viajes programados", estado: "proximo" },
-      { nombre: "Gestión de viajes: choferes, viajes y cobros", estado: "proximo" },
+    /* Lo que le sirve hoy es lo de «Cualquier negocio»; lo propio del rubro
+       está todo por hacer. */
+    funciones: [],
+    proximos: [
+      "Tarifas por zona o recorrido",
+      "Solicitud de viaje o envío por WhatsApp",
+      "Viajes programados",
+      "Gestión de viajes: choferes, viajes y cobros",
     ],
   },
 
@@ -651,22 +572,24 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       "Fechas que se reservan con anticipo y trabajos que hablan solos en un portafolio.",
     pack: {
       nombre: "Agenda de fechas",
-      lema: "Reservas, citas y una publicación semanal.",
+      lema: "Reservas, portafolio y una publicación semanal.",
       modulos: ["pedidos_reservas", "facebook"],
       completa: [
-        "Ficha, fotos y citas",
-        "Reservas por WhatsApp conectadas a tu ficha",
+        "Portafolio con fotos, sin tope",
+        "Reservas de fecha por WhatsApp",
         "Una publicación semanal en grupos de Facebook",
       ],
     },
-    servicios: [
-      { nombre: "Ficha, fotos y citas", estado: "ya" },
-      { nombre: "Eventos y pin destacado", estado: "proximo" },
-      { nombre: "Paquetes con precio según el evento", estado: "proximo" },
-      { nombre: "Portafolio por tipo de evento", estado: "proximo" },
-      { nombre: "Calendario de fechas ocupadas", estado: "proximo" },
-      { nombre: "Reserva de fecha con anticipo", estado: "proximo" },
+    funciones: [
+      { id: "reservas_whatsapp", nombre: "Reservas de fecha por WhatsApp" },
+      { id: "fotos_ilimitadas", nombre: "Portafolio con fotos, sin tope" },
+    ],
+    proximos: [
+      "Eventos y pin destacado",
+      "Paquetes con precio según el evento",
+      "Portafolio por tipo de evento",
+      "Calendario de fechas ocupadas",
+      "Reserva de fecha con anticipo",
     ],
   },
 ];
-

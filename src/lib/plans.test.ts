@@ -8,6 +8,7 @@ import {
   PACKS_ORDER,
   PLAN_ORDER,
   PRECIO_MENSUAL,
+  PROPUESTA_MODULOS,
   DIAS_GRACIA,
   cupDe,
   enGracia,
@@ -24,6 +25,8 @@ import {
   type Plan,
   type Suscripcion,
 } from "./plans";
+import { CATEGORIAS } from "../content/servicios-categorias";
+import { GRUPOS_CONSTRUCTOR } from "./constructor-modulos";
 
 const AHORA = new Date("2026-10-08T12:00:00Z");
 const AYER = new Date("2026-10-07T12:00:00Z");
@@ -155,11 +158,15 @@ test("cada pack trae todo lo de Gratis, y Pro lo de los otros dos", () => {
   for (const p of ["esencial", "publicidad_max"] as const) {
     for (const f of PACKS[p].funciones) assert.ok(de("pro").has(f), `pro sin ${f}`);
   }
-  /* Publicidad Max no arrastra Esencial: solo suma lo suyo a Gratis. */
-  assert.ok(!de("gratis").has("eventos"));
-  assert.ok(!de("esencial").has("eventos"));
-  assert.ok(de("publicidad_max").has("eventos"));
-  assert.ok(!de("publicidad_max").has("qr_sin_marca"));
+  /* Publicidad Max trae la carta de Menú Pro, pero no pedidos ni reservas. */
+  assert.ok(de("publicidad_max").has("qr_sin_marca"));
+  assert.ok(!de("publicidad_max").has("whatsapp_pedido"));
+  assert.ok(!de("publicidad_max").has("reservas_whatsapp"));
+  assert.ok(!de("publicidad_max").has("asistente_ia"));
+  /* `eventos` no existe todavía: no entra en ningún pack. */
+  for (const p of PACKS_ORDER) {
+    assert.ok(!de(p).has("eventos"), `${p} vende eventos, que es «Próximamente»`);
+  }
 });
 
 /* Lo que vende cada pack, clavado. Si se toca un pack sin querer, salta aquí. */
@@ -176,33 +183,43 @@ test("cada pack trae exactamente sus extras sobre Gratis", () => {
     "qr_sin_marca",
     "reservas_whatsapp",
     "seguidores",
+    "stats_basicas",
     "tasa_del_dia",
     "telegram_menu",
+    "verificado",
     "whatsapp_pedido",
     "zonas_domicilio",
   ]);
   assert.deepEqual(orden(PACKS.publicidad_max.funciones), [
-    "eventos",
+    "fotos_ilimitadas",
+    "hoy_hay",
+    "ofertas_flash",
     "publicaciones_fb",
     "publicaciones_fb_3",
+    "qr_sin_marca",
     "seguidores",
+    "tasa_del_dia",
+    "telegram_menu",
   ]);
   assert.deepEqual(orden(PACKS.pro.funciones), [
     "asistente_ia",
     "cliente_frecuente",
-    "eventos",
     "fotos_ilimitadas",
     "horario_cocina",
     "hoy_hay",
     "ofertas_flash",
     "pedidos_programados",
+    "prioridad_ia",
     "publicaciones_fb",
     "publicaciones_fb_3",
     "qr_sin_marca",
     "reservas_whatsapp",
     "seguidores",
+    "soporte_prioritario",
+    "stats_basicas",
     "tasa_del_dia",
     "telegram_menu",
+    "verificado",
     "whatsapp_pedido",
     "zonas_domicilio",
   ]);
@@ -231,6 +248,53 @@ test("lo que anuncia cada pieza está en sus funciones, y al revés", () => {
   for (const pack of Object.values(PACKS)) {
     for (const f of pack.funciones) {
       assert.ok(FUNCIONES[f], `${pack.nombre} nombra una función que no existe`);
+    }
+  }
+});
+
+/* Un pack no puede cobrar lo que todavía no da. Si una función vuelve a
+   `disponible: false`, esto avisa antes de publicar el precio. */
+test("ningún pack ni módulo del constructor vende una función que aún no existe", () => {
+  for (const clave of GRUPOS_CONSTRUCTOR.flatMap((g) => g.modulos)) {
+    for (const f of MODULOS[clave].funciones) {
+      assert.ok(FUNCIONES[f].disponible, `${MODULOS[clave].nombre} vende ${f}, que sigue en «Próximamente»`);
+    }
+  }
+  for (const pack of Object.values(PACKS)) {
+    for (const f of pack.funciones) {
+      assert.ok(
+        FUNCIONES[f].disponible,
+        `${pack.nombre} vende ${f}, que sigue en «Próximamente»`,
+      );
+    }
+  }
+});
+
+/* Una función de pago que no abre ningún pack ni módulo es una fila muerta del
+   catálogo: el candado dice «No disponible» y nadie puede contratarla. */
+test("toda función de pago ya disponible la abre algún pack o módulo", () => {
+  const abiertas = new Set<Funcion>([
+    ...GRATIS,
+    ...Object.values(MODULOS).flatMap((m) => m.funciones),
+    ...Object.values(PACKS).flatMap((p) => p.funciones),
+  ]);
+  for (const clave of Object.keys(FUNCIONES) as Funcion[]) {
+    if (!FUNCIONES[clave].disponible || GRATIS.includes(clave)) continue;
+    assert.ok(abiertas.has(clave), `${clave} no la abre ningún pack ni módulo`);
+  }
+});
+
+/* El pack de una categoría no puede incluir un módulo sin el que depende:
+   vendía la tarjeta de sellos sin Reservas y pedidos. */
+test("cada pack por categoría trae los módulos de los que depende", () => {
+  for (const categoria of CATEGORIAS) {
+    for (const clave of categoria.pack.modulos) {
+      const requiere = PROPUESTA_MODULOS[clave].requiere;
+      if (!requiere) continue;
+      assert.ok(
+        categoria.pack.modulos.includes(requiere),
+        `${categoria.pack.nombre} trae ${clave} sin ${requiere}`,
+      );
     }
   }
 });

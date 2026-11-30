@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Clock, Package, Tags } from "lucide-react";
 import { CATEGORIAS } from "@/content/servicios-categorias";
+import { FUNCIONES } from "@/lib/plans";
+import { contarDisponibles, contarDisponiblesTotal } from "@/lib/servicios-catalogo";
 import { ChapitaEstado } from "@/components/admin/ui/chapita";
 import { TarjetaAdmin, TarjetaKpi } from "@/components/admin/ui/tarjeta";
 
@@ -21,21 +23,25 @@ export const metadata: Metadata = {
  * contenido estático, el mismo que lee la web.
  */
 export default function ServiciosAdminPage() {
+  /* Lo que viene: lo escrito en `proximos` y las funciones del catálogo que la
+     categoría usa pero siguen en «Próximamente». Usa el catálogo de fábrica:
+     un cambio de `disponible` en /admin/planes se ve en /servicios. */
   const grupos = CATEGORIAS.map((categoria) => ({
     ...categoria,
-    publicados: categoria.servicios.filter((s) => s.estado === "ya").length,
-    proximos: categoria.servicios.filter((s) => s.estado === "proximo"),
+    publicados: contarDisponibles(categoria),
+    proximos: [
+      ...categoria.proximos,
+      ...categoria.funciones
+        .filter((f) => !FUNCIONES[f.id].disponible)
+        .map((f) => f.nombre ?? FUNCIONES[f.id].texto),
+    ],
   })).filter((categoria) => categoria.proximos.length > 0);
 
   const totalProximos = grupos.reduce(
     (suma, categoria) => suma + categoria.proximos.length,
     0,
   );
-  const totalPublicados = CATEGORIAS.reduce(
-    (suma, categoria) =>
-      suma + categoria.servicios.filter((s) => s.estado === "ya").length,
-    0,
-  );
+  const totalPublicados = contarDisponiblesTotal();
 
   return (
     <div className="max-w-4xl">
@@ -56,7 +62,7 @@ export default function ServiciosAdminPage() {
         <TarjetaKpi
           etiqueta="Publicados"
           valor={totalPublicados}
-          detalle="visibles en /servicios"
+          detalle="funciones visibles en /servicios"
           icono={Package}
         />
         <TarjetaKpi
@@ -85,12 +91,12 @@ export default function ServiciosAdminPage() {
             </div>
 
             <ul className="mt-gap-sm border-t border-ink/5">
-              {categoria.proximos.map((servicio) => (
+              {categoria.proximos.map((nombre) => (
                 <li
-                  key={servicio.nombre}
+                  key={nombre}
                   className="flex items-baseline justify-between gap-3 border-b border-ink/5 py-2.5 last:border-b-0"
                 >
-                  <span className="text-small text-ink">{servicio.nombre}</span>
+                  <span className="text-small text-ink">{nombre}</span>
                   <span className="shrink-0 text-meta text-ink-soft/55">
                     Sin fecha
                   </span>
@@ -101,19 +107,19 @@ export default function ServiciosAdminPage() {
             <p className="mt-gap-sm text-meta text-ink-soft/60">
               {categoria.publicados}{" "}
               {categoria.publicados === 1
-                ? "servicio publicado"
-                : "servicios publicados"}{" "}
-              en esta categoría.
+                ? "función publicada"
+                : "funciones publicadas"}{" "}
+              en esta categoría, contando las de cualquier negocio.
             </p>
           </TarjetaAdmin>
         ))}
       </div>
 
       <p className="mt-gap-md text-meta text-ink-soft/60">
-        Para publicar uno, cambia su <code>estado</code> de{" "}
-        <code>&quot;proximo&quot;</code> a <code>&quot;ya&quot;</code> en{" "}
-        <code>src/content/servicios-categorias.ts</code>. La web lo enseñará en
-        el siguiente despliegue.
+        Cuando uno exista, se añade como función en <code>src/lib/plans.ts</code>{" "}
+        y la categoría la referencia en{" "}
+        <code>src/content/servicios-categorias.ts</code>. Las funciones del
+        catálogo se publican al marcarlas disponibles en /admin/planes.
       </p>
     </div>
   );

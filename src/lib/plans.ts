@@ -50,71 +50,84 @@
 
 export const FUNCIONES = {
   /* Gratis: lo que ya tiene cualquiera que aparezca en La Verde. */
-  pin: { texto: "Pin en el mapa de La Verde", disponible: true },
-  perfil: { texto: "Ficha de negocio completa", disponible: true },
+  pin: { texto: "Pin en el mapa de La Verde", disponible: true, beneficio: "Te encuentran en el mapa quienes buscan cerca de ti." },
+  perfil: { texto: "Ficha de negocio completa", disponible: true, beneficio: "Horario, contacto, monedas y reseñas a la vista, sin que te pregunten." },
   menu_qr: {
     texto: "Catálogo online (limitado a 15 productos)",
     disponible: true,
+    beneficio: "Enseñas lo que vendes con una carta online, hasta 15 productos.",
   },
-  fotos_productos: { texto: "Fotos en tus productos y servicios", disponible: true },
+  fotos_productos: { texto: "Fotos en tus productos y servicios", disponible: true, beneficio: "Ven el producto antes de pedirlo." },
   busqueda_ia: {
     texto: "Búsquedas con IA para encontrar tu negocio",
     disponible: true,
+    beneficio: "Apareces cuando alguien le pregunta a la IA qué hay cerca.",
   },
   energia_respaldo: {
     texto: "Indicador si tienes respaldo energético",
     disponible: true,
+    beneficio: "Quien busca dónde hay corriente sabe que contigo sí.",
   },
-  stats_resumen: { texto: "Contador de visitas del mes", disponible: true },
+  stats_resumen: { texto: "Contador de visitas del mes", disponible: true, beneficio: "Sabes cuánta gente miró tu ficha este mes." },
 
   /* Menú Pro. */
   qr_sin_marca: {
     texto: "QR con tu nombre, sin la marca de La Verde",
     disponible: true,
+    beneficio: "Un QR con tu nombre para pegar en la mesa o en la puerta.",
   },
   fotos_ilimitadas: {
     texto: "Productos y fotos ilimitados",
     disponible: true,
+    beneficio: "Toda tu carta online, sin tope de productos ni de fotos.",
   },
-  hoy_hay: { texto: "«Hoy hay»: marca lo agotado o lo disponible", disponible: true },
+  hoy_hay: { texto: "«Hoy hay»: marca lo agotado o lo disponible", disponible: true, beneficio: "Marcas lo agotado y nadie te pide lo que no tienes." },
   tasa_del_dia: {
     texto: "Precios con tasa del día en CUP",
     disponible: true,
+    beneficio: "Pones el precio en USD y el CUP se ajusta solo a la tasa.",
   },
 
   /* Pedidos y reservas. */
   whatsapp_pedido: {
     texto: "Pedidos conectados al catálogo online",
     disponible: true,
+    beneficio: "El pedido te llega por WhatsApp ya escrito, con la dirección.",
   },
   reservas_whatsapp: {
     texto: "Reservas conectadas al catálogo online",
     disponible: true,
+    beneficio: "Las reservas te llegan ordenadas y sin pasarte del aforo.",
   },
   zonas_domicilio: {
     texto: "Zonas y costo de domicilio",
     disponible: true,
+    beneficio: "El cliente sabe cuánto cuesta el envío antes de pedir.",
   },
   horario_cocina: {
     texto: "Horario y pausa de cocina para pedidos a domicilio",
     disponible: true,
+    beneficio: "Los pedidos entran solo cuando puedes atenderlos.",
   },
   pedidos_programados: {
     texto: "Pedidos programados por franja horaria",
     disponible: true,
+    beneficio: "Te piden para mañana o para la hora que te conviene.",
   },
   cliente_frecuente: {
     texto: "Tarjeta de sellos para clientes frecuentes",
     disponible: true,
+    beneficio: "Los que repiten tienen un motivo para volver.",
   },
 
   /* Visibilidad. */
-  verificado: { texto: "Sello de negocio verificado", disponible: true },
+  verificado: { texto: "Sello de negocio verificado", disponible: true, beneficio: "Un sello que da confianza a quien todavía no te conoce." },
   prioridad_ia: {
     texto: "Prioridad en las recomendaciones con IA",
     disponible: true,
+    beneficio: "Sales antes cuando la IA recomienda negocios.",
   },
-  stats_basicas: { texto: "Estadísticas de visitas y llamadas", disponible: true },
+  stats_basicas: { texto: "Estadísticas de visitas y llamadas", disponible: true, beneficio: "Ves cuántos miran tu ficha y cuántos te llaman." },
 
   /* Facebook. La segunda es el mismo permiso con otro ritmo: quien tiene tres a
      la semana publica igual que quien tiene una, así que la trae también, y lo
@@ -122,10 +135,12 @@ export const FUNCIONES = {
   publicaciones_fb: {
     texto: "1 publicación a la semana en grupos de Facebook",
     disponible: true,
+    beneficio: "Tu negocio en los grupos de tu zona cada semana, sin escribir el post.",
   },
   publicaciones_fb_3: {
     texto: "3 publicaciones a la semana en grupos de Facebook",
     disponible: true,
+    beneficio: "Tres veces por semana en los grupos de tu zona.",
   },
 
   /* Eventos. Todavía no existe: se enseña con «Próximamente». */
@@ -136,10 +151,12 @@ export const FUNCIONES = {
   ofertas_flash: {
     texto: "Sección de Ofertas/Nuevos productos dentro del catálogo",
     disponible: true,
+    beneficio: "Tus ofertas y novedades salen primero en la carta.",
   },
   seguidores: {
     texto: "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
     disponible: true,
+    beneficio: "Quien sigue tu negocio se entera de lo nuevo sin buscarte.",
   },
 
   /* Asistente. Las dos puertas van separadas: el bot se vincula y actualiza la
@@ -148,21 +165,26 @@ export const FUNCIONES = {
   telegram_menu: {
     texto: "Actualiza tu menú desde Telegram en tiempo real",
     disponible: true,
+    beneficio: "Cambias la carta desde el móvil, con botones.",
   },
   asistente_ia: {
     texto: "Asistente de IA por Telegram conectado a tu negocio",
     disponible: true,
+    beneficio: "Le escribes «se acabó el pan» y la carta se actualiza.",
   },
 
-  /* Exclusivo de Pro. */
-  ranking: { texto: "Ranking mensual con descuento", disponible: true },
+  /* Exclusivo de Pro. `ranking` y `stats_completas` no tienen código detrás:
+     ninguna consulta ni pantalla las mira. Hasta que existan son
+     «Próximamente» y no entran en ningún pack: no se cobra lo que no se da. */
+  ranking: { texto: "Ranking mensual con descuento", disponible: false },
   stats_completas: {
     texto: "Estadísticas completas y comparativas",
-    disponible: true,
+    disponible: false,
   },
   soporte_prioritario: {
     texto: "Soporte prioritario por WhatsApp",
     disponible: true,
+    beneficio: "Te atendemos primero por WhatsApp.",
   },
 
   /* Se vende con Eventos; todavía no existe. */
@@ -175,7 +197,10 @@ export const FUNCIONES = {
     texto: "Reporte mensual de resultados",
     disponible: false,
   },
-} as const satisfies Record<string, { texto: string; disponible: boolean }>;
+} as const satisfies Record<
+  string,
+  { texto: string; disponible: boolean; beneficio?: string }
+>;
 
 /** Cualquier función del catálogo. */
 export type Funcion = keyof typeof FUNCIONES;
@@ -185,8 +210,14 @@ export const GRATIS: readonly Funcion[] = [
   "pin",
   "perfil",
   "menu_qr",
+  /* Gratis enseña fotos: el tope son 10 (`FOTOS_GRATIS`). Sin esta función en
+     la lista, la ficha perdía las fotos de los productos en el plan gratuito. */
+  "fotos_productos",
   "busqueda_ia",
   "energia_respaldo",
+  /* «Contador de visitas del mes»: también es de Gratis, y sin estar en la
+     lista no lo veía ningún negocio. */
+  "stats_resumen",
 ];
 
 /* ── Los módulos sueltos ────────────────────────────────────────────────────
@@ -237,11 +268,11 @@ export const MODULOS = {
     texto: [
       "Generar texto del post con IA",
       "Utilizar los productos de tu catálogo como referencia para el contenido del post",
-      "Generar flyers publicitarios (próximamente)",
       "1 publicación por semana",
     ].join("\n"),
     usd: 1,
-    funciones: ["publicaciones_fb", "flyers"],
+    /* Sin `flyers`: sigue en «Próximamente» y un módulo no cobra lo que no da. */
+    funciones: ["publicaciones_fb"],
   },
   facebook_3: {
     nombre: "Facebook ×3",
@@ -249,11 +280,10 @@ export const MODULOS = {
     texto: [
       "Generar texto del post con IA",
       "Utilizar los productos de tu catálogo como referencia para el contenido del post",
-      "Generar flyers publicitarios (próximamente)",
       "3 publicaciones por semana",
     ].join("\n"),
     usd: 3,
-    funciones: ["publicaciones_fb", "publicaciones_fb_3", "flyers"],
+    funciones: ["publicaciones_fb", "publicaciones_fb_3"],
   },
   eventos: {
     nombre: "Eventos",
@@ -378,6 +408,9 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
       "Usa los productos de tu carta como referencia",
       "1 publicación por semana",
     ],
+    /* Los flyers ya no son una función del módulo (no se cobra lo que no
+       existe), pero la propuesta los sigue anunciando aparte. */
+    proximamente: [FUNCIONES.flyers.texto],
   },
   facebook_3: {
     beneficio:
@@ -387,6 +420,7 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
       "Usa los productos de tu carta como referencia",
       "3 publicaciones por semana",
     ],
+    proximamente: [FUNCIONES.flyers.texto],
   },
   eventos: {
     beneficio: "Avisa de tus novedades a quien sigue tu negocio.",
@@ -465,14 +499,30 @@ const ESENCIAL: readonly Funcion[] = [
   "horario_cocina",
   "publicaciones_fb",
   "seguidores",
+  /* El sello y las estadísticas básicas no las abría ninguna pieza: la
+     administración verificaba el negocio y el sello no aparecía nunca, y el
+     panel no enseñaba visitas a nadie. */
+  "verificado",
+  "stats_basicas",
 ];
 
-/** Los extras de Publicidad Max sobre Gratis. */
+/**
+ * Los extras de Publicidad Max sobre Gratis: Facebook ×3, la carta de Menú Pro
+ * (sin pedidos ni reservas), el agente de Telegram con botones y los avisos a
+ * seguidores. Por separado serían 5 USD (Facebook ×3 + Menú Pro + agente).
+ *
+ * `eventos` sigue en «Próximamente» y no entra: un pack no cobra lo que no da.
+ */
 const PUBLICIDAD_MAX: readonly Funcion[] = [
   "publicaciones_fb",
   "publicaciones_fb_3",
-  "eventos",
   "seguidores",
+  "qr_sin_marca",
+  "fotos_ilimitadas",
+  "ofertas_flash",
+  "hoy_hay",
+  "tasa_del_dia",
+  "telegram_menu",
 ];
 
 /** Pro es la unión de los otros dos más el asistente y pedidos programados. */
@@ -483,6 +533,12 @@ const PRO: readonly Funcion[] = [
     "asistente_ia",
     "pedidos_programados",
     "cliente_frecuente",
+    /* Visibilidad pagada: sale antes en las recomendaciones con IA
+       (`ai/embedding.ts` lo mira). */
+    "prioridad_ia",
+    /* Se da a mano, por WhatsApp. `ranking` y `stats_completas` vuelven aquí
+       cuando tengan código detrás. */
+    "soporte_prioritario",
   ]),
 ];
 
@@ -500,6 +556,8 @@ export const PACKS = {
       "Horario de cocina y pausa manual para pedidos",
       "1 Publicación en grupos de facebook a la semana",
       "Avisos a usuarios conectados con tu negocio sobre tus novedades",
+      "Sello de negocio verificado",
+      "Estadísticas de visitas y llamadas",
     ].join("\n"),
     usd: 3.5,
     funciones: ESENCIAL,
@@ -509,10 +567,12 @@ export const PACKS = {
     lema: "Para que te vean.",
     texto: [
       "Todo el plan Gratis",
+      "Menú Pro (QR + Ofertas + Productos ilimitados), sin pedidos",
       "3 Publicaciones en grupos de facebook a la semana",
       "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
+      "Agente de Telegram con botones para editar tu menú",
     ].join("\n"),
-    usd: 6,
+    usd: 4,
     funciones: PUBLICIDAD_MAX,
   },
   pro: {
@@ -579,6 +639,8 @@ export type TasaCupFuente = "cambiocup" | "manual";
 export interface FuncionCatalogo {
   texto: string;
   disponible: boolean;
+  /** Una línea de resultado para el dueño. Sin ella, la fila va sin línea. */
+  beneficio?: string;
 }
 
 export interface ModuloCatalogo {

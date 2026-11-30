@@ -147,12 +147,14 @@ export function normalizarCatalogo(datos: unknown): Catalogo {
   const funciones = {} as Record<Funcion, FuncionCatalogo>;
   const fSrc = objeto(src.funciones);
   for (const clave of CLAVES_FUNCION) {
-    const def = FUNCIONES[clave];
+    const def: FuncionCatalogo = FUNCIONES[clave];
     const dado = objeto(fSrc[clave]);
     funciones[clave] = {
       texto: texto(dado.texto, def.texto),
       disponible:
         typeof dado.disponible === "boolean" ? dado.disponible : def.disponible,
+      /* Todavía no se edita desde el panel: siempre el de fábrica. */
+      ...(def.beneficio ? { beneficio: def.beneficio } : {}),
     };
   }
 

@@ -7,7 +7,6 @@ import { db } from "@/lib/db";
 import { solicitudesLanding } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
 import { SERVICIOS } from "@/content/servicios";
-import { CATEGORIAS } from "@/content/servicios-categorias";
 import { MODULOS, type ClaveModulo } from "@/lib/plans";
 import { generateId } from "@/lib/utils";
 
@@ -138,15 +137,8 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
       if (!MODULOS[claveModulo]) continue;
       modulosUsados.add(claveModulo);
 
-      // Busca la ficha en CATEGORIAS (cualquier entrada que tenga ese slug)
-      let fichaSlug: string | null = null;
-      for (const cat of CATEGORIAS) {
-        const encontrado = cat.servicios.find((s) => s.ficha === servicioYa.slug);
-        if (encontrado?.ficha) {
-          fichaSlug = encontrado.ficha;
-          break;
-        }
-      }
+      /* El servicio es una ficha de `content/servicios`: su slug es la ficha. */
+      const fichaSlug: string | null = servicioYa.slug;
 
       servicios.push({
         slug: servicioYa.slug,
