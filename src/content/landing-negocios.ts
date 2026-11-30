@@ -80,8 +80,8 @@ export const KYNARI = {
   url: "https://kynari.dev/",
   /** Descripción corta, la misma que se usa en los dos landings. */
   descripcion:
-    "Kynari es un estudio cubano de ciberseguridad y desarrollo de software.",
-  ubicacion: "La Habana y trabajo remoto",
+    "Kynari es una empresa internacional de ciberseguridad y desarrollo de software que trabaja con clientes de todo el mundo.",
+  ubicacion: "Equipo internacional, clientes en todo el mundo",
   respuesta: "respuesta en menos de 24 h",
   fundadores: [
     {

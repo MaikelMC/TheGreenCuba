@@ -121,7 +121,7 @@ export function Footer({ variant = "usuarios" }: { variant?: "usuarios" | "negoc
           </div>
         </div>
         <p className="mt-gap-2xl border-t border-white/10 pt-gap-lg text-[13px]">
-          &copy; {new Date().getFullYear()} La Verde · un producto de Kynari · Hecho en Cuba
+          &copy; {new Date().getFullYear()} La Verde · un producto de Kynari
         </p>
       </div>
     </footer>

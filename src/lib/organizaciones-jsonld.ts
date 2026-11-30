@@ -35,13 +35,9 @@ export function kynariJsonLd(): Record<string, unknown> {
     url: KYNARI.url,
     logo: absoluteUrl("/kynari-logo.png"),
     description: KYNARI.descripcion,
-    /* La Habana y trabajo remoto: se declara la ciudad y el país, sin una calle
-       que no tenemos. */
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "La Habana",
-      addressCountry: "CU",
-    },
+    /* Empresa internacional con clientes en todo el mundo: no se declara una
+       ciudad ni un país, sino el alcance. */
+    areaServed: "Worldwide",
     founder: KYNARI.fundadores.map((persona) => {
       /* Los perfiles que la página enseña, y solo esos: vacío = no hay. */
       const perfiles = Object.values(persona.redes).filter(Boolean);

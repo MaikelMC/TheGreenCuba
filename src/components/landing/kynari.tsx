@@ -17,7 +17,7 @@ import { whatsappHref } from "@/lib/contact-links";
 /**
  * «Quién está detrás»: Kynari, en sus dos versiones.
  *
- * `usuarios` es la de la portada —qué es el estudio y qué construyó—;
+ * `usuarios` es la de la portada —qué es la empresa y qué construyó—;
  * `negocios` habla a un dueño que va a confiarle su carta y sus clientes. Los
  * datos viven en `src/content/landing-negocios.ts` para cambiarlos sin tocar
  * componentes.
@@ -207,14 +207,15 @@ export function Kynari({
               </p>
             </div>
             <h2 className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
-              {negocios ? "Ingenieros cubanos, no una agencia." : "Hecho en Cuba por Kynari."}
+              {negocios ? "Ingenieros de software, no una agencia." : "Hecho por Kynari."}
             </h2>
             <p className="mt-4 max-w-[56ch] text-base leading-relaxed text-ink-soft/75 text-pretty">
               {negocios ? (
                 <>
-                  La Verde es un producto de Kynari, un estudio cubano de
-                  ciberseguridad y desarrollo de software. Tus datos y los de tus
-                  clientes los cuida un equipo que se dedica a la seguridad.
+                  La Verde es un producto de Kynari, una empresa internacional de
+                  ciberseguridad y desarrollo de software que trabaja con clientes
+                  de todo el mundo. Tus datos y los de tus clientes los cuida un
+                  equipo que se dedica a la seguridad.
                 </>
               ) : (
                 <>
