@@ -93,7 +93,16 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
       },
       { nombre: "Avisos a seguidores", estado: "ya", plan: "esencial" },
       FACEBOOK("Publicaciones en grupos de Facebook (1 o 3 por semana)"),
-      { nombre: "Asistente de Telegram", estado: "ya", modulo: "asistente_telegram" },
+      {
+        nombre: "Agente de Telegram con botones: edita tu menú sin IA",
+        estado: "ya",
+        modulo: "telegram_botones",
+      },
+      {
+        nombre: "Agente de Telegram con IA: escríbele como a una persona",
+        estado: "ya",
+        modulo: "asistente_telegram",
+      },
       {
         nombre: "Cliente frecuente: tarjeta de sellos digital",
         estado: "ya",
