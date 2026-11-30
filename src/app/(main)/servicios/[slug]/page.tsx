@@ -16,8 +16,14 @@ import { funcionesDeNegocio } from "@/lib/plans-server";
 import { PrecioServicio } from "@/components/servicios/precio-servicio";
 import { CtaServicio } from "@/components/servicios/cta-servicio";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
+import { SLUG_GENERAL } from "@/content/servicios-categorias";
+import { hrefServicios } from "@/lib/constructor-modulos";
+import { categoriaPorSlug } from "@/lib/servicios-catalogo";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 /** El CUP del precio se recalcula al ritmo de CambioCUP. */
 export const revalidate = 600;
@@ -33,6 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: servicio.titulo,
     description: servicio.descripcionCorta,
+    alternates: { canonical: `/servicios/${slug}` },
     openGraph: {
       title: servicio.titulo,
       description: servicio.descripcionCorta,
@@ -53,10 +60,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Duplicamos a propósito el botón del precio arriba y abajo: quien llega desde
  * el catálogo ya sabe lo que quiere y no tiene que recorrer la ficha entera.
  */
-export default async function ServicioPage({ params }: Props) {
+export default async function ServicioPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const servicio = getServicio(slug);
   if (!servicio) notFound();
+
+  /* Si viene de una categoría, la vuelta y «Añadir a mi selección» la
+     conservan. Solo se acepta un slug que exista. */
+  const { tipo: tipoParam } = await searchParams;
+  const tipo =
+    categoriaPorSlug(Array.isArray(tipoParam) ? (tipoParam[0] ?? "") : (tipoParam ?? ""))
+      ?.slug ?? null;
+  const modulo =
+    servicio.precio.tipo === "modulo" ? servicio.precio.clave : servicio.precio.en;
+  const hrefVolver = hrefServicios(tipo === SLUG_GENERAL ? null : tipo);
 
   const [catalogo, usuario] = await Promise.all([
     cargarCatalogo(),
@@ -80,17 +97,17 @@ export default async function ServicioPage({ params }: Props) {
     servicio: { nombre: servicio.nombre, anclaPanel: servicio.anclaPanel },
     tieneServicio,
     tieneNegocio,
-    esAutenticado: !!usuario,
+    hrefSeleccion: `${hrefServicios(tipo === SLUG_GENERAL ? null : tipo, [modulo])}#arma`,
   } as const;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-gutter py-10 md:py-16 lv-view-in">
       <Link
-        href="/servicios"
+        href={hrefVolver}
         className="inline-flex items-center gap-1.5 text-meta font-semibold text-ink-soft/70 transition-colors duration-300 hover:text-verde-700"
       >
         <ArrowLeft size={13} aria-hidden />
-        Todos los servicios
+        Volver a servicios
       </Link>
 
       {/* Encabezado */}

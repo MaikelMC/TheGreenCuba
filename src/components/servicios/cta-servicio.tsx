@@ -1,7 +1,5 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight, MessageCircle, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import type { ServicioContent } from "@/content/servicios";
@@ -10,7 +8,8 @@ interface Props {
   servicio: Pick<ServicioContent, "nombre" | "anclaPanel">;
   tieneServicio: boolean;
   tieneNegocio: boolean;
-  esAutenticado: boolean;
+  /** `/servicios` con el módulo de esta ficha ya añadido al constructor. */
+  hrefSeleccion: string;
   /** El bloque donde vive el CTA es oscuro en los dos temas (cierre de ficha). */
   onDark?: boolean;
 }
@@ -36,11 +35,11 @@ export function CtaServicio({
   servicio,
   tieneServicio,
   tieneNegocio,
-  esAutenticado,
+  hrefSeleccion,
   onDark = false,
 }: Props) {
   const textoWa = `Hola, quiero saber más sobre el servicio «${servicio.nombre}» en La Verde`;
-  const waHref = `https://wa.me/${SUPPORT_WHATSAPP.replace(/\D/g, "")}?text=${encodeURIComponent(textoWa)}`;
+  const waHref = `https://wa.me/${SUPPORT_WHATSAPP.replace(/D/g, "")}?text=${encodeURIComponent(textoWa)}`;
 
   const primario = cn(BOTON_BASE, BOTON_PRIMARIO);
   const secundario = cn(
@@ -50,19 +49,15 @@ export function CtaServicio({
       : BOTON_SECUNDARIO,
   );
 
-  if (tieneServicio) {
+  /* Ya lo tiene: lo útil es ir a configurarlo. */
+  if (tieneServicio && tieneNegocio) {
     return (
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link href={servicio.anclaPanel} className={primario}>
           Ir al panel
           <ArrowRight size={16} aria-hidden />
         </Link>
-        <a
-          href={waHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={secundario}
-        >
+        <a href={waHref} target="_blank" rel="noopener noreferrer" className={secundario}>
           <MessageCircle size={16} aria-hidden />
           Escribir por WhatsApp
         </a>
@@ -70,38 +65,18 @@ export function CtaServicio({
     );
   }
 
-  if (esAutenticado && tieneNegocio) {
-    return (
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <a
-          href={waHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={primario}
-        >
-          <MessageCircle size={16} aria-hidden />
-          Contratar por WhatsApp
-        </a>
-      </div>
-    );
-  }
-
+  /* Visitante o dueño sin el servicio: se suma a la selección de
+     `/servicios` y se contrata desde allí, con el resto. */
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
-      <a
-        href={waHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={primario}
-      >
+      <Link href={hrefSeleccion} className={primario}>
+        <Plus size={16} aria-hidden />
+        Añadir a mi selección
+      </Link>
+      <a href={waHref} target="_blank" rel="noopener noreferrer" className={secundario}>
         <MessageCircle size={16} aria-hidden />
         Preguntar por WhatsApp
       </a>
-      {!esAutenticado && (
-        <Link href="/login" className={secundario}>
-          Iniciar sesión
-        </Link>
-      )}
     </div>
   );
 }

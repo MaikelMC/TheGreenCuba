@@ -7,10 +7,7 @@ interface Props {
   catalogo: Catalogo;
 }
 
-/** «1,5» en vez de «1.5», igual que en las tarjetas de plan. */
-function precioUsd(usd: number) {
-  return usd % 1 === 0 ? String(usd) : usd.toFixed(1).replace(".", ",");
-}
+import { textoUsd as precioUsd } from "@/lib/constructor-modulos";
 
 /**
  * El precio de una pieza del catálogo, con el sistema de diseño de La Verde:
