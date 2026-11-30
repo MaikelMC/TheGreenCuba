@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { UserMenu } from "@/components/layout/user-menu";
+import { UserMenuDiferido } from "./user-menu-diferido";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,7 +54,7 @@ export function Header() {
         visible ? "translate-y-0" : "-translate-y-[140%]",
       )}
     >
-      <div className="landing-nav-surface mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-white/85 pl-4 pr-2 shadow-soft backdrop-blur-xl">
+      <div className="landing-nav-surface mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-white/85 pl-4 pr-2 backdrop-blur-xl">
         {/* El relleno de 9 px y su margen negativo le dan 44 px de alto real
             sin mover ni un píxel el logo: el texto ya medía lo suyo, pero el
             icono solo, en móvil, se quedaba en 26 px de objetivo táctil. */}
@@ -90,7 +90,7 @@ export function Header() {
               sin sesión pinta «Iniciar sesión» y con sesión, el avatar con las
               secciones. Antes esto era un enlace fijo a `/login`, así que a
               quien ya había entrado se le seguía ofreciendo entrar. */}
-          <UserMenu />
+          <UserMenuDiferido />
 
           <Sheet>
             <SheetTrigger asChild>

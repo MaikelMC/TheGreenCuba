@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { UserMenu } from "@/components/layout/user-menu";
+import { UserMenuDiferido } from "./user-menu-diferido";
 
 /**
  * La cabecera de `/negocios`.
@@ -17,7 +17,7 @@ import { UserMenu } from "@/components/layout/user-menu";
 export function NegociosHeader() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-gutter pt-[calc(0.75rem+env(safe-area-inset-top))] md:px-gutter-lg">
-      <div className="landing-nav-surface mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-white/85 pl-4 pr-2 shadow-soft backdrop-blur-xl">
+      <div className="landing-nav-surface mx-auto flex h-14 max-w-3xl items-center justify-between rounded-full border border-ink/10 bg-white/85 pl-4 pr-2 backdrop-blur-xl">
         <Link
           href="/"
           className="-my-[9px] flex min-w-0 items-center gap-2 py-[9px] font-lv-display text-[20px] font-bold tracking-[-0.02em] text-ink"
@@ -26,7 +26,7 @@ export function NegociosHeader() {
           <span translate="no" className="truncate">
             La Verde
           </span>
-          <span className="rounded-full border border-ink/10 bg-sand px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft/70">
+          <span className="rounded-full border border-ink/10 bg-sand px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft/70">
             negocios
           </span>
         </Link>
@@ -40,7 +40,7 @@ export function NegociosHeader() {
             Buscar sitios
           </Link>
           <ThemeToggle className="size-11 border-ink/10 bg-white text-ink shadow-none hover:bg-verde-50" />
-          <UserMenu />
+          <UserMenuDiferido />
         </div>
       </div>
     </header>

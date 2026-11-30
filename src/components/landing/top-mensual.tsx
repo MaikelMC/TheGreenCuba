@@ -11,9 +11,30 @@ function TarjetaTop({ lugar }: { lugar: LugarTop }) {
       data-evento="landing_place_click"
       data-negocio={lugar.id}
       data-meta-seccion="top"
-      className="group flex h-full w-[240px] shrink-0 flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card lg:w-auto"
+      className="group flex h-full w-[240px] shrink-0 flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 lg:w-auto"
     >
-      <div className="flex items-center gap-3">
+      {/* La foto del negocio manda: es lo que hace que la portada enseñe
+          sitios y no fichas. Sin foto, una franja de su color de marca o del
+          verde de La Verde, con el mismo alto para que la fila no salte. */}
+      <span
+        className="relative block aspect-[16/9] w-full bg-verde-50"
+        style={!lugar.foto && lugar.colorMarca ? { backgroundColor: lugar.colorMarca } : undefined}
+      >
+        {lugar.foto && (
+          <Image
+            src={lugar.foto}
+            alt={`Foto de ${lugar.name}`}
+            fill
+            sizes="(min-width: 1024px) 380px, 240px"
+            className="object-cover transition-transform duration-500 ease-outquint group-hover:scale-[1.03]"
+          />
+        )}
+        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-verde-600 px-2 py-0.5 text-xs font-bold text-white">
+          <Trophy size={12} aria-hidden />
+          {lugar.posicion}º
+        </span>
+      </span>
+      <div className="flex items-center gap-3 p-4">
         <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">
           {lugar.logoUrl ? (
             <Image src={lugar.logoUrl} alt={`Logo de ${lugar.name}`} fill sizes="44px" className="object-cover" />
@@ -30,10 +51,6 @@ function TarjetaTop({ lugar }: { lugar: LugarTop }) {
           </span>
         </span>
       </div>
-      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-verde-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-verde-800">
-        <Trophy size={10} aria-hidden />
-        Top del mes · {lugar.posicion}º
-      </span>
     </Link>
   );
 }
@@ -52,14 +69,11 @@ export function TopMensual({ lugares }: { lugares: LugarTop[] }) {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-              Top del mes
-            </p>
             <Reveal
               as="h2"
-              text="Los que más visitas y clics tienen."
-              accent="más visitas"
-              className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+              text="Top del mes."
+              accent="Top"
+              className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
             />
           </div>
           <Link

@@ -29,14 +29,11 @@ export function AsiDeFacil() {
     <section className="py-14 sm:py-20">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Cómo funciona
-          </p>
           <Reveal
             as="h2"
             text="Así de fácil."
             accent="fácil"
-            className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+            className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
           />
         </div>
 
@@ -44,12 +41,12 @@ export function AsiDeFacil() {
           {PASOS.map((paso, i) => (
             <li
               key={paso.titulo}
-              className="rounded-3xl border border-ink/10 bg-white p-6 shadow-soft"
+              className="rounded-2xl border border-ink/10 bg-white p-6"
             >
               <span className="grid size-10 place-items-center rounded-full bg-verde-600 text-white">
                 <paso.icono size={18} strokeWidth={1.9} aria-hidden />
               </span>
-              <p className="mt-4 lv-mono text-[11px] uppercase tracking-[0.14em] text-ink-soft/75">
+              <p className="mt-4 lv-mono text-xs uppercase tracking-[0.14em] text-ink-soft/75">
                 Paso {i + 1}
               </p>
               <h3 className="mt-1 font-lv-display text-lg font-bold tracking-[-0.02em] text-ink">

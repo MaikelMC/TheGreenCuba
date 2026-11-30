@@ -58,12 +58,9 @@ export function Pricing({
     <section id={id} className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            {mostrarPromo ? "Planes" : "O elige un plan"}
-          </p>
           <Reveal
             as="h2"
-            text="Precios claros, sin sorpresas."
+            text={mostrarPromo ? "Precios claros, sin sorpresas." : "O elige un plan."}
             accent="sorpresas"
             className="mt-4 font-lv-display text-[clamp(32px,5vw,52px)] font-bold leading-[1.02] tracking-[-0.04em] text-ink text-balance"
           />
@@ -73,7 +70,7 @@ export function Pricing({
               lo que decide la compra; escondido en una nota al pie no lo lee
               nadie. */}
           <div className={cn("mt-6 flex justify-center", !mostrarPromo && "hidden")}>
-            <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-orange-200/80 bg-gradient-to-br from-orange-50 via-amber-50 to-rose-50 px-5 py-4 text-center shadow-soft ring-1 ring-inset ring-white/60 sm:w-auto sm:max-w-none sm:py-3 sm:text-left">
+            <div className="relative w-full max-w-sm overflow-hidden rounded-2xl border border-orange-200/80 bg-gradient-to-br from-orange-50 via-amber-50 to-rose-50 px-5 py-4 text-center ring-1 ring-inset ring-white/60 sm:w-auto sm:max-w-none sm:py-3 sm:text-left">
               {/* Los brillos van dentro de su propia capa recortada: un `blur` sobre
                   un hijo de un contenedor con `overflow-hidden` y esquinas redondas
                   se escapa del recorte en Chrome y Safari, y asomaban las puntas del
@@ -101,7 +98,7 @@ export function Pricing({
               </div>
 
               <div className="relative flex flex-col items-center gap-2.5 sm:flex-row sm:items-center sm:gap-3.5">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-700 to-red-600 px-2.5 py-1 font-lv-display text-[11px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-700 to-red-600 px-2.5 py-1 font-lv-display text-xs font-bold uppercase tracking-[0.12em] text-white shadow-sm">
                   <Gift size={12} strokeWidth={2.4} aria-hidden />
                   2×1
                 </span>
@@ -127,14 +124,14 @@ export function Pricing({
             <article
               key={plan.key}
               className={cn(
-                "relative flex flex-col rounded-3xl border p-6 shadow-soft sm:p-7",
+                "relative flex flex-col rounded-2xl border p-6 sm:p-7",
                 plan.destacado
-                  ? "border-ink bg-ink text-white shadow-card"
+                  ? "border-ink bg-ink text-white"
                   : "border-ink/10 bg-white",
               )}
             >
               {plan.destacado ? (
-                <span className="absolute right-5 top-5 rounded-full bg-verde-400 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-verde-950">
+                <span className="absolute right-5 top-5 rounded-full bg-verde-400 px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] text-verde-950">
                   Más popular
                 </span>
               ) : null}
@@ -177,7 +174,7 @@ export function Pricing({
               {plan.usd > 0 && (
                 <p
                   className={cn(
-                    "mt-1 text-[11px] leading-snug",
+                    "mt-1 text-xs leading-snug",
                     plan.destacado ? "text-white/55" : "text-ink-soft/75",
                   )}
                 >

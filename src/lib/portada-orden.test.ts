@@ -15,6 +15,7 @@ function lugar(id: string, aDomicilio = false): LugarPortada {
     city: "Santiago de Cuba",
     province: "Santiago de Cuba",
     logoUrl: null,
+    foto: null,
     colorMarca: null,
     abierto: true,
     horarioTexto: "",

@@ -48,14 +48,11 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
     <section id="ya-estan" className="scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Ya están en La Verde
-          </p>
           <Reveal
             as="h2"
-            text="Negocios de verdad, con su permiso."
-            accent="su permiso"
-            className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+            text="Ya están en La Verde."
+            accent="La Verde"
+            className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
           />
         </div>
 
@@ -78,7 +75,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
                   ) : (
                     <span
                       aria-hidden
-                      className="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
+                      className="grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold text-white"
                       style={{ backgroundColor: negocio.colorMarca ?? "#0F7A41" }}
                     >
                       {iniciales(negocio.name)}
@@ -93,7 +90,7 @@ export function PruebaSocial({ datos }: { datos: Datos }) {
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:gap-10">
           {testimonio && (
-            <figure className="rounded-3xl border border-ink/10 bg-white p-6 shadow-soft sm:p-8">
+            <figure className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-8">
               <Quote size={22} className="text-verde-500" aria-hidden />
               <blockquote className="mt-4 font-lv-display text-lg leading-snug text-ink text-pretty sm:text-xl">
                 «{testimonio.texto}»

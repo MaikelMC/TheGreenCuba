@@ -56,7 +56,7 @@ export function ServicesPicker({ catalogo }: { catalogo: Catalogo }) {
 
   return (
     <Dialog open={abierto} onOpenChange={setAbierto}>
-      <div className="mt-4 flex flex-col gap-4 rounded-3xl border border-dashed border-ink/15 bg-sand/40 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+      <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-dashed border-ink/15 bg-sand/40 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div>
           <p className="font-lv-display text-lg font-bold tracking-[-0.02em] text-ink">
             ¿Solo necesitas una cosa?
@@ -132,7 +132,7 @@ export function ServicesPicker({ catalogo }: { catalogo: Catalogo }) {
                           {precioUsd(modulo.usd)}{" "}
                           <span className="text-xs font-semibold text-ink-soft">USD</span>
                         </span>
-                        <span className="block text-[10px] leading-tight text-ink-soft/60">
+                        <span className="block text-xs leading-tight text-ink-soft/60">
                           /mes
                         </span>
                       </span>
@@ -143,14 +143,14 @@ export function ServicesPicker({ catalogo }: { catalogo: Catalogo }) {
                     </span>
 
                     <div className="mt-1.5 flex items-center gap-3">
-                      <span className="text-[11px] text-ink-soft/50">
+                      <span className="text-xs text-ink-soft/50">
                         {textoCup(modulo.usd, catalogo)} / mes
                       </span>
                       {MODULO_A_SERVICIO[clave] && (
                         <Link
                           href={`/servicios/${MODULO_A_SERVICIO[clave]}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex items-center gap-0.5 text-[11px] font-medium text-verde-600 hover:text-verde-700"
+                          className="inline-flex items-center gap-0.5 text-xs font-medium text-verde-600 hover:text-verde-700"
                         >
                           Ver cómo funciona
                           <ArrowUpRight size={11} strokeWidth={2.5} />

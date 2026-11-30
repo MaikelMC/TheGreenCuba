@@ -13,14 +13,11 @@ export function ComoFunciona() {
     <section id="como-funciona-negocios" className="scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Cómo funciona
-          </p>
           <Reveal
             as="h2"
             text="Tres pasos y estás dentro."
             accent="estás dentro"
-            className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+            className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
           />
         </div>
 
@@ -33,7 +30,7 @@ export function ComoFunciona() {
             return (
               <li
                 key={paso.titulo}
-                className="flex flex-col rounded-3xl border border-ink/10 bg-white p-6 shadow-soft sm:p-7"
+                className="flex flex-col rounded-2xl border border-ink/10 bg-white p-6 sm:p-7"
               >
                 <span className="grid size-9 place-items-center rounded-full bg-verde-600 font-lv-display text-sm font-bold text-white">
                   {i + 1}

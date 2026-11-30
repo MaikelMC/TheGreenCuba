@@ -91,7 +91,7 @@ function Fundadores() {
         return (
           <li
             key={persona.nombre}
-            className="flex items-center gap-4 rounded-3xl border border-ink/10 bg-white p-4 shadow-soft sm:gap-5 sm:p-5"
+            className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-white p-4 sm:gap-5 sm:p-5"
           >
             {persona.foto ? (
               <Image
@@ -201,7 +201,7 @@ export function Kynari({
                   `#D4AF37` sobre oscuro, que es la regla del antetítulo. Va en
                   CSS y no en `dark:` porque el tema del proyecto se activa con
                   `data-theme`, no con la clase `.dark`. */}
-              <p className="kynari-eyebrow lv-mono text-[11px] uppercase tracking-[0.2em]">
+              <p className="kynari-eyebrow lv-mono text-xs uppercase tracking-[0.2em]">
                 Quién está detrás
               </p>
             </div>
@@ -246,7 +246,7 @@ export function Kynari({
             </p>
           </div>
 
-          <div className={`rounded-3xl border ${DORADO_BORDE} bg-sand p-5 shadow-soft sm:p-6`}>
+          <div className={`rounded-2xl border ${DORADO_BORDE} bg-sand p-5 sm:p-6`}>
             <Fundadores />
             <p className="mt-5 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft/75">
               También hacemos

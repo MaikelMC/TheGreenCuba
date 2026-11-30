@@ -18,14 +18,11 @@ export function GuiasCiudad({ ciudad }: { ciudad: string }) {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-              Guías
-            </p>
             <Reveal
               as="h2"
               text={`Guías de ${ciudad}.`}
               accent={ciudad}
-              className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+              className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
             />
           </div>
           <Link
@@ -42,7 +39,7 @@ export function GuiasCiudad({ ciudad }: { ciudad: string }) {
             <li key={guia.slug}>
               <Link
                 href={guiaPath(guia.slug)}
-                className="group flex h-full flex-col rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
+                className="group flex h-full flex-col rounded-2xl border border-ink/10 bg-white p-4 transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300"
               >
                 <span className="font-lv-display text-base font-semibold leading-snug text-ink group-hover:text-verde-700">
                   {guia.titulo}

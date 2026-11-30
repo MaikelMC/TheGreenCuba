@@ -35,11 +35,8 @@ export function FAQUsuarios() {
     <section id="preguntas" className="scroll-mt-24 py-14 sm:py-20">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Preguntas frecuentes
-          </p>
-          <h2 className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
-            Antes de buscar.
+          <h2 className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
+            Preguntas frecuentes.
           </h2>
         </div>
         <AcordeonPreguntas preguntas={PREGUNTAS_USUARIOS} abrirPrimera />

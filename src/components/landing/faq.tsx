@@ -72,7 +72,7 @@ export function AcordeonPreguntas({
         <details
           key={p.pregunta}
           open={abrirPrimera && i === 0}
-          className="group rounded-3xl border border-ink/10 bg-white px-5 py-4 shadow-soft transition-colors duration-300 open:border-verde-300/70 sm:px-6"
+          className="group rounded-2xl border border-ink/10 bg-white px-5 py-4 transition-colors duration-300 open:border-verde-300/70 sm:px-6"
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-lv-display text-base font-semibold text-ink marker:content-none [&::-webkit-details-marker]:hidden">
             {p.pregunta}

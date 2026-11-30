@@ -47,6 +47,8 @@ export interface LugarPortada {
   city: string;
   province: string;
   logoUrl: string | null;
+  /** La foto de portada del negocio (o la primera), para la tarjeta. */
+  foto: string | null;
   colorMarca: string | null;
   abierto: boolean;
   /** «Cierra a las 18:00» o «Hoy cerrado», ya en palabras. */
@@ -168,6 +170,7 @@ function aLugar(
     city: place.city ?? "",
     province: place.province ?? "",
     logoUrl: place.logoUrl ?? null,
+    foto: (place.photos?.find((p) => p.isCover) ?? place.photos?.[0])?.url ?? null,
     colorMarca: place.colorMarca ?? null,
     abierto,
     horarioTexto: horarioTexto(place, abierto),

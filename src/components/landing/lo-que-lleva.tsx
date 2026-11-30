@@ -25,10 +25,7 @@ export function LoQueLleva() {
     <section id="ejemplos" className="scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            A tu medida
-          </p>
-          <h2 className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
+          <h2 className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
             Lo que puede llevar tu pack.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft/75 text-pretty">
@@ -43,7 +40,7 @@ export function LoQueLleva() {
             return (
               <li
                 key={bloque.titulo}
-                className="flex gap-4 rounded-3xl border border-ink/10 bg-white p-6 shadow-soft"
+                className="flex gap-4 rounded-2xl border border-ink/10 bg-white p-6"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-verde-600 text-white">
                   <Icono size={19} strokeWidth={1.9} aria-hidden />

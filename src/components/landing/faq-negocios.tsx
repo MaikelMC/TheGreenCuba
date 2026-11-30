@@ -21,10 +21,7 @@ export function FAQNegocios() {
     <section id="preguntas" className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Preguntas frecuentes
-          </p>
-          <h2 className="mt-3 font-lv-display text-[clamp(30px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
+          <h2 className="font-lv-display text-[clamp(30px,4.5vw,48px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance">
             Lo que todo dueño pregunta.
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft/75 text-pretty">

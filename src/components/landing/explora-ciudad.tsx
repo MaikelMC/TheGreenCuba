@@ -27,14 +27,11 @@ export function ExploraCiudad({
   return (
     <section className="py-8 sm:py-12">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-          Explora
-        </p>
         <Reveal
           as="h2"
           text={`Explora ${ciudad}.`}
           accent={ciudad}
-          className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+          className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
         />
 
         <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -42,7 +39,7 @@ export function ExploraCiudad({
             <li key={categoria.label}>
               <Link
                 href={categoria.href} data-evento="landing_category_click" data-meta-tipo="categoria" data-meta-valor={categoria.label}
-                className="group flex h-full items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300 hover:shadow-card"
+                className="group flex h-full items-center gap-3 rounded-2xl border border-ink/10 bg-white p-4 transition duration-300 ease-outquint hover:-translate-y-0.5 hover:border-verde-300"
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-verde-50 text-verde-600">
                   <CategoryIcon icon={categoria.icon} size={18} strokeWidth={1.9} />

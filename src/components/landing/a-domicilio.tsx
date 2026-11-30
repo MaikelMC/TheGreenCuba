@@ -27,14 +27,11 @@ export function ADomicilio({
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-              A domicilio
-            </p>
             <Reveal
               as="h2"
-              text="Que te lo lleven a casa."
-              accent="a casa"
-              className="mt-3 font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+              text="A domicilio, hasta tu casa."
+              accent="A domicilio"
+              className="font-lv-display text-[clamp(26px,4vw,42px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
             />
           </div>
           <Link
@@ -57,13 +54,13 @@ export function ADomicilio({
             data-evento="landing_place_click"
             data-negocio={primero.id}
             data-meta-seccion="domicilio_destacado"
-            className="group flex items-center gap-3.5 self-start rounded-2xl border-2 border-verde-300 bg-verde-50 p-3.5 shadow-soft transition duration-300 ease-outquint hover:-translate-y-0.5 hover:shadow-card sm:gap-4 sm:p-4"
+            className="group flex items-center gap-3.5 self-start rounded-2xl border-2 border-verde-300 bg-verde-50 p-3.5 transition duration-300 ease-outquint hover:-translate-y-0.5 sm:gap-4 sm:p-4"
           >
             <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-white text-verde-600 shadow-soft">
-              {primero.logoUrl ? (
+              {primero.foto || primero.logoUrl ? (
                 <Image
-                  src={primero.logoUrl}
-                  alt={`Logo de ${primero.name}`}
+                  src={(primero.foto || primero.logoUrl)!}
+                  alt={`${primero.foto ? "Foto" : "Logo"} de ${primero.name}`}
                   fill
                   sizes="64px"
                   className="object-cover"
@@ -73,7 +70,7 @@ export function ADomicilio({
               )}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1 rounded-full bg-verde-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-verde-600 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.08em] text-white">
                 {primeroEsTop ? (
                   <Crown size={10} aria-hidden />
                 ) : (
@@ -105,7 +102,7 @@ export function ADomicilio({
                     data-evento="landing_place_click"
                     data-negocio={lugar.id}
                     data-meta-seccion="domicilio"
-                    className="group flex min-h-11 items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 shadow-soft transition duration-300 ease-outquint hover:border-verde-300 hover:shadow-card"
+                    className="group flex min-h-11 items-center gap-3 rounded-2xl border border-ink/10 bg-white p-3.5 transition duration-300 ease-outquint hover:border-verde-300"
                   >
                     <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-verde-50 text-verde-600">
                       {lugar.logoUrl ? (

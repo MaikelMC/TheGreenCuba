@@ -35,7 +35,7 @@ export function Hero() {
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-16">
           <div className="mx-auto max-w-3xl text-center lg:col-start-1 lg:row-start-1 lg:mx-0 lg:max-w-none lg:text-left">
-            <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
+            <p className="lv-mono text-xs uppercase tracking-[0.2em] text-verde-700">
               En toda Cuba
             </p>
 
@@ -62,7 +62,7 @@ export function Hero() {
               data-evento="landing_search"
               method="get"
               role="search"
-              className="flex items-center gap-2 rounded-full border border-ink/10 bg-white p-1.5 pl-4 shadow-card transition focus-within:border-verde-400 focus-within:ring-2 focus-within:ring-verde-400/25 lg:p-2 lg:pl-5"
+              className="flex items-center gap-2 rounded-full border border-ink/10 bg-white p-1.5 pl-4 transition focus-within:border-verde-400 focus-within:ring-2 focus-within:ring-verde-400/25 lg:p-2 lg:pl-5"
             >
               <label htmlFor="portada-q" className="sr-only">
                 Qué buscas

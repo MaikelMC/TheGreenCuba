@@ -12,12 +12,8 @@ export function CTANegocios() {
   return (
     <section className="pb-20 pt-4 sm:pb-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-16 text-center sm:px-12 sm:py-20">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(circle_at_20%_10%,rgba(53,175,109,0.35),transparent_45%),radial-gradient(circle_at_85%_0%,rgba(15,122,65,0.35),transparent_45%)]"
-          />
-          <div className="relative mx-auto max-w-3xl">
+        <div className="rounded-2xl bg-ink px-6 py-16 text-center sm:px-12 sm:py-20">
+          <div className="mx-auto max-w-3xl">
             <Reveal
               as="h2"
               text="¿Listo para estar en La Verde?"

@@ -20,19 +20,16 @@ export function NegocioCTA() {
   return (
     <section className="py-8 sm:py-12">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-        <div className="relative overflow-hidden rounded-3xl border border-verde-300/60 bg-verde-50 p-6 sm:p-9">
+        <div className="relative overflow-hidden rounded-2xl border border-verde-300/60 bg-verde-50 p-6 sm:p-9">
           <div className="max-w-2xl">
-            <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-              ¿Tienes un negocio?
-            </p>
             <Reveal
               as="h2"
-              text="Que te encuentren, te pidan y vuelvan."
-              accent="vuelvan"
-              className="mt-3 font-lv-display text-[clamp(24px,3.5vw,36px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
+              text="¿Tienes un negocio?"
+              accent="negocio"
+              className="font-lv-display text-[clamp(24px,3.5vw,36px)] font-bold leading-[1.05] tracking-[-0.03em] text-ink text-balance"
             />
             <p className="mt-3 text-sm leading-relaxed text-ink-soft/80 sm:text-base">
-              Tu ficha en el mapa, tu carta con QR y los pedidos por WhatsApp.
+              Que te encuentren, te pidan y vuelvan. Tu ficha en el mapa, tu carta con QR y los pedidos por WhatsApp.
               Empiezas gratis.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">

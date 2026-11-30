@@ -111,10 +111,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
     <section id={id} className="scroll-mt-24 py-20 sm:py-28">
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="mb-10 max-w-2xl">
-          <p className="lv-mono text-[11px] uppercase tracking-[0.2em] text-verde-700">
-            Diagnóstico gratuito
-          </p>
-          <h2 className="mt-3 font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.08] tracking-[-0.03em] text-ink text-balance">
+          <h2 className="font-lv-display text-[clamp(28px,4.5vw,48px)] font-bold leading-[1.08] tracking-[-0.03em] text-ink text-balance">
             ¿Qué necesita exactamente tu negocio?
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft/75 text-pretty">
@@ -127,7 +124,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
           {/* Formulario */}
           <div
             className={cn(
-              "rounded-3xl border border-ink/10 bg-white p-6 shadow-soft sm:p-8",
+              "rounded-2xl border border-ink/10 bg-white p-6 sm:p-8",
               estado === "resultado" && "lg:self-start",
             )}
           >
@@ -333,7 +330,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
           {/* Resultados */}
           <div>
             {estado === "idle" && (
-              <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-ink/15 p-10">
+              <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-ink/15 p-10">
                 <p className="max-w-[36ch] text-center text-sm text-ink-soft/75">
                   Con lo que nos cuentes, la IA arma el pack que te sirve y te
                   decimos cuánto cuesta.
@@ -342,7 +339,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
             )}
 
             {estado === "cargando" && (
-              <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-ink/15 p-10">
+              <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-ink/15 p-10">
                 <div className="flex flex-col items-center gap-3">
                   <Loader2 size={24} className="animate-spin text-verde-600" aria-hidden />
                   <p className="text-sm text-ink-soft/70">Analizando tu negocio…</p>
@@ -351,7 +348,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
             )}
 
             {estado === "error" && (
-              <div className="flex h-full items-center justify-center rounded-3xl border border-dashed border-red-200 p-10 dark:border-red-900/50">
+              <div className="flex h-full items-center justify-center rounded-2xl border border-dashed border-red-200 p-10 dark:border-red-900/50">
                 <p className="text-center text-sm text-ink-soft/70">
                   No se pudo enviar. Revisa los datos e inténtalo otra vez.
                 </p>
@@ -371,7 +368,7 @@ export function Recomendador({ id = "diagnostico" }: { id?: string }) {
 function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendacion }) {
   if (resultado.servicios.length === 0) {
     return (
-      <div className="rounded-3xl border border-ink/10 bg-sand/40 p-6 sm:p-8">
+      <div className="rounded-2xl border border-ink/10 bg-sand/40 p-6 sm:p-8">
         <p className="font-lv-display text-base font-semibold text-ink">
           Recibimos tu solicitud.
         </p>
@@ -463,17 +460,17 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
 
 function TarjetaYa({ servicio }: { servicio: ServicioRecomendadoYa }) {
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white p-5 shadow-soft">
+    <div className="rounded-2xl border border-ink/10 bg-white p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-lv-display text-sm font-semibold text-ink">
           {servicio.nombre}
         </span>
         {servicio.esIncluido ? (
-          <span className="rounded-full bg-sand-deep px-2 py-0.5 text-[11px] font-medium text-ink-soft/70">
+          <span className="rounded-full bg-sand-deep px-2 py-0.5 text-xs font-medium text-ink-soft/70">
             Incluido en {servicio.nombreModulo}
           </span>
         ) : (
-          <span className="rounded-full bg-verde-100 px-2 py-0.5 text-[11px] font-medium text-verde-700">
+          <span className="rounded-full bg-verde-100 px-2 py-0.5 text-xs font-medium text-verde-700">
             ${precioStr(servicio.precioUsd)}/mes
           </span>
         )}
@@ -513,7 +510,7 @@ function TarjetaProximo({ servicio }: { servicio: ServicioRecomendadoProximo }) 
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-[11px] font-semibold text-verde-700 transition hover:bg-verde-50"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-xs font-semibold text-verde-700 transition hover:bg-verde-50"
         >
           <MessageCircle size={12} aria-hidden />
           Contactar al equipo
