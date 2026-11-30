@@ -15,8 +15,7 @@ import {
 } from "@/content/diagnostico-landing";
 import type {
   RespuestaRecomendacion,
-  ServicioRecomendadoYa,
-  ServicioRecomendadoProximo,
+  ServicioRecomendado,
 } from "@/app/api/recomendar-servicios/route";
 
 type Estado = "idle" | "cargando" | "resultado" | "error";
@@ -391,15 +390,10 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
     );
   }
 
-  const hayProximos = resultado.servicios.some((s) => s.esProximo);
-  const serviciosYa = resultado.servicios.filter(
-    (s): s is ServicioRecomendadoYa => !s.esProximo,
-  );
-
   /* Los módulos del pack recomendado viajan a onboarding en la URL, igual que
      el selector de servicios y las tarjetas de plan. Sin esto, el diagnóstico
      se perdía al registrarse y el usuario llegaba a onboarding en blanco. */
-  const modulos = [...new Set(serviciosYa.map((s) => s.claveModulo))];
+  const modulos = [...new Set(resultado.servicios.map((s) => s.claveModulo))];
   const registerHref =
     modulos.length > 0
       ? `/register?next=${encodeURIComponent(`/onboarding?modulos=${modulos.join(",")}`)}`
@@ -407,13 +401,9 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
 
   return (
     <div className="flex flex-col gap-4">
-      {resultado.servicios.map((s, i) =>
-        s.esProximo ? (
-          <TarjetaProximo key={i} servicio={s} />
-        ) : (
-          <TarjetaYa key={s.slug} servicio={s} />
-        ),
-      )}
+      {resultado.servicios.map((s) => (
+        <TarjetaYa key={s.slug} servicio={s} />
+      ))}
 
       <div className="mt-2 rounded-2xl border border-verde-200 bg-verde-50 px-6 py-5">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -421,15 +411,15 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
             <p className="text-xs font-medium uppercase tracking-wider text-verde-700">
               Pack recomendado
             </p>
-            {serviciosYa.length > 0 ? (
+            {resultado.servicios.length > 0 ? (
               <>
                 <p className="mt-1 font-lv-display text-2xl font-bold text-ink">
                   ${precioStr(resultado.totalUsd)}
                   <span className="ml-1 text-sm font-normal text-ink-soft/75">/ mes</span>
                 </p>
                 <p className="mt-0.5 text-xs text-ink-soft/75">
-                  {serviciosYa.length} servicio{serviciosYa.length !== 1 ? "s" : ""} activos
-                  {hayProximos && " · más al hablar con el equipo"}
+                  {resultado.servicios.length} servicio
+                  {resultado.servicios.length !== 1 ? "s" : ""} activos
                 </p>
               </>
             ) : (
@@ -458,7 +448,7 @@ function ResultadoRecomendacion({ resultado }: { resultado: RespuestaRecomendaci
   );
 }
 
-function TarjetaYa({ servicio }: { servicio: ServicioRecomendadoYa }) {
+function TarjetaYa({ servicio }: { servicio: ServicioRecomendado }) {
   return (
     <div className="rounded-2xl border border-ink/10 bg-white p-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -491,31 +481,4 @@ function TarjetaYa({ servicio }: { servicio: ServicioRecomendadoYa }) {
   );
 }
 
-function TarjetaProximo({ servicio }: { servicio: ServicioRecomendadoProximo }) {
-  const texto = `Hola, me interesa implementar "${servicio.nombre}" en mi negocio a través de La Verde. ¿Podemos hablar?`;
-  const whatsappUrl = `${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(texto)}`;
 
-  return (
-    <div className="rounded-2xl border border-dashed border-ink/15 bg-white p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <span className="font-lv-display text-sm font-semibold text-ink">
-            {servicio.nombre}
-          </span>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-soft/75">
-            {servicio.explicacion}
-          </p>
-        </div>
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-xs font-semibold text-verde-700 transition hover:bg-verde-50"
-        >
-          <MessageCircle size={12} aria-hidden />
-          Contactar al equipo
-        </a>
-      </div>
-    </div>
-  );
-}

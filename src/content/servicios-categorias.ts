@@ -7,8 +7,10 @@
  * con un pack armado con los módulos que de verdad la completan.
  *
  * `estado: "proximo"` no es un descuento ni una versión beta: es un servicio
- * que todavía no existe en La Verde. Se enseña para que el dueño sepa que va a
- * estar, y su CTA es «Avísame» por WhatsApp, no un cobro.
+ * que todavía no existe en La Verde. **No se publica**: la página `/servicios`
+ * solo pinta los `"ya"`, y el listado de próximos se queda en el panel de
+ * administración (`/admin/servicios`) para no enseñar el plan de producto a la
+ * competencia.
  *
  * `modulo` y `plan` dicen con qué pieza del catálogo de `src/lib/plans.ts` se
  * activa. Un servicio sin ninguno de los dos es de Gratis: no hay nada que
@@ -668,9 +670,3 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
   },
 ];
 
-/** Los packs estándar se enseñan en todas las categorías. */
-export const PACKS_ESTANDAR: readonly Pack[] = [
-  "esencial",
-  "publicidad_max",
-  "pro",
-];

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { getAppUser } from "@/lib/auth/user";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import { ownerPlaces } from "@/lib/db/queries";
-import { CATEGORIAS } from "@/content/servicios-categorias";
+import {
+  CATEGORIAS,
+  type CategoriaServicios,
+} from "@/content/servicios-categorias";
 import { CatalogoServicios } from "@/components/servicios/catalogo-servicios";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
 
@@ -15,7 +18,19 @@ import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
  * negocio, y el pack elegido viaja en la URL hasta esa sección.
  */
 
-const SERVICIOS_TOTALES = CATEGORIAS.reduce(
+/* Lo que se publica. El filtro vive aquí, en el servidor, y no en el
+   componente de cliente: los servicios `"proximo"` no deben viajar al
+   navegador ni dentro del bundle. */
+const CATEGORIAS_PUBLICAS: readonly CategoriaServicios[] = CATEGORIAS.map(
+  (categoria) => ({
+    ...categoria,
+    servicios: categoria.servicios.filter(
+      (servicio) => servicio.estado === "ya",
+    ),
+  }),
+).filter((categoria) => categoria.servicios.length > 0);
+
+const SERVICIOS_TOTALES = CATEGORIAS_PUBLICAS.reduce(
   (suma, categoria) => suma + categoria.servicios.length,
   0,
 );
@@ -58,14 +73,9 @@ export default async function ServiciosPage() {
         </h1>
         <p className="mt-4 text-lead text-ink-soft/75">
           El catálogo completo, agrupado por tipo de negocio. Cada categoría
-          trae lo que ya existe, lo que está por llegar y un pack armado con los
-          servicios que la completan. Elige uno suelto o un pack: se paga al mes
-          y se cambia cuando quieras.
-        </p>
-        <p className="mt-3 text-small text-ink-soft/60">
-          Lo marcado como <span className="font-semibold text-ink-soft/80">Próximamente</span>{" "}
-          todavía no está en La Verde. Puedes pedir que te avisemos por WhatsApp
-          el día que salga.
+          trae lo que ya puedes contratar y un pack armado con los servicios que
+          la completan. Elige uno suelto o un pack: se paga al mes y se cambia
+          cuando quieras.
         </p>
 
         <div className="mt-5">
@@ -90,6 +100,7 @@ export default async function ServiciosPage() {
 
       <CatalogoServicios
         catalogo={catalogo}
+        categorias={CATEGORIAS_PUBLICAS}
         autenticado={Boolean(usuario)}
         tieneNegocio={tieneNegocio}
       />

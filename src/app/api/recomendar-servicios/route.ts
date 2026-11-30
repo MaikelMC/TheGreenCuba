@@ -20,8 +20,7 @@ const RATE_WINDOW_MS = 60 * 1000;
 // ── Tipos de respuesta ────────────────────────────────────────────────────────
 
 /** Servicio que ya existe en La Verde (con precio y ficha). */
-export type ServicioRecomendadoYa = {
-  esProximo: false;
+export type ServicioRecomendado = {
   slug: string;
   ficha: string | null;
   nombre: string;
@@ -38,18 +37,9 @@ export type ServicioRecomendadoYa = {
   esIncluido: boolean;
 };
 
-/** Servicio próximo: todavía no existe, se contacta al equipo. */
-export type ServicioRecomendadoProximo = {
-  esProximo: true;
-  nombre: string;
-  explicacion: string;
-};
-
-export type ServicioRecomendado = ServicioRecomendadoYa | ServicioRecomendadoProximo;
-
 export type RespuestaRecomendacion = {
   servicios: ServicioRecomendado[];
-  /** Suma de módulos únicos ya disponibles. Los próximos no suman. */
+  /** Suma de módulos únicos de servicios ya disponibles. */
   totalUsd: number;
   /** `true` cuando la solicitud quedó guardada para administración. */
   guardada?: boolean;
@@ -64,27 +54,6 @@ const CATALOGO_YA = SERVICIOS.map((s) => {
   return `  ya:"${s.slug}" nombre:"${s.nombre}" precio:$${precioUsd}/mes desc:"${s.descripcionCorta}"`;
 }).join("\n");
 
-/**
- * Genera el bloque de servicios próximos para el prompt, filtrando por la
- * categoría del usuario. Incluye siempre los de "cualquier-negocio" porque son
- * transversales, y añade los específicos de la categoría elegida.
- */
-function catalogoProximo(categoriaSlug: string): string {
-  const slugs = new Set([categoriaSlug, "cualquier-negocio"]);
-  const nombres = new Set<string>();
-  const lineas: string[] = [];
-
-  for (const cat of CATEGORIAS) {
-    if (!slugs.has(cat.slug)) continue;
-    for (const s of cat.servicios) {
-      if (s.estado !== "proximo" || nombres.has(s.nombre)) continue;
-      nombres.add(s.nombre);
-      lineas.push(`  proximo:"${s.nombre}" nombre:"${s.nombre}"`);
-    }
-  }
-  return lineas.join("\n");
-}
-
 /** La recomendación vacía: la solicitud se guarda aunque la IA no conteste. */
 const SIN_RECOMENDACION: RespuestaRecomendacion = { servicios: [], totalUsd: 0 };
 
@@ -96,19 +65,14 @@ const SIN_RECOMENDACION: RespuestaRecomendacion = { servicios: [], totalUsd: 0 }
  * guarda igual y administración la atiende a mano.
  */
 async function recomendar(
-  categoriaSlug: string,
   categoriaLabel: string,
   problemas: string,
 ): Promise<RespuestaRecomendacion> {
-  const proximo = catalogoProximo(categoriaSlug);
   const system = `Eres un consultor de La Verde, una app cubana para negocios locales.
 Recomienda entre 3 y 5 servicios que mejor encajen con el negocio descrito.
 
 Servicios disponibles (ya existen en La Verde):
 ${CATALOGO_YA}
-
-Servicios próximos para esta categoría (en desarrollo, el negocio los puede solicitar):
-${proximo || "  (ninguno específico para esta categoría)"}
 
 Responde SOLO con JSON válido, con esta forma exacta:
 {
@@ -118,13 +82,13 @@ Responde SOLO con JSON válido, con esta forma exacta:
 }
 
 Reglas:
-- Para servicios existentes: usa el valor del campo ya:"..." como id (ej. "carta-y-qr").
-- Para servicios próximos: usa el valor del campo proximo:"..." como id (ej. "Sistema de gestión: inventario, caja y reportes"). El id DEBE ser exactamente el texto del campo proximo:"...".
+- Usa el valor del campo ya:"..." como id (ej. "carta-y-qr").
+- No recomiendes nada que no esté en la lista. Si un servicio no aparece, no existe.
 - La explicación: 1–2 frases concretas sobre por qué ayuda A ESTE negocio, mencionando sus problemas o su forma de trabajar.
 - No repitas el nombre del servicio en la explicación.
 - Ordena de mayor a menor impacto esperado para ese negocio.
 - Devuelve entre 3 y 5 servicios, ni más ni menos.
-- Mezcla servicios existentes y próximos cuando tenga sentido.`;
+- Todos los servicios recomendados tienen que estar en la lista de disponibles.`;
 
   const user = `Tipo de negocio: ${categoriaLabel}
 Lo que quiere resolver: ${problemas.slice(0, 800)}`;
@@ -137,11 +101,6 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
   });
 
   if (!Array.isArray(data?.servicios)) return SIN_RECOMENDACION;
-
-  // Recopila los ids de servicios próximos de la categoría para validar
-  const idsProximos = new Set(
-    proximo.match(/proximo:"([^"]+)"/g)?.map((m) => m.slice(9, -1)) ?? [],
-  );
 
   const slugsVistos = new Set<string>();
   const modulosUsados = new Set<ClaveModulo>();
@@ -190,7 +149,6 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
       }
 
       servicios.push({
-        esProximo: false,
         slug: servicioYa.slug,
         ficha: fichaSlug,
         nombre: servicioYa.nombre,
@@ -200,18 +158,6 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
         claveModulo,
         nombreModulo: MODULOS[claveModulo].nombre,
         esIncluido,
-      });
-      continue;
-    }
-
-    // ── Servicio próximo ──
-    if (idsProximos.has(item.id)) {
-      if (slugsVistos.has(item.id)) continue;
-      slugsVistos.add(item.id);
-      servicios.push({
-        esProximo: true,
-        nombre: item.id,
-        explicacion,
       });
     }
   }
@@ -256,7 +202,7 @@ export async function POST(req: NextRequest) {
 
   let respuesta: RespuestaRecomendacion;
   try {
-    respuesta = await recomendar(categoriaSlug, categoria, problemas);
+    respuesta = await recomendar(categoria, problemas);
   } catch (err) {
     console.error("[api/recomendar-servicios]", err);
     respuesta = SIN_RECOMENDACION;

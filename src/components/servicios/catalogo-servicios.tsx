@@ -4,14 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Check, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { whatsappHref } from "@/lib/contact-links";
-import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import {
-  PACKS_ESTANDAR,
-  CATEGORIAS,
   type CategoriaServicios,
   type ServicioCatalogo,
 } from "@/content/servicios-categorias";
+import { PACKS_ESTANDAR } from "@/content/packs-estandar";
 import {
   textoCup,
   type Catalogo,
@@ -26,9 +23,28 @@ function precioUsd(usd: number) {
 
 interface Props {
   catalogo: Catalogo;
+  /**
+   * Solo las categorías y servicios que se publican. Las filtra el servidor:
+   * los `"proximo"` no viajan al navegador ni en el HTML ni en el bundle.
+   */
+  categorias: readonly CategoriaServicios[];
   autenticado: boolean;
   /** Tiene algún negocio dado de alta: puede ir directo al pago. */
   tieneNegocio: boolean;
+}
+
+/** Une varias listas sin repetir, por nombre. */
+function unir(listas: readonly (readonly ServicioCatalogo[])[]): ServicioCatalogo[] {
+  const vistos = new Set<string>();
+  const todos: ServicioCatalogo[] = [];
+  for (const lista of listas) {
+    for (const servicio of lista) {
+      if (vistos.has(servicio.nombre)) continue;
+      vistos.add(servicio.nombre);
+      todos.push(servicio);
+    }
+  }
+  return todos;
 }
 
 /**
@@ -40,62 +56,48 @@ interface Props {
  * antes por el alta —QvaPay cobra a nombre de un negocio, así que no hay
  * factura posible sin él— y la elección viaja en la URL hasta esa sección.
  *
- * Los servicios de `estado: "proximo"` no se venden: se enseñan con su etiqueta
- * y el CTA es pedir el aviso por WhatsApp.
+ * Los servicios de `estado: "proximo"` no se publican: se listan solo en el
+ * panel de administración (`/admin/servicios`). La página pública recibe ya
+ * filtradas las categorías, así que los próximos no viajan al navegador.
  */
-/** Lo que sirve a cualquier negocio: no es un filtro, va dentro de todos. */
-const GENERAL = CATEGORIAS.find((c) => c.slug === "cualquier-negocio");
-const ESPECIFICAS = CATEGORIAS.filter((c) => c.slug !== "cualquier-negocio");
-
-/**
- * Une varias listas sin repetir (por nombre) y deja los disponibles delante de
- * los «Próximamente», respetando el orden en que aparecen.
- */
-function unir(listas: readonly (readonly ServicioCatalogo[])[]): ServicioCatalogo[] {
-  const vistos = new Set<string>();
-  const todos: ServicioCatalogo[] = [];
-  for (const lista of listas) {
-    for (const servicio of lista) {
-      if (vistos.has(servicio.nombre)) continue;
-      vistos.add(servicio.nombre);
-      todos.push(servicio);
-    }
-  }
-  return [
-    ...todos.filter((s) => s.estado === "ya"),
-    ...todos.filter((s) => s.estado !== "ya"),
-  ];
-}
-
-/* «Todas» es el catálogo entero en una sola lista, no las categorías una
-   detrás de otra: así se veía solo la primera y parecía que faltaban
-   servicios. Su pack sugerido es el general. */
-const TODAS: CategoriaServicios | null = GENERAL
-  ? {
-      ...GENERAL,
-      slug: "todas",
-      nombre: "Todos los servicios",
-      corto: "Todas",
-      descripcion:
-        "Todo lo que ofrece La Verde. Elige tu tipo de negocio para ver solo lo que te sirve.",
-      servicios: unir(CATEGORIAS.map((c) => c.servicios)),
-    }
-  : null;
-
-export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props) {
+export function CatalogoServicios({
+  catalogo,
+  categorias,
+  autenticado,
+  tieneNegocio,
+}: Props) {
   const [filtro, setFiltro] = useState<string>("todas");
 
+  /* Lo que sirve a cualquier negocio va dentro de todas las categorías. */
+  const general = categorias.find((c) => c.slug === "cualquier-negocio");
+  const especificas = categorias.filter((c) => c.slug !== "cualquier-negocio");
+
+  /* «Todas» es el catálogo entero en una sola lista, no las categorías una
+     detrás de otra: así se veía solo la primera y parecía que faltaban
+     servicios. Su pack sugerido es el general. */
+  const todas: CategoriaServicios | null = general
+    ? {
+        ...general,
+        slug: "todas",
+        nombre: "Todos los servicios",
+        corto: "Todas",
+        descripcion:
+          "Todo lo que ofrece La Verde. Elige tu tipo de negocio para ver solo lo que te sirve.",
+        servicios: unir(categorias.map((c) => c.servicios)),
+      }
+    : null;
+
   /* Una categoría trae lo suyo y además lo que sirve a cualquier negocio. */
-  const elegida = ESPECIFICAS.find((c) => c.slug === filtro);
+  const elegida = especificas.find((c) => c.slug === filtro);
   const visibles: CategoriaServicios[] = elegida
     ? [
         {
           ...elegida,
-          servicios: unir([elegida.servicios, GENERAL?.servicios ?? []]),
+          servicios: unir([elegida.servicios, general?.servicios ?? []]),
         },
       ]
-    : TODAS
-      ? [TODAS]
+    : todas
+      ? [todas]
       : [];
 
   /** El destino de pago (o de alta) con la pieza ya elegida. */
@@ -114,14 +116,6 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
   }
 
   function ctaServicio(servicio: ServicioCatalogo) {
-    if (servicio.estado === "proximo") {
-      const texto = `Hola, quiero saber cuándo estará «${servicio.nombre}» en La Verde`;
-      return {
-        texto: "Avísame",
-        href: `${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(texto)}`,
-        externo: true,
-      };
-    }
     if (servicio.modulo) {
       const dest = hrefPago(undefined, [servicio.modulo]);
       if (autenticado && tieneNegocio) return { texto: "Ir a planes", href: dest, externo: false };
@@ -170,7 +164,7 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
         >
           Todas
         </button>
-        {ESPECIFICAS.map((categoria) => (
+        {especificas.map((categoria) => (
           <button
             key={categoria.slug}
             type="button"
@@ -190,8 +184,7 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
 
       <div className="mt-8 space-y-14">
         {visibles.map((categoria) => {
-          const disponibles = categoria.servicios.filter((s) => s.estado === "ya").length;
-          const enCamino = categoria.servicios.length - disponibles;
+          const total = categoria.servicios.length;
 
           return (
             <section key={categoria.slug} className="scroll-mt-24">
@@ -205,15 +198,13 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
                   </p>
                 </div>
                 <span className="lv-mono rounded-full border border-ink/10 bg-white px-3 py-1 text-[11px] text-ink-soft/70">
-                  {disponibles} disponibles
-                  {enCamino > 0 ? ` · ${enCamino} en camino` : ""}
+                  {total} {total === 1 ? "servicio" : "servicios"}
                 </span>
               </div>
 
               <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {categoria.servicios.map((servicio) => {
                   const cta = ctaServicio(servicio);
-                  const proximo = servicio.estado === "proximo";
                   const lema = servicio.modulo
                     ? catalogo.modulos[servicio.modulo]?.lema
                     : servicio.plan
@@ -228,18 +219,15 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
                       className="flex items-start justify-between gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3"
                     >
                       <div className="min-w-0">
-                        <p className={cn(
-                          "text-small font-medium leading-snug",
-                          proximo ? "text-ink-soft/50" : "text-ink",
-                        )}>
+                        <p className="text-small font-medium leading-snug text-ink">
                           {servicio.nombre}
                         </p>
-                        {lema && !proximo && (
+                        {lema && (
                           <p className="mt-0.5 text-[11px] leading-snug text-ink-soft/55">
                             {lema}
                           </p>
                         )}
-                        {servicio.ficha && !proximo && (
+                        {servicio.ficha && (
                           <Link
                             href={`/servicios/${servicio.ficha}`}
                             className="mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-full border border-ink/10 bg-white px-3 text-[11px] font-semibold text-ink-soft/80 transition duration-300 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/60"
@@ -251,11 +239,7 @@ export function CatalogoServicios({ catalogo, autenticado, tieneNegocio }: Props
                       </div>
 
                       <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
-                        {proximo ? (
-                          <span className="rounded-full bg-sand-deep px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft/70">
-                            Próximamente
-                          </span>
-                        ) : precioUsdVal !== undefined ? (
+                        {precioUsdVal !== undefined ? (
                           <span className="text-right">
                             <span className="block text-[13px] font-bold text-ink">
                               {precioUsd(precioUsdVal)}{" "}
