@@ -21,6 +21,7 @@ import {
   suscripciones,
   users,
 } from "@/lib/db/schema";
+import { semanaDe } from "@/lib/publicaciones";
 
 /**
  * Los contadores de la navegación del panel, en una sola función.
@@ -89,7 +90,15 @@ export async function contarPendientesAdmin(): Promise<ContadoresAdmin> {
     db
       .select({ total })
       .from(publicaciones)
-      .where(ne(publicaciones.estado, "publicada")),
+      /* Solo la semana en curso, que es lo que enseña la cola
+         (`/api/admin/publicaciones`). Contaba también borradores de semanas
+         pasadas: el menú decía «2» y la cola salía vacía. */
+      .where(
+        and(
+          ne(publicaciones.estado, "publicada"),
+          eq(publicaciones.semana, semanaDe(ahora)),
+        ),
+      ),
     db
       .select({
         /* Varias facturas del mismo plan son un solo pendiente comercial. */
