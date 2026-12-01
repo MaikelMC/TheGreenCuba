@@ -99,14 +99,14 @@ export async function guardarConfigFidelidad(
 /**
  * ¿Puede este negocio usar la tarjeta ahora mismo?
  *
- * Pide las dos funciones: sin pedidos guardados no hay nada que sellar, y el
- * candado lo explica en vez de dejar una tarjeta que no suma nunca.
+ * Solo pide la tarjeta: un negocio que atiende en el local sella a mano, sin
+ * pedidos. Con pedidos, además, el sello se suma solo al entregar
+ * (`alCompletarPedido`, que sí exige `whatsapp_pedido`).
  */
 export async function fidelidadActiva(
   placeId: string,
 ): Promise<FidelidadConfig | null> {
   if (!(await tieneFuncion(placeId, "cliente_frecuente"))) return null;
-  if (!(await tieneFuncion(placeId, "whatsapp_pedido"))) return null;
   const config = await configFidelidadDe(placeId);
   return config?.activo ? config : null;
 }
@@ -552,10 +552,8 @@ export async function sellarAMano(
   | { estado: "sin_funcion" }
   | { estado: "inactiva" }
 > {
+  /* Sin pedidos también: es el sello del mostrador. */
   if (!(await tieneFuncion(placeId, "cliente_frecuente"))) {
-    return { estado: "sin_funcion" };
-  }
-  if (!(await tieneFuncion(placeId, "whatsapp_pedido"))) {
     return { estado: "sin_funcion" };
   }
   const config = await configFidelidadDe(placeId);
@@ -884,7 +882,6 @@ export async function sellarClienteExistente(
   | { estado: "sin_funcion" | "inactiva" | "no_encontrado" }
 > {
   if (!(await tieneFuncion(placeId, "cliente_frecuente"))) return { estado: "sin_funcion" };
-  if (!(await tieneFuncion(placeId, "whatsapp_pedido"))) return { estado: "sin_funcion" };
   const config = await configFidelidadDe(placeId);
   if (!config?.activo) return { estado: "inactiva" };
   const cliente = await clientePorId(placeId, clienteId);
@@ -1249,7 +1246,6 @@ export async function tarjetaPublica(token: string): Promise<TarjetaPublica | nu
   if (!fila.fidelidad || !esFidelidadConfig(fila.fidelidad)) return null;
   if (!fila.fidelidad.activo) return null;
   if (!(await tieneFuncion(fila.cliente.placeId, "cliente_frecuente"))) return null;
-  if (!(await tieneFuncion(fila.cliente.placeId, "whatsapp_pedido"))) return null;
 
   const cliente = aClienteTarjeta(fila.cliente);
   const movimientos = await db

@@ -40,7 +40,8 @@ export const clienteFrecuente: ServicioContent = {
   ],
 
   queNecesitas: [
-    "El Flujo de atención de pedidos activo, o contratarlo junto a este servicio. La tarjeta de cliente frecuente se apoya en ese módulo.",
+    "Solo este módulo: si atiendes en el local, das los sellos desde el panel con el teléfono del cliente.",
+    "Si además tienes Reservas y pedidos, el sello se suma solo cada vez que marcas un pedido como entregado.",
   ],
 
   preguntas: [

@@ -134,8 +134,19 @@ test("añadir un módulo que depende de otro añade también el otro", () => {
 });
 
 test("añadir la dependencia quita Menú Pro, que ya va dentro", () => {
-  const r = anadirModulo(["menu_pro"], "cliente_frecuente");
-  assert.deepEqual(r.seleccion.sort(), ["cliente_frecuente", "pedidos_reservas"]);
+  const r = anadirModulo(["menu_pro"], "pedidos_programados");
+  assert.deepEqual(r.seleccion.sort(), ["pedidos_programados", "pedidos_reservas"]);
+});
+
+test("la tarjeta de sellos se contrata sola, sin Reservas y pedidos", () => {
+  assert.deepEqual(anadirModulo([], "cliente_frecuente"), {
+    seleccion: ["cliente_frecuente"],
+    avisos: [],
+  });
+  assert.deepEqual(
+    quitarModulo(["pedidos_reservas", "cliente_frecuente"], "pedidos_reservas").seleccion,
+    ["cliente_frecuente"],
+  );
 });
 
 test("los alternativos se excluyen", () => {
@@ -151,8 +162,8 @@ test("quitar la base quita lo que no funciona sin ella, y lo dice", () => {
     ["pedidos_reservas", "pedidos_programados", "cliente_frecuente", "facebook"],
     "pedidos_reservas",
   );
-  assert.deepEqual(r.seleccion, ["facebook"]);
-  assert.equal(r.avisos.length, 2);
+  assert.deepEqual(r.seleccion, ["cliente_frecuente", "facebook"]);
+  assert.equal(r.avisos.length, 1);
   /* Cambiar a Menú Pro también se lleva lo que dependía de Reservas. */
   const c = anadirModulo(["pedidos_reservas", "pedidos_programados"], "menu_pro");
   assert.deepEqual(c.seleccion, ["menu_pro"]);

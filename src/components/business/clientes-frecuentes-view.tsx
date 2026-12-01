@@ -659,7 +659,6 @@ export function ClientesFrecuentesView({
   onVerPlanes: () => void;
 }) {
   const tieneModulo = funciones.includes("cliente_frecuente");
-  const tienePedidos = funciones.includes("whatsapp_pedido");
   const puedePedidos = esDueno || permisos.includes("pedidos");
   const puedeFicha = esDueno || permisos.includes("ficha");
 
@@ -950,23 +949,6 @@ export function ClientesFrecuentesView({
           <div>
             <h1 className="font-lv-display text-small font-semibold text-ink">Cliente frecuente</h1>
             <p className="text-meta text-ink-soft/75">La tarjeta de sellos entra con el módulo Cliente frecuente.</p>
-          </div>
-        </div>
-        <button type="button" onClick={onVerPlanes} className={cn(BTN_VERDE, "mt-gap-md")}>Ver planes</button>
-      </div>
-    );
-  }
-
-  if (!tienePedidos) {
-    return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-gap-md">
-        <div className="flex items-center gap-gap-sm">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-amber-700">
-            <Lock size={18} strokeWidth={1.8} />
-          </span>
-          <div>
-            <h1 className="font-lv-display text-small font-semibold text-ink">Necesita Pedidos y reservas</h1>
-            <p className="text-meta text-amber-800/85">La tarjeta suma un sello cuando un pedido se marca entregado. Sin pedidos guardados no hay nada que sellar.</p>
           </div>
         </div>
         <button type="button" onClick={onVerPlanes} className={cn(BTN_VERDE, "mt-gap-md")}>Ver planes</button>

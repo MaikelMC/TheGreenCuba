@@ -84,8 +84,8 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     pack: {
       nombre: "Base + asistente",
       lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
-      /* `pedidos_reservas` y no `menu_pro`: ya trae todo Menú Pro, y es el
-         módulo del que depende `cliente_frecuente`. */
+      /* `pedidos_reservas` y no `menu_pro`: ya trae todo Menú Pro, y con él
+         la tarjeta de sellos suma sola al entregar cada pedido. */
       modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
       completa: [
         "Carta ilimitada, sin la marca de La Verde y con «Hoy hay»",

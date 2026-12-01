@@ -314,10 +314,10 @@ export const MODULOS = {
     lema: "Su tarjeta de sellos, ahora en el móvil.",
     texto: [
       "Tarjeta de sellos digital para tus clientes de siempre",
-      "Sellos automáticos al marcar un pedido como entregado",
+      "Sellos desde el panel para quien compra en tu local",
+      "Con Reservas y pedidos, el sello se suma solo al entregar el pedido",
       "Premios por cantidad de compras, canje y ajustes",
       "Pasa a digital las tarjetas impresas que ya usas",
-      "Requiere el módulo Reservas y pedidos",
     ].join("\n"),
     usd: 1.5,
     funciones: ["cliente_frecuente"],
@@ -440,11 +440,13 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
   cliente_frecuente: {
     beneficio: "Premia a los que repiten con una tarjeta de sellos en el móvil.",
     detalles: [
-      "Sellos automáticos al entregar un pedido",
+      "Sellos desde el panel para quien compra en tu local",
       "Premios por número de compras, con canje y ajustes",
       "Pasa a digital las tarjetas de papel que ya usas",
     ],
-    requiere: "pedidos_reservas",
+    /* No depende de Reservas y pedidos: en el local se sella a mano. Con
+       pedidos, el sello se suma solo al entregar. */
+    nota: "Con Reservas y pedidos, el sello se suma solo al entregar el pedido.",
   },
   telegram_botones: {
     beneficio:

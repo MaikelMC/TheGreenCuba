@@ -130,18 +130,6 @@ export function PlansSection({
   /* Para nombrar el servicio en singular; con varios solo se cuenta. */
   const primerModulo = modulosElegidos[0];
 
-  /* La tarjeta de cliente frecuente suma sellos cuando un pedido se marca
-     entregado: sin pedidos no hay nada que sellar. El aviso va aquí, **antes de
-     pagar**, y la tarjeta no se puede contratar sola: se ofrece con el módulo
-     que le da sentido, con los dos precios a la vista. */
-  const tienePedidos =
-    funciones.includes("whatsapp_pedido") ||
-    (planElegido !== null &&
-      PACKS[planElegido].funciones.includes("whatsapp_pedido")) ||
-    /* Entre los módulos, el que trae pedidos es «Reservas y pedidos»: si se
-       está comprando en el mismo momento, no hay nada que avisar. */
-    modulosElegidos.includes("pedidos_reservas");
-
   async function solicitarPack() {
     if (solicitandoPack || serviciosPack.length === 0) return;
     setSolicitandoPack(true);
@@ -308,9 +296,6 @@ export function PlansSection({
       >
         <div className="grid grid-cols-1 gap-gap-md lg:grid-cols-2">
           {(Object.keys(cat.modulos) as ClaveModulo[]).map((clave) => {
-            /* La tarjeta no se vende sola: sin pedidos no suma sellos. */
-            const faltaPedidos =
-              clave === "cliente_frecuente" && !tienePedidos;
             return (
               <ModuloTile
                 key={clave}
@@ -319,22 +304,6 @@ export function PlansSection({
                 pagando={pagando !== null}
                 bloqueado={false}
                 descuentoPct={descuentoPct}
-                dependencia={
-                  faltaPedidos
-                    ? {
-                        nombre: cat.modulos.pedidos_reservas.nombre,
-                        usd: cat.modulos.pedidos_reservas.usd,
-                      }
-                    : null
-                }
-                onPagarDependencia={() =>
-                  pedirMetodo(
-                    "modulo",
-                    "pedidos_reservas",
-                    cat.modulos.pedidos_reservas.nombre,
-                    cat.modulos.pedidos_reservas.usd,
-                  )
-                }
                 onPagar={() =>
                   pedirMetodo(
                     "modulo",

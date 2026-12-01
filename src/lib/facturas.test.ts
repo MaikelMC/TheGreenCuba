@@ -145,11 +145,13 @@ test("la dependencia es una nota, no una línea, y solo si va incluida", () => {
 });
 
 test("una propuesta con una dependencia sin cumplir no se emite", () => {
-  assert.equal(dependenciasSinCumplir(["cliente_frecuente"], CATALOGO).length, 1);
+  assert.equal(dependenciasSinCumplir(["pedidos_programados"], CATALOGO).length, 1);
   assert.deepEqual(
-    dependenciasSinCumplir(["pedidos_reservas", "cliente_frecuente"], CATALOGO),
+    dependenciasSinCumplir(["pedidos_reservas", "pedidos_programados"], CATALOGO),
     [],
   );
+  /* La tarjeta de sellos va sola: en el local se sella a mano. */
+  assert.deepEqual(dependenciasSinCumplir(["cliente_frecuente"], CATALOGO), []);
   /* Un pack estándar que trae los pedidos también la cumple. */
   assert.deepEqual(
     dependenciasSinCumplir(["esencial", "pedidos_programados"], CATALOGO),
