@@ -32,6 +32,7 @@ import { SERVICIOS } from "@/content/servicios";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
 import { PrecioServicio } from "@/components/servicios/precio-servicio";
 import { ConstructorServicios } from "@/components/servicios/constructor-servicios";
+import { EnlaceRastreado } from "@/components/servicios/enlace-rastreado";
 import {
   DESCUENTO_PACK_CATEGORIA,
   GRUPOS_CONSTRUCTOR,
@@ -50,8 +51,10 @@ import {
   fichaDeModulo,
   funcionesDeCategoria,
   incluyeDeModulos,
+  serviciosJsonLd,
   teConvieneSi,
 } from "@/lib/servicios-catalogo";
+import { JsonLd } from "@/components/seo/json-ld";
 
 /** Un icono por rubro, para reconocer la categoría sin leer. */
 const ICONOS: Record<string, LucideIcon> = {
@@ -145,6 +148,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
 
   return (
     <div className="mx-auto w-full max-w-container px-gutter py-10 md:px-gutter-lg md:py-16">
+      <JsonLd data={serviciosJsonLd(categoria, MODULOS_CONSTRUCTOR, catalogo)} />
       {/* 1. Cabecera */}
       <header className="max-w-3xl lv-view-in">
         <Antetitulo>Servicios para negocios</Antetitulo>
@@ -169,7 +173,9 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
             const activa = c.slug === categoria.slug;
             return (
               <li key={c.slug}>
-                <Link
+                <EnlaceRastreado
+                  evento="servicios_categoria"
+                  datos={{ categoria: c.slug }}
                   href={`${hrefServicios(c.slug === SLUG_GENERAL ? null : c.slug)}#pack`}
                   scroll={false}
                   aria-current={activa ? "true" : undefined}
@@ -181,7 +187,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                 >
                   <Icono size={18} strokeWidth={2} className="shrink-0" aria-hidden />
                   <span className="min-w-0 leading-tight">{c.corto}</span>
-                </Link>
+                </EnlaceRastreado>
               </li>
             );
           })}
@@ -248,7 +254,9 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               )}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link
+              <EnlaceRastreado
+                evento="servicios_lo_quiero"
+                datos={{ categoria: categoria.slug, usd: precio.pack }}
                 /* Se pide como propuesta: el descuento lo confirma el equipo
                    y el cobro sale de esa propuesta, no de los módulos sueltos. */
                 href={hrefContratar(sesion, { pack: categoria.slug })}
@@ -256,14 +264,16 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               >
                 Lo quiero
                 <ArrowUpRight size={15} strokeWidth={2.2} aria-hidden />
-              </Link>
-              <Link
+              </EnlaceRastreado>
+              <EnlaceRastreado
+                evento="servicios_personalizar"
+                datos={{ categoria: categoria.slug }}
                 href={`${hrefServicios(tipo, categoria.pack.modulos)}#arma`}
                 scroll={false}
                 className={BOTON_SECUNDARIO}
               >
                 Personalizar
-              </Link>
+              </EnlaceRastreado>
             </div>
           </div>
         </article>
@@ -394,12 +404,14 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                   <span className="font-semibold text-ink">Te conviene si</span>{" "}
                   {teConvieneSi(clave, catalogo)}
                 </p>
-                <Link
+                <EnlaceRastreado
+                  evento="servicios_plan_estandar"
+                  datos={{ plan: clave, categoria: categoria.slug }}
                   href={hrefContratar(sesion, { plan: clave })}
                   className={`${BOTON_SECUNDARIO} mt-auto self-start`}
                 >
                   Elegir {pack.nombre}
-                </Link>
+                </EnlaceRastreado>
               </li>
             );
           })}
@@ -416,9 +428,14 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
           Cuéntanos de tu negocio y te armamos el pack.
         </p>
         <div className="mt-gap-sm flex flex-wrap gap-2">
-          <Link href="/negocios#diagnostico" className={BOTON_PRIMARIO}>
+          <EnlaceRastreado
+            href="/negocios#diagnostico"
+            evento="servicios_diagnostico"
+            datos={{ categoria: categoria.slug }}
+            className={BOTON_PRIMARIO}
+          >
             Hacer el diagnóstico
-          </Link>
+          </EnlaceRastreado>
           <a
             href={waHref}
             target="_blank"

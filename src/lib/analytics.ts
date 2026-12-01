@@ -449,3 +449,25 @@ export function trackBusinessSubmitted(props: {
   if (!isInitialized()) return;
   posthog.capture("business_registration_submitted", props);
 }
+
+/* ─── /servicios ──────────────────────────────────────────────────────────
+   Los gestos de la página de servicios, para ver qué se elige y dónde se
+   abandona. Sin datos personales: categoría, claves de módulo y totales. */
+
+export type EventoServicios =
+  | "servicios_categoria"
+  | "servicios_lo_quiero"
+  | "servicios_personalizar"
+  | "servicios_modulo_anadido"
+  | "servicios_modulo_quitado"
+  | "servicios_contratar"
+  | "servicios_plan_estandar"
+  | "servicios_diagnostico";
+
+export function trackServicios(
+  evento: EventoServicios,
+  props: Record<string, string | number> = {},
+): void {
+  if (!isInitialized()) return;
+  posthog.capture(evento, props);
+}

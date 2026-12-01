@@ -14,6 +14,7 @@ import {
   textoUsd,
   type Sesion,
 } from "@/lib/constructor-modulos";
+import { trackServicios } from "@/lib/analytics";
 import {
   PROPUESTA_MODULOS,
   textoCup,
@@ -64,6 +65,10 @@ export function ConstructorServicios({
 
   function alternar(clave: ClaveModulo) {
     const r = siguiente(clave);
+    trackServicios(
+      seleccion.includes(clave) ? "servicios_modulo_quitado" : "servicios_modulo_anadido",
+      { modulo: clave, categoria: tipo ?? "cualquier-negocio" },
+    );
     setSeleccion(r.seleccion);
     setAvisos(r.avisos);
     /* Sin navegar: la página no tiene nada que volver a pedir al servidor. */
@@ -239,6 +244,13 @@ export function ConstructorServicios({
                 {plan && (
                   <Link
                     href={hrefContratar(sesion, { plan: plan.pack })}
+                    onClick={() =>
+                      trackServicios("servicios_plan_estandar", {
+                        plan: plan.pack,
+                        desde: "barra",
+                        usd: total,
+                      })
+                    }
                     className="inline-flex min-h-11 items-center rounded-full border border-ink/15 px-4 font-lv-display text-small font-semibold text-ink transition duration-300 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-700"
                   >
                     Ver {catalogo.packs[plan.pack].nombre}
@@ -246,6 +258,13 @@ export function ConstructorServicios({
                 )}
                 <Link
                   href={hrefContratar(sesion, { modulos: seleccion })}
+                  onClick={() =>
+                    trackServicios("servicios_contratar", {
+                      modulos: seleccion.join(","),
+                      usd: total,
+                      categoria: tipo ?? "cualquier-negocio",
+                    })
+                  }
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-verde-400 px-5 font-lv-display text-small font-semibold text-verde-950 transition duration-300 ease-outquint hover:bg-verde-300 active:scale-[0.98]"
                 >
                   Contratar

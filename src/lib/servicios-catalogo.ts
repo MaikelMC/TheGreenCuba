@@ -19,6 +19,7 @@ import { SERVICIOS } from "@/content/servicios";
 import {
   CATALOGO,
   moduloDe,
+  PROPUESTA_MODULOS,
   type Catalogo,
   type ClaveModulo,
   type Funcion,
@@ -31,6 +32,8 @@ import {
   type PackCategoriaElegido,
 } from "@/lib/constructor-modulos";
 import { serviciosEfectivos } from "@/lib/pack-medida";
+import { absoluteUrl, breadcrumbJsonLd } from "@/lib/structured-data";
+import { LA_VERDE_ID } from "@/lib/organizaciones-jsonld";
 
 /* ── Categorías ───────────────────────────────────────────────────────────── */
 
@@ -265,4 +268,66 @@ export function esPackDeCategoria(
   const a = new Set(serviciosEfectivos(servicios));
   const b = new Set(serviciosEfectivos(elegido.modulos));
   return a.size === b.size && [...a].every((x) => b.has(x));
+}
+
+/* ── Datos estructurados ──────────────────────────────────────────────────── */
+
+/** Una oferta mensual en USD, dicha para schema.org. */
+function ofertaMensual(usd: number, url: string): Record<string, unknown> {
+  return {
+    "@type": "Offer",
+    url,
+    price: usd,
+    priceCurrency: "USD",
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: usd,
+      priceCurrency: "USD",
+      unitText: "mes",
+    },
+  };
+}
+
+/**
+ * La página de una categoría para los buscadores: la miga de pan y cada
+ * servicio que se vende ahí —el pack con su descuento y los módulos del
+ * constructor— con su precio al mes. Solo lo que está a la venta.
+ */
+export function serviciosJsonLd(
+  categoria: CategoriaServicios,
+  modulos: readonly ClaveModulo[],
+  cat: Catalogo = CATALOGO,
+): Record<string, unknown>[] {
+  const esGeneral = categoria.slug === SLUG_GENERAL;
+  const ruta = esGeneral ? "/servicios" : `/servicios/${categoria.slug}`;
+  const url = absoluteUrl(ruta);
+  const proveedor = { "@id": LA_VERDE_ID };
+  const pack = precioPackCategoria(categoria.pack.modulos, cat);
+
+  return [
+    breadcrumbJsonLd([
+      { name: "Inicio", url: absoluteUrl("/") },
+      { name: "Servicios", url: absoluteUrl("/servicios") },
+      ...(esGeneral ? [] : [{ name: categoria.nombre, url }]),
+    ]),
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: categoria.pack.nombre,
+      description: categoria.pack.lema,
+      serviceType: `Pack para ${categoria.nombre.toLowerCase()}`,
+      provider: proveedor,
+      areaServed: { "@type": "Country", name: "Cuba" },
+      offers: ofertaMensual(pack.pack, url),
+    },
+    ...modulos.map((clave) => ({
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: cat.modulos[clave].nombre,
+      description: PROPUESTA_MODULOS[clave].beneficio,
+      provider: proveedor,
+      areaServed: { "@type": "Country", name: "Cuba" },
+      offers: ofertaMensual(cat.modulos[clave].usd, url),
+    })),
+  ];
 }

@@ -22,6 +22,7 @@ import {
   esPackDeCategoria,
   incluyeDeModulos,
   packCategoriaElegido,
+  serviciosJsonLd,
   teConvieneSi,
 } from "./servicios-catalogo";
 import {
@@ -265,4 +266,17 @@ test("el slug del onboarding solo se acepta con forma de categoría", () => {
 
 test("lo que se anuncia del 2×1 es lo que se cobra", () => {
   assert.equal(DIAS_PRIMER_PAGO, OFERTA_2X1_VIGENTE ? 2 * DIAS_RENOVACION : DIAS_RENOVACION);
+});
+
+test("datos estructurados: miga de pan y un Service con precio por pieza", () => {
+  const datos = serviciosJsonLd(categoriaPorSlug("cafeteria")!, ["menu_pro", "facebook"]);
+  assert.equal(datos[0]!["@type"], "BreadcrumbList");
+  assert.equal((datos[0]!.itemListElement as unknown[]).length, 3);
+  const pack = datos[1]! as { name: string; offers: { price: number; priceCurrency: string } };
+  assert.equal(pack.name, "Cafetería con clientes de siempre");
+  assert.deepEqual([pack.offers.price, pack.offers.priceCurrency], [2.4, "USD"]);
+  assert.equal(datos.length, 4);
+  /* La general no repite «Servicios» en la miga. */
+  const general = serviciosJsonLd(CATEGORIA_GENERAL, []);
+  assert.equal((general[0]!.itemListElement as unknown[]).length, 2);
 });
