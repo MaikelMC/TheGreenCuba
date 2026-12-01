@@ -20,6 +20,24 @@ import {
 /** Descuento de los packs por categoría sobre sus módulos sueltos, en %. */
 export const DESCUENTO_PACK_CATEGORIA = 20;
 
+/**
+ * El pack de una categoría que el dueño eligió en `/servicios`, ya resuelto en
+ * el servidor. Viaja al panel para abrir la solicitud de propuesta con sus
+ * módulos marcados y el precio con descuento a la vista.
+ */
+export interface PackCategoriaElegido {
+  slug: string;
+  nombre: string;
+  modulos: ClaveModulo[];
+  suelto: number;
+  pack: number;
+}
+
+/** Un slug con forma de categoría. La validez de verdad la decide el servidor. */
+export function pareceSlugCategoria(valor: string | null | undefined): valor is string {
+  return Boolean(valor && /^[a-z0-9-]{1,48}$/.test(valor));
+}
+
 /* ── Precios ──────────────────────────────────────────────────────────────── */
 
 /** Lo que cuestan unos módulos contratados uno a uno. */
@@ -183,13 +201,17 @@ export interface Sesion {
  */
 export function hrefContratar(
   sesion: Sesion,
-  eleccion: { plan?: string; modulos?: readonly ClaveModulo[] } = {},
+  eleccion: { plan?: string; modulos?: readonly ClaveModulo[]; pack?: string } = {},
 ): string {
-  const qs = eleccion.plan
-    ? `plan=${eleccion.plan}`
-    : eleccion.modulos && eleccion.modulos.length > 0
-      ? `modulos=${eleccion.modulos.join(",")}`
-      : "";
+  /* `pack` es el de una categoría: no se paga directo, se pide como propuesta
+     con su descuento (`DESCUENTO_PACK_CATEGORIA`). */
+  const qs = eleccion.pack
+    ? `pack=${eleccion.pack}`
+    : eleccion.plan
+      ? `plan=${eleccion.plan}`
+      : eleccion.modulos && eleccion.modulos.length > 0
+        ? `modulos=${eleccion.modulos.join(",")}`
+        : "";
   if (sesion.autenticado && sesion.tieneNegocio) {
     return `/business?seccion=planes${qs ? `&${qs}` : ""}`;
   }

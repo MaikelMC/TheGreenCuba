@@ -7,7 +7,14 @@ import { cn } from "@/lib/utils";
 import { FacturaLinkDialog } from "@/components/admin/factura-link-dialog";
 import type { FacturaResumen } from "@/lib/facturas";
 import { FormSection } from "@/components/business/form-section";
-import { MODULOS, PACKS, PACKS_ORDER, type ClaveModulo, type Pack } from "@/lib/plans";
+import {
+  MODULOS,
+  OFERTA_2X1_VIGENTE,
+  PACKS,
+  PACKS_ORDER,
+  type ClaveModulo,
+  type Pack,
+} from "@/lib/plans";
 import {
   MENU_PRO,
   PEDIDOS_RESERVAS,
@@ -100,9 +107,26 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
         setPack(activo);
         /* Con o sin pack: tras cancelar o rechazar, el formulario vuelve vacío
            para crear uno nuevo, no con los datos del que se cerró. */
-        setServicios(activo?.servicios ?? []);
-        setPrecioTexto(activo?.precioUsd != null ? String(activo.precioUsd) : "");
-        setOferta2x1(activo?.oferta2x1 ?? false);
+        /* Una solicitud sin armar arranca con lo que pidió el dueño, y si vino
+           del pack de una categoría, con su precio con descuento: el equipo
+           solo revisa y envía. */
+        const sinArmar = activo?.estado === "solicitado" && activo.servicios.length === 0;
+        setServicios(
+          sinArmar ? activo.serviciosSolicitados : (activo?.servicios ?? []),
+        );
+        setPrecioTexto(
+          activo?.precioUsd != null
+            ? String(activo.precioUsd)
+            : sinArmar && activo.precioSugeridoUsd != null
+              ? String(activo.precioSugeridoUsd)
+              : "",
+        );
+        /* El pack de una categoría se anunció con el 2×1: la propuesta lo trae. */
+        setOferta2x1(
+          sinArmar && activo.precioSugeridoUsd != null
+            ? OFERTA_2X1_VIGENTE
+            : (activo?.oferta2x1 ?? false),
+        );
         setNotaCliente(activo?.notaCliente ?? "");
         setNotaInterna(activo?.notaInterna ?? "");
       })

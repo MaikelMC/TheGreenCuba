@@ -17,10 +17,10 @@ export const CHAPITA_HERO = {
 };
 
 /**
- * El 2×1 del primer pago. Mientras esté vigente se anuncia; si se retira, las
- * tarjetas y la nota de precios dejan de prometerlo.
+ * El 2×1 del primer pago. Vive en `plans.ts`, junto a los días que cobra
+ * (`DIAS_PRIMER_PAGO`): anuncio y cobro salen de la misma constante.
  */
-export const OFERTA_2X1_VIGENTE = true;
+export { OFERTA_2X1_VIGENTE } from "@/lib/plans";
 
 /** El mensaje con el que se abre WhatsApp desde `/negocios`. */
 export const WHATSAPP_MENSAJE =

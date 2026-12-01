@@ -19,6 +19,7 @@ import {
 import { statsVisitas } from "@/lib/eventos-server";
 import { avisosHoy } from "@/lib/hoy-server";
 import { cargarCatalogo } from "@/lib/catalogo-server";
+import { packCategoriaElegido } from "@/lib/servicios-catalogo";
 import { DEV_PLACE_ID, devPlace, ownsDevPlace } from "@/lib/dev-place";
 import {
   MODULOS,
@@ -69,6 +70,7 @@ export default async function BusinessPage({
     ultima?: string;
     plan?: string;
     modulos?: string;
+    pack?: string;
   }>;
 }) {
   const user = await getAppUser();
@@ -81,6 +83,7 @@ export default async function BusinessPage({
     ultima,
     plan: planPedido,
     modulos: modulosPedidos,
+    pack: packPedido,
   } = await searchParams;
   const planElegido: Pack | null =
     planPedido && (PACKS_ORDER as readonly string[]).includes(planPedido)
@@ -251,6 +254,9 @@ export default async function BusinessPage({
               placeId={place.id}
               planElegido={planElegido}
               modulosElegidos={modulosElegidos}
+              packCategoria={packCategoriaElegido(packPedido, cat)}
+              packMedida={packMedida}
+              esDueno={acceso.esDueno}
               funciones={[...funciones]}
             />
           </div>
@@ -295,6 +301,7 @@ export default async function BusinessPage({
         puedeElegirPlan={isDev}
         planElegido={planElegido}
         modulosElegidos={modulosElegidos}
+        packCategoria={packCategoriaElegido(packPedido, cat)}
         negocios={negocios}
         esDueno={acceso.esDueno}
         permisos={acceso.permisos}

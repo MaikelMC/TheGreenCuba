@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, Loader2, MessageCircle, Package, Sparkles, Wallet } from "lucide-react";
@@ -45,6 +45,10 @@ import {
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { PackMedidaCard } from "@/components/business/pack-medida-card";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
+import {
+  DESCUENTO_PACK_CATEGORIA,
+  type PackCategoriaElegido,
+} from "@/lib/constructor-modulos";
 
 /**
  * Los planes, los módulos y los packs, explicados.
@@ -80,6 +84,7 @@ export function PlansSection({
   puedeElegirPlan = false,
   planElegido = null,
   modulosElegidos = [],
+  packCategoria = null,
   packMedida = null,
   esDueno = false,
   descuentoPct = null,
@@ -101,6 +106,11 @@ export function PlansSection({
    * señalan para pagarlos sin volver a buscarlos.
    */
   modulosElegidos?: readonly ClaveModulo[];
+  /**
+   * El pack de una categoría pedido en `/servicios` («Lo quiero»). Abre la
+   * solicitud de propuesta con sus módulos marcados y su precio con descuento.
+   */
+  packCategoria?: PackCategoriaElegido | null;
   /** El pack a medida activo o en tramitación del negocio, si lo hay. */
   packMedida?: PackMedidaResumen | null;
   /** Si quien mira es el dueño: solo él puede solicitar y cancelar packs. */
@@ -130,6 +140,21 @@ export function PlansSection({
   /* Para nombrar el servicio en singular; con varios solo se cuenta. */
   const primerModulo = modulosElegidos[0];
 
+  /* «Lo quiero» de un pack de categoría: la solicitud se abre sola, con sus
+     módulos. Solo si puede pedirla (el dueño) y no hay otra en tramitación. */
+  useEffect(() => {
+    if (!packCategoria || !esDueno || packMedida) return;
+    setServiciosPack([...packCategoria.modulos]);
+    setDialogPack(true);
+  }, [packCategoria, esDueno, packMedida]);
+
+  /* El descuento vale si se pide el pack tal cual; si se cambia, es otra
+     petición y el equipo pone el precio. */
+  const esElPack =
+    packCategoria !== null &&
+    serviciosPack.length === packCategoria.modulos.length &&
+    packCategoria.modulos.every((m) => serviciosPack.includes(m));
+
   async function solicitarPack() {
     if (solicitandoPack || serviciosPack.length === 0) return;
     setSolicitandoPack(true);
@@ -137,7 +162,11 @@ export function PlansSection({
       const res = await fetch("/api/business/packs-medida", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ placeId, serviciosSolicitados: serviciosPack }),
+        body: JSON.stringify({
+          placeId,
+          serviciosSolicitados: serviciosPack,
+          ...(esElPack && packCategoria ? { categoria: packCategoria.slug } : {}),
+        }),
       });
       const data = (await res.json().catch(() => null)) as {
         pack?: PackMedidaResumen;
@@ -453,7 +482,9 @@ export function PlansSection({
             <p aria-live="polite" className="mb-gap-xs text-center text-meta text-ink-soft/75">
               {serviciosPack.length === 0
                 ? "Marca al menos un servicio para pedir el precio."
-                : `${serviciosPack.length} ${serviciosPack.length === 1 ? "elegido" : "elegidos"} · por separado suman ${formatoUsd(precioSugeridoPack(serviciosPack, cat).precioUsd)} USD al mes`}
+                : esElPack && packCategoria
+                  ? `Pack «${packCategoria.nombre}»: ${formatoUsd(packCategoria.pack)} USD al mes (${formatoUsd(packCategoria.suelto)} por separado, −${DESCUENTO_PACK_CATEGORIA} %)`
+                  : `${serviciosPack.length} ${serviciosPack.length === 1 ? "elegido" : "elegidos"} · por separado suman ${formatoUsd(precioSugeridoPack(serviciosPack, cat).precioUsd)} USD al mes`}
             </p>
             <button
               type="button"
@@ -941,7 +972,8 @@ function Precio({ usd, original }: { usd: number; original?: number }) {
 
 /** «1,5» y «10»: coma decimal y sin ceros sobrantes, como en las tarjetas. */
 function formatoUsd(usd: number): string {
-  return Number.isInteger(usd) ? String(usd) : usd.toFixed(1).replace(".", ",");
+  /* Dos decimales como mucho: con el descuento salen precios como 2,4 o 4,4. */
+  return String(Math.round(usd * 100) / 100).replace(".", ",");
 }
 
 /** Un grupo de opciones con su rótulo: `fieldset` para que el lector de

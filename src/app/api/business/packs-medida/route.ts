@@ -8,6 +8,9 @@ import { MODULOS, PACKS } from "@/lib/plans";
 import { serviciosEfectivos } from "@/lib/pack-medida";
 import { packMedidaDe } from "@/lib/plans-server";
 import { generateId } from "@/lib/utils";
+import { cargarCatalogo } from "@/lib/catalogo-server";
+import { DESCUENTO_PACK_CATEGORIA, textoUsd } from "@/lib/constructor-modulos";
+import { esPackDeCategoria, packCategoriaElegido } from "@/lib/servicios-catalogo";
 
 const SERVICIOS_VALIDOS = new Set([
   ...Object.keys(MODULOS),
@@ -17,7 +20,12 @@ const SERVICIOS_VALIDOS = new Set([
 /**
  * POST — el dueño solicita un pack a medida.
  *
- * Body: { placeId: string; serviciosSolicitados: string[] }
+ * Body: { placeId: string; serviciosSolicitados: string[]; categoria?: string }
+ *
+ * `categoria` llega del «Lo quiero» de `/servicios`. Si lo pedido es
+ * exactamente el pack de esa categoría, el precio con su descuento se guarda
+ * como sugerido —el que el equipo ve al armar la propuesta— y se deja dicho en
+ * la nota interna. El precio que se cobra lo fija administración al enviarla.
  *
  * Solo el dueño puede solicitarlo. Los trabajadores ven el pack pero no pueden
  * pedirlo. La regla «uno pendiente» la garantiza el índice parcial de la tabla;
@@ -45,7 +53,7 @@ export async function POST(req: NextRequest) {
   const user = await getAppUser();
   if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
 
-  let body: { placeId?: unknown; serviciosSolicitados?: unknown };
+  let body: { placeId?: unknown; serviciosSolicitados?: unknown; categoria?: unknown };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -83,6 +91,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  /* El pack de categoría se resuelve aquí, con el catálogo vivo: el cliente
+     solo dice cuál pidió, nunca el precio. */
+  const elegido =
+    typeof body.categoria === "string"
+      ? packCategoriaElegido(body.categoria, await cargarCatalogo())
+      : null;
+  const deCategoria =
+    elegido && esPackDeCategoria(elegido, serviciosSolicitados) ? elegido : null;
+
   const id = generateId();
 
   try {
@@ -91,6 +108,12 @@ export async function POST(req: NextRequest) {
       negocioId: placeId,
       estado: "solicitado",
       serviciosSolicitados,
+      ...(deCategoria
+        ? {
+            precioSugeridoUsd: deCategoria.pack,
+            notaInterna: `Pack «${deCategoria.nombre}» de /servicios/${deCategoria.slug}: ${textoUsd(deCategoria.suelto)} USD por separado, ${textoUsd(deCategoria.pack)} USD con el ${DESCUENTO_PACK_CATEGORIA} %.`,
+          }
+        : {}),
       servicios: [],
       funciones: [],
       creadoPor: user.id,

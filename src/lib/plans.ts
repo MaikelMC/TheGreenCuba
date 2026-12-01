@@ -834,14 +834,22 @@ export function limiteDe(
 /** Cuántos días dura la prueba de Pro que recibe un negocio nuevo. */
 export const TRIAL_DIAS = 30;
 
-/**
- * Días que cubre el primer pago de un servicio: el 2×1 —pagas un mes y usas
- * dos—. Las renovaciones vuelven a `DIAS_RENOVACION`.
- */
-export const DIAS_PRIMER_PAGO = 60;
-
 /** Días que cubre cada renovación de un pack o de un módulo. */
 export const DIAS_RENOVACION = 30;
+
+/**
+ * El 2×1 del primer pago: pagas un mes y usas dos. Es la **única** fuente: de
+ * aquí salen lo que se anuncia (tarjetas, `/servicios`) y lo que se cobra
+ * (`DIAS_PRIMER_PAGO`). Antes el anuncio tenía su bandera y el cobro daba 60
+ * días siempre: retirar la oferta solo habría quitado el texto.
+ */
+export const OFERTA_2X1_VIGENTE = true;
+
+/**
+ * Días que cubre el primer pago de un servicio: dos meses con el 2×1, uno sin
+ * él. Las renovaciones vuelven a `DIAS_RENOVACION`.
+ */
+export const DIAS_PRIMER_PAGO = OFERTA_2X1_VIGENTE ? 60 : DIAS_RENOVACION;
 
 export function trialHastaDesde(ahora: Date): Date {
   return new Date(ahora.getTime() + TRIAL_DIAS * 86_400_000);

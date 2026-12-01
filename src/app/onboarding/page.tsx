@@ -26,6 +26,7 @@ import {
 } from "@/components/profile/business-view";
 import { PlacesProvider } from "@/providers/places-provider";
 import { MODULOS, PACKS_ORDER, type ClaveModulo, type Pack } from "@/lib/plans";
+import { pareceSlugCategoria } from "@/lib/constructor-modulos";
 import { cn } from "@/lib/utils";
 import {
   readUserPreferences,
@@ -395,6 +396,9 @@ export default function OnboardingPage() {
      pack: saltan la elección de camino y, al terminar el alta, abren los planes
      con ellos ya señalados. */
   const [modulosElegidos, setModulosElegidos] = useState<ClaveModulo[]>([]);
+  /* El pack de una categoría pedido en `/servicios` («Lo quiero»). Aquí solo
+     se comprueba la forma: el panel lo valida y abre la solicitud de propuesta. */
+  const [packCategoria, setPackCategoria] = useState<string | null>(null);
   /* El asistente de negocio. El 0 es la ciudad y del 1 al 6, las secciones del
      formulario, que van numeradas desde cero dentro de `BusinessForm`. */
   const [businessStep, setBusinessStep] = useState(0);
@@ -404,7 +408,8 @@ export default function OnboardingPage() {
   /* Con pack o servicios elegidos en la portada, el asistente omite «Tu plan».
      La barra cuenta la ciudad más las secciones que de verdad se recorren:
      antes era un 7 escrito a mano para 5 secciones y nunca se llenaba. */
-  const skipPlan = planElegido !== null || modulosElegidos.length > 0;
+  const skipPlan =
+    planElegido !== null || modulosElegidos.length > 0 || packCategoria !== null;
   const businessTotalSteps = 1 + wizardSections(skipPlan).length;
 
   const [location, setLocation] = useState("otra");
@@ -528,8 +533,10 @@ export default function OnboardingPage() {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get("plan");
     const rawModulos = params.get("modulos");
-    if (!raw && !rawModulos) return;
+    const rawPack = params.get("pack");
+    if (!raw && !rawModulos && !pareceSlugCategoria(rawPack)) return;
     setPath("business");
+    if (pareceSlugCategoria(rawPack)) setPackCategoria(rawPack);
     if (raw && (PACKS_ORDER as readonly string[]).includes(raw)) {
       setPlanElegido(raw as Pack);
     }
@@ -779,14 +786,16 @@ export default function OnboardingPage() {
   const handleBusinessSubmitted = useCallback(() => {
     setBusinessDone(true);
     void persistPreferences();
-    if (planElegido) {
+    if (packCategoria) {
+      router.push(`/business?seccion=planes&pack=${packCategoria}`);
+    } else if (planElegido) {
       router.push(`/business?seccion=planes&plan=${planElegido}`);
     } else if (modulosElegidos.length > 0) {
       router.push(
         `/business?seccion=planes&modulos=${modulosElegidos.join(",")}`,
       );
     }
-  }, [persistPreferences, planElegido, modulosElegidos, router]);
+  }, [persistPreferences, planElegido, modulosElegidos, packCategoria, router]);
 
   /* «Ahora no»: sale del asistente sin crear ningún negocio. Marca el onboarding
      como completado igual, que es lo que evita que al volver a entrar se repita

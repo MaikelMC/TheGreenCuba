@@ -249,7 +249,9 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
-                href={hrefContratar(sesion, { modulos: categoria.pack.modulos })}
+                /* Se pide como propuesta: el descuento lo confirma el equipo
+                   y el cobro sale de esa propuesta, no de los módulos sueltos. */
+                href={hrefContratar(sesion, { pack: categoria.slug })}
                 className={BOTON_PRIMARIO}
               >
                 Lo quiero

@@ -24,7 +24,13 @@ import {
   type Funcion,
   type Pack,
 } from "@/lib/plans";
-import { precioSuelto, textoUsd } from "@/lib/constructor-modulos";
+import {
+  precioPackCategoria,
+  precioSuelto,
+  textoUsd,
+  type PackCategoriaElegido,
+} from "@/lib/constructor-modulos";
+import { serviciosEfectivos } from "@/lib/pack-medida";
 
 /* ── Categorías ───────────────────────────────────────────────────────────── */
 
@@ -226,4 +232,37 @@ export function incluyeDeModulos(
     salida[clave] = lineas;
   }
   return salida;
+}
+
+/* ── Pack de categoría como propuesta ─────────────────────────────────────── */
+
+/** El pack de una categoría, con su precio, o `null` si el slug no existe. */
+export function packCategoriaElegido(
+  slug: string | null | undefined,
+  cat: Catalogo = CATALOGO,
+): PackCategoriaElegido | null {
+  const categoria = slug ? categoriaPorSlug(slug) : null;
+  if (!categoria) return null;
+  const { suelto, pack } = precioPackCategoria(categoria.pack.modulos, cat);
+  return {
+    slug: categoria.slug,
+    nombre: categoria.pack.nombre,
+    modulos: [...categoria.pack.modulos],
+    suelto,
+    pack,
+  };
+}
+
+/**
+ * Si lo que pide el dueño es exactamente el pack de esa categoría. Solo
+ * entonces vale su descuento: si quitó o añadió algo, es otra petición y el
+ * equipo pone el precio.
+ */
+export function esPackDeCategoria(
+  elegido: PackCategoriaElegido,
+  servicios: readonly string[],
+): boolean {
+  const a = new Set(serviciosEfectivos(servicios));
+  const b = new Set(serviciosEfectivos(elegido.modulos));
+  return a.size === b.size && [...a].every((x) => b.has(x));
 }

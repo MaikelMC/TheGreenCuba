@@ -89,6 +89,7 @@ import { TasaDelDiaCard } from "@/components/business/tasa-del-dia-card";
 import { ZonasDomicilioCard } from "@/components/business/zonas-domicilio-card";
 import type { NegocioPanel } from "@/components/business/business-switcher";
 import type { ClaveModulo, Funcion, Pack, Plan } from "@/lib/plans";
+import type { PackCategoriaElegido } from "@/lib/constructor-modulos";
 import {
   ENERGIA_LABEL,
   ENERGIA_ORDER,
@@ -174,6 +175,7 @@ export function BusinessPanel({
   puedeElegirPlan,
   planElegido = null,
   modulosElegidos = [],
+  packCategoria = null,
   negocios,
   esDueno,
   permisos,
@@ -214,6 +216,8 @@ export function BusinessPanel({
   planElegido?: Pack | null;
   /** Los servicios sueltos pulsados en la portada, por el mismo motivo. */
   modulosElegidos?: readonly ClaveModulo[];
+  /** El pack de una categoría pedido en `/servicios` («Lo quiero»). */
+  packCategoria?: PackCategoriaElegido | null;
   /**
    * Los negocios que esta cuenta puede abrir, para el selector. Para una
    * cuenta administradora es la lista entera de la app.
@@ -406,6 +410,7 @@ export function BusinessPanel({
             puedeElegirPlan={puedeElegirPlan}
             planElegido={planElegido}
             modulosElegidos={modulosElegidos}
+            packCategoria={packCategoria}
             esDueno={esDueno}
             permisos={permisos}
             configTasa={configTasa}
@@ -434,6 +439,7 @@ function VistaPanel({
   puedeElegirPlan,
   planElegido,
   modulosElegidos,
+  packCategoria,
   esDueno,
   permisos,
   configTasa,
@@ -454,6 +460,7 @@ function VistaPanel({
   puedeElegirPlan: boolean;
   planElegido: Pack | null;
   modulosElegidos: readonly ClaveModulo[];
+  packCategoria: PackCategoriaElegido | null;
   esDueno: boolean;
   permisos: PermisoNegocio[];
   configTasa: import("@/lib/precios").ConfigTasa | null;
@@ -694,6 +701,7 @@ function VistaPanel({
           puedeElegirPlan={puedeElegirPlan}
           planElegido={planElegido}
           modulosElegidos={modulosElegidos}
+          packCategoria={packCategoria}
           packMedida={packMedida}
           esDueno={esDueno}
           descuentoPct={descuentoPct}

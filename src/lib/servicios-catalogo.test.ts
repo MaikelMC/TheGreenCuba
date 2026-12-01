@@ -2,7 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATEGORIAS, SLUG_GENERAL } from "../content/servicios-categorias";
 import { SERVICIOS } from "../content/servicios";
-import { FUNCIONES, GRATIS, MODULOS, PACKS, type Funcion } from "./plans";
+import {
+  DIAS_PRIMER_PAGO,
+  DIAS_RENOVACION,
+  FUNCIONES,
+  GRATIS,
+  MODULOS,
+  OFERTA_2X1_VIGENTE,
+  PACKS,
+  type Funcion,
+} from "./plans";
 import {
   CATEGORIA_GENERAL,
   categoriaPorSlug,
@@ -10,12 +19,16 @@ import {
   contarDisponiblesTotal,
   equivalenteSuelto,
   funcionesDeCategoria,
+  esPackDeCategoria,
   incluyeDeModulos,
+  packCategoriaElegido,
   teConvieneSi,
 } from "./servicios-catalogo";
 import {
   anadirModulo,
+  hrefContratar,
   hrefServicios,
+  pareceSlugCategoria,
   leerModulos,
   precioPackCategoria,
   quitarModulo,
@@ -205,4 +218,51 @@ test("cada categoría tiene su ruta limpia; la general es /servicios", () => {
     "/servicios/comida-a-domicilio?modulos=pedidos_reservas,facebook",
   );
   assert.equal(hrefServicios(null, ["menu_pro"]), "/servicios?modulos=menu_pro");
+});
+
+/* ── Contratar (fase 4) ───────────────────────────────────────────────────── */
+
+test("«Lo quiero» pide el pack de la categoría, con y sin sesión", () => {
+  const visitante = { autenticado: false, tieneNegocio: false };
+  const dueno = { autenticado: true, tieneNegocio: true };
+  assert.equal(
+    hrefContratar(visitante, { pack: "cafeteria" }),
+    `/register?next=${encodeURIComponent("/onboarding?pack=cafeteria")}`,
+  );
+  assert.equal(
+    hrefContratar({ autenticado: true, tieneNegocio: false }, { pack: "cafeteria" }),
+    "/onboarding?pack=cafeteria",
+  );
+  assert.equal(
+    hrefContratar(dueno, { pack: "cafeteria" }),
+    "/business?seccion=planes&pack=cafeteria",
+  );
+});
+
+test("el pack elegido se resuelve en el servidor, con su precio", () => {
+  assert.equal(packCategoriaElegido("no-existe"), null);
+  assert.equal(packCategoriaElegido(null), null);
+  const p = packCategoriaElegido("cafeteria")!;
+  assert.deepEqual(p.modulos, ["pedidos_reservas", "cliente_frecuente"]);
+  assert.deepEqual([p.suelto, p.pack], [3, 2.4]);
+});
+
+test("el descuento solo vale para el pack tal cual", () => {
+  const p = packCategoriaElegido("cafeteria")!;
+  assert.ok(esPackDeCategoria(p, ["cliente_frecuente", "pedidos_reservas"]));
+  /* Menú Pro va dentro de Reservas y pedidos: pedirlo no cambia el pack. */
+  assert.ok(esPackDeCategoria(p, ["pedidos_reservas", "menu_pro", "cliente_frecuente"]));
+  assert.ok(!esPackDeCategoria(p, ["pedidos_reservas"]));
+  assert.ok(!esPackDeCategoria(p, ["pedidos_reservas", "cliente_frecuente", "facebook"]));
+});
+
+test("el slug del onboarding solo se acepta con forma de categoría", () => {
+  assert.ok(pareceSlugCategoria("comida-a-domicilio"));
+  assert.ok(!pareceSlugCategoria("../admin"));
+  assert.ok(!pareceSlugCategoria(""));
+  assert.ok(!pareceSlugCategoria(null));
+});
+
+test("lo que se anuncia del 2×1 es lo que se cobra", () => {
+  assert.equal(DIAS_PRIMER_PAGO, OFERTA_2X1_VIGENTE ? 2 * DIAS_RENOVACION : DIAS_RENOVACION);
 });
