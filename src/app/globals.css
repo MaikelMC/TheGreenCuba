@@ -791,6 +791,20 @@
     background-color: #1b2922 !important;
   }
 
+  /* El anillo del logo de la ficha, que monta sobre la portada: tiene que ser
+     del mismo color que el fondo de la página (`bg-sand-warm`, de arriba). */
+  html[data-theme="dark"] .border-sand-warm {
+    border-color: #0e1720 !important;
+  }
+
+  /* El logo de la ficha en oscuro: sin halo claro alrededor, solo un filo muy
+     tenue y una sombra negra corta que lo despega de la portada. */
+  html[data-theme="dark"] .ficha-logo {
+    box-shadow:
+      0 0 0 1px rgba(237, 247, 240, 0.05),
+      0 8px 20px -12px rgba(0, 0, 0, 0.55) !important;
+  }
+
   html[data-theme="dark"] .bg-verde-50 {
     background-color: #173522 !important;
   }

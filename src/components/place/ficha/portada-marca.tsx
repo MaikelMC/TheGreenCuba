@@ -1,19 +1,23 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
 import { Image as ImageIcon } from "lucide-react";
 import { resolveCategoryIcon } from "@/lib/category-icons";
 import { placeIcon } from "@/lib/places";
 import { posicionPortada } from "@/lib/ficha/tipos";
 import { COPY } from "@/config/ficha";
 import { cn } from "@/lib/utils";
-import { PhotoCarousel, type Slide } from "../photo-carousel";
+import type { Slide } from "../photo-carousel";
 
 /**
- * La portada de la ficha.
+ * La portada de la ficha: una franja de 210 px a sangre, como la demo de Yoyi.
  *
- * Tres estados, y ninguno inventa contenido: con fotos, el carrusel; sin fotos
- * pero con `color_marca`, un campo de color con el nombre como marca de agua; y
- * sin ninguna de las dos, la arena de la casa con un aviso honesto de que
- * todavía no hay fotos. El degradado verde y las etiquetas «El lugar» /
- * «Ambiente» que había antes no eran del negocio y desaparecieron.
+ * Tres estados, y ninguno inventa contenido: con fotos, un carril que se pasa
+ * con el dedo (scroll-snap nativo, sin JavaScript de arrastre) y el contador
+ * «N / M fotos», que abre la pestaña de fotos; sin fotos pero con
+ * `color_marca`, un campo de color con el nombre como marca de agua; y sin
+ * ninguna de las dos, la arena de la casa con un aviso honesto.
  */
 export function PortadaMarca({
   name,
@@ -22,6 +26,7 @@ export function PortadaMarca({
   slides,
   colorMarca,
   portadaEncuadre,
+  onVerFotos,
   className,
 }: {
   name: string;
@@ -30,22 +35,58 @@ export function PortadaMarca({
   slides: Slide[];
   colorMarca?: string | null;
   portadaEncuadre?: string | null;
+  onVerFotos?: () => void;
   className?: string;
 }) {
+  const [actual, setActual] = useState(0);
   const Icono = resolveCategoryIcon(placeIcon(icon, category));
+  const fotos = slides.filter((slide) => slide.url);
+  const posicion = posicionPortada(
+    portadaEncuadre === "arriba" || portadaEncuadre === "abajo"
+      ? portadaEncuadre
+      : "centro",
+  );
 
-  if (slides.length > 0) {
+  if (fotos.length > 0) {
     return (
-      <PhotoCarousel
-        slides={slides}
-        hasPhotos
-        objectPosition={posicionPortada(
-          portadaEncuadre === "arriba" || portadaEncuadre === "abajo"
-            ? portadaEncuadre
-            : "centro",
+      <div className={cn("relative h-[210px] w-full bg-sand-deep", className)}>
+        <div
+          role="group"
+          aria-label={`Fotos de ${name}`}
+          onScroll={(e) => {
+            const ancho = e.currentTarget.clientWidth || 1;
+            setActual(Math.round(e.currentTarget.scrollLeft / ancho));
+          }}
+          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+        >
+          {fotos.map((foto, i) => (
+            <div
+              key={`${foto.url}-${i}`}
+              className="relative h-full min-w-0 flex-[0_0_100%] snap-start"
+            >
+              <Image
+                src={foto.url!}
+                alt={foto.alt}
+                fill
+                sizes="440px"
+                priority={i === 0}
+                loading={i === 0 ? undefined : "lazy"}
+                className="object-cover"
+                style={{ objectPosition: posicion }}
+              />
+            </div>
+          ))}
+        </div>
+        {onVerFotos && (
+          <button
+            type="button"
+            onClick={onVerFotos}
+            className="absolute bottom-[-14px] right-gap-sm z-20 h-8 rounded-full bg-ink/55 px-gap-sm font-lv-display text-meta font-semibold text-white backdrop-blur-[8px]"
+          >
+            {Math.min(actual + 1, fotos.length)} / {fotos.length} fotos
+          </button>
         )}
-        className={className}
-      />
+      </div>
     );
   }
 
@@ -53,7 +94,7 @@ export function PortadaMarca({
     return (
       <div
         className={cn(
-          "relative w-full aspect-[4/3] overflow-hidden bg-sand-deep lg:aspect-[16/9]",
+          "relative h-[210px] w-full overflow-hidden bg-sand-deep",
           className,
         )}
         style={{ backgroundColor: colorMarca }}
@@ -70,7 +111,7 @@ export function PortadaMarca({
         />
         <span
           aria-hidden
-          className="pointer-events-none absolute -bottom-8 -right-4 select-none font-lv-display text-[clamp(84px,20vw,220px)] font-bold leading-none tracking-[-0.05em] text-white/15"
+          className="pointer-events-none absolute -bottom-8 -right-4 select-none font-lv-display text-[clamp(84px,20vw,160px)] font-bold leading-none tracking-[-0.05em] text-white/15"
         >
           {name}
         </span>
@@ -87,7 +128,7 @@ export function PortadaMarca({
   return (
     <div
       className={cn(
-        "relative grid w-full aspect-[4/3] place-items-center overflow-hidden bg-sand-deep lg:aspect-[16/9]",
+        "relative grid h-[210px] w-full place-items-center overflow-hidden bg-sand-deep",
         className,
       )}
     >

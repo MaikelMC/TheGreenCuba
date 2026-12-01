@@ -1,11 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import {
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   MessageCircle,
@@ -29,12 +27,9 @@ import { ordenarCategorias, COPY } from "@/config/ficha";
 /* ── Tokens de estilo compartidos ─────────────────────────────────────── */
 
 const CHIP =
-  "h-8 shrink-0 whitespace-nowrap px-gap-sm rounded-full border font-lv-display text-meta font-semibold cursor-pointer transition duration-300";
-const CHIP_ON = "bg-verde-400 border-verde-400 text-verde-950";
-const CHIP_OFF = "bg-white border-ink/10 text-ink-soft/75 hover:border-verde-300 hover:text-verde-600";
-
-const BTN_OUTLINE =
-  "inline-flex h-10 items-center justify-center gap-gap-xs rounded-full border border-ink/10 bg-white px-gap-md font-lv-display text-meta font-semibold text-ink transition-colors duration-300 hover:border-verde-300 hover:bg-verde-50 hover:text-verde-600";
+  "h-10 shrink-0 whitespace-nowrap px-gap-md rounded-full border font-lv-display text-small font-semibold cursor-pointer transition duration-300";
+const CHIP_ON = "bg-verde-50 border-verde-200 text-verde-700";
+const CHIP_OFF = "bg-white border-ink/15 text-ink hover:border-verde-300 hover:text-verde-600";
 
 const AGOTADO_LABEL = "text-[12px] font-bold text-[#8A2F1F]";
 
@@ -49,7 +44,7 @@ const PAGE_BTN =
 
 /* El hueco de un producto sin foto: un icono sugerente en el color de marca, en
    vez de un cuadro vacío que se lee como algo roto. */
-function SinFoto({
+export function SinFoto({
   nombre,
   generico = Utensils,
   className,
@@ -107,7 +102,7 @@ function hrefCitaItem(whatsapp: string, item: PlaceMenu): string {
   return `${base}?text=${texto}`;
 }
 
-function formatPrecioItem(item: PlaceMenu): string {
+export function formatPrecioItem(item: PlaceMenu): string {
   if (item.tipoPrecio === "consultar") return "A consultar";
   const raw = formatMenuPrice(item.price, item.currency);
   if (!raw) return "";
@@ -137,7 +132,7 @@ function agotadoFecha(item: PlaceMenu): string | null {
 
 /* ── Botón +/− de carrito ─────────────────────────────────────────────── */
 
-function BtnCarrito({
+export function BtnCarrito({
   item,
   carrito,
   onAgregar,
@@ -161,13 +156,40 @@ function BtnCarrito({
         onClick={() => onAgregar(item.id!)}
         aria-label={`Añadir ${item.name} al pedido`}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center gap-[5px] rounded-full bg-verde-400 font-lv-display font-semibold text-verde-950 shadow-primary-halo transition-colors duration-300 hover:bg-verde-300 active:scale-95",
-          size === "sm" ? "h-8 px-[10px] text-meta" : "h-11 px-gap-sm text-small",
+          "inline-flex shrink-0 items-center justify-center gap-[6px] rounded-full bg-verde-400 font-lv-display font-semibold text-verde-950 transition-colors duration-300 hover:bg-verde-300 active:scale-95",
+          size === "sm" ? "h-8 px-[10px] text-meta" : "h-11 px-[14px] text-small",
         )}
       >
         <ShoppingCart size={size === "sm" ? 14 : 17} strokeWidth={2} className="shrink-0" />
         Añadir
       </button>
+    );
+  }
+  /* El contador de la demo de Yoyi: pastilla verde suave, «quitar» en disco de
+     superficie y «añadir» en el verde de acción, los dos de 40 px. */
+  if (size === "md") {
+    return (
+      <div className="flex shrink-0 items-center gap-[4px] rounded-full bg-verde-50 p-[2px]">
+        <button
+          type="button"
+          onClick={() => onQuitar(item.id!)}
+          aria-label={`Quitar uno de ${item.name}`}
+          className="grid size-10 place-items-center rounded-full bg-white text-ink active:scale-95"
+        >
+          <Minus size={18} strokeWidth={1.8} />
+        </button>
+        <span className="min-w-[18px] text-center font-lv-display text-small font-bold text-ink">
+          {qty}
+        </span>
+        <button
+          type="button"
+          onClick={() => onAgregar(item.id!)}
+          aria-label={`Añadir otro ${item.name}`}
+          className="grid size-10 place-items-center rounded-full bg-verde-400 text-verde-950 active:scale-95"
+        >
+          <Plus size={18} strokeWidth={1.8} />
+        </button>
+      </div>
     );
   }
   return (
@@ -219,7 +241,7 @@ function FilaConFoto({
   return (
     <div
       className={cn(
-        "flex items-center gap-[10px] border-b border-[#EEEBE3] py-[10px] last:border-b-0",
+        "flex items-center gap-gap-sm border-b border-[#EEEBE3] py-gap-sm last:border-b-0",
         agotado && "opacity-60",
       )}
     >
@@ -227,7 +249,7 @@ function FilaConFoto({
       <div
         className={cn(
           "relative shrink-0 overflow-hidden rounded-[12px] bg-sand-deep",
-          agotado ? "size-14" : "size-[76px]",
+          "size-14",
         )}
       >
         {tieneFoto ? (
@@ -247,7 +269,7 @@ function FilaConFoto({
       {/* Texto */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-[5px]">
-          <span className="truncate font-lv-display text-[15px] font-bold text-[#1C2620]">
+          <span className="truncate font-lv-display text-[15px] font-semibold text-[#1C2620]">
             {item.name}
           </span>
           {item.tag && (
@@ -268,7 +290,7 @@ function FilaConFoto({
         )}
         {precio && !agotado && (
           <>
-            <p className="mt-[4px] font-lv-display text-[15px] font-[800] text-ink">
+            <p className="mt-[2px] font-lv-display text-small font-semibold text-ink">
               {item.oferta ? (
                 <span className="flex items-baseline gap-gap-xs">
                   <span className="text-[13px] font-normal text-ink-soft/60 line-through">
@@ -433,7 +455,7 @@ function Paginador({
   if (total <= 1) return null;
 
   return (
-    <div className="mt-gap-sm flex items-center justify-between gap-gap-xs">
+    <div className="mt-gap-xs flex items-center justify-center gap-[10px]">
       <button
         type="button"
         onClick={() => onChange(pagina - 1)}
@@ -444,8 +466,18 @@ function Paginador({
         <ChevronLeft size={16} strokeWidth={2} />
       </button>
 
-      <span className="font-lv-display text-meta text-ink-soft/60">
-        {pagina + 1} / {total}
+      {/* Los puntos de la demo: el de la página actual se estira. */}
+      <span className="flex items-center gap-[6px]" aria-label={`Página ${pagina + 1} de ${total}`}>
+        {Array.from({ length: total }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className={cn(
+              "h-[7px] rounded-full transition-[width] duration-200 ease-out",
+              i === pagina ? "w-5 bg-verde-500" : "w-[7px] bg-ink/15",
+            )}
+          />
+        ))}
       </span>
 
       <button
@@ -787,6 +819,7 @@ function GrupoAgotados({
   configTasa?: ConfigTasa | null;
 }) {
   const [pagina, setPagina] = useState(0);
+  const [abierto, setAbierto] = useState(false);
   if (items.length === 0) return null;
 
   /* Misma constante que el bloque de disponibles para ser coherente. */
@@ -855,24 +888,29 @@ function GrupoAgotados({
   }
 
   return (
-    <div className="mt-gap-lg">
-      <p className="mb-gap-xs font-lv-display text-[13px] font-bold text-[#5B6660]">
-        Agotado por hoy
-        {items.length > 1 && (
-          <span className="ml-[6px] font-normal text-ink-soft/50">
-            ({items.length})
-          </span>
-        )}
-      </p>
+    <div className="mt-gap-sm flex flex-col gap-gap-sm">
+      {/* Plegado, como la demo: los agotados no compiten con lo que sí hay. */}
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
+        className="flex min-h-12 items-center justify-between rounded-2xl border border-ink/5 bg-white px-[14px] font-lv-display text-small font-semibold text-ink"
+      >
+        <span>Agotado por hoy · {items.length}</span>
+        <span className="text-ink-soft/75">{abierto ? "Ocultar" : "Ver"}</span>
+      </button>
 
-      {renderItems()}
-
-      <Paginador
-        pagina={paginaActual}
-        total={totalPaginas}
-        onChange={irA}
-        etiqueta="agotados"
-      />
+      {abierto && (
+        <div>
+          {renderItems()}
+          <Paginador
+            pagina={paginaActual}
+            total={totalPaginas}
+            onChange={irA}
+            etiqueta="agotados"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -890,7 +928,7 @@ function ChipsCategorias({
 }) {
   if (categorias.length <= 1) return null;
   return (
-    <div className="mb-gap-md flex gap-[6px] overflow-x-auto pb-1 scrollbar-hide">
+    <div className="-mx-gutter mb-gap-sm flex gap-[6px] overflow-x-auto px-gutter pb-1 scrollbar-hide">
       <button
         type="button"
         onClick={() => onChange(null)}
@@ -922,7 +960,7 @@ export function Catalogo({
   titulo,
   existenciasModo,
   catalogoActualizadoEn,
-  cartaHref,
+  monedas,
   tipoNegocio,
   modulosActivos,
   especialDia,
@@ -938,7 +976,8 @@ export function Catalogo({
   titulo: string;
   existenciasModo: ExistenciasModo;
   catalogoActualizadoEn?: number | null;
-  cartaHref: string;
+  /** Selector de moneda, bajo la cabecera (lo pinta la ficha). */
+  monedas?: ReactNode;
   tipoNegocio?: TipoNegocio | null;
   modulosActivos: ModuloFicha[];
   especialDia?: EspecialDelDia | null;
@@ -952,7 +991,7 @@ export function Catalogo({
   const [filtro, setFiltro] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [paginaFoto, setPaginaFoto] = useState(0);
-  const PAGE_FOTO = 5;
+  const PAGE_FOTO = 8;
 
   const vista = determinarVista(tipoNegocio, modulosActivos);
 
@@ -1004,29 +1043,16 @@ export function Catalogo({
 
   return (
     <section className={cn("min-w-0", className)}>
-      {/* Cabecera */}
-      <div className="mb-gap-md flex items-start justify-between gap-gap-xs">
-        <div>
-          <h2 className="font-lv-display text-h3 font-bold text-ink">{titulo}</h2>
-          {/* Aviso visible de que hay agotados al fondo — evita que el usuario
-              no los vea por no scrollear. */}
-          {agotados.length > 0 && (
-            <p className="mt-[3px] font-lv-display text-meta text-[#8A2F1F]">
-              {agotados.length === 1
-                ? "1 producto agotado por hoy"
-                : `${agotados.length} productos agotados por hoy`}
-            </p>
-          )}
-        </div>
-        <Link href={cartaHref} className={cn(BTN_OUTLINE, "group shrink-0")}>
-          {COPY.verCarta}
-          <ArrowUpRight
-            size={15}
-            strokeWidth={1.8}
-            className="transition-transform duration-300 group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
-          />
-        </Link>
+      {/* Cabecera, como la demo: título y cuántos productos hay hoy. Los
+          agotados van plegados al final, con su número. */}
+      <div className="mb-gap-sm flex items-baseline justify-between gap-gap-xs">
+        <h2 className="font-lv-display text-[20px] font-semibold text-ink">{titulo}</h2>
+        <span className="text-meta text-ink-soft/75">
+          {disponibles.length} disponibles
+        </span>
       </div>
+
+      {monedas}
 
       {/* "Actualizado hace X" — tienda */}
       {vista === "cuadricula" && actualizadoHace && (

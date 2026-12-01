@@ -79,7 +79,7 @@ export const COPY = {
   respuestaNegocio: "Respuesta del negocio",
   invitarResena: "Cuéntale a los demás cómo te pareció este lugar.",
   sobreElLugar: "Sobre este lugar",
-  galeria: "Galería",
+  galeria: "Fotos",
   elLocal: "El local",
   trabajos: "Trabajos realizados",
   sinFotos: "Fotos próximamente",
@@ -118,7 +118,7 @@ export const COPY = {
  * Keyed por familia para que todos los tipos de una misma familia compartan texto.
  */
 export const TITULO_CATALOGO_POR_FAMILIA: Record<FamiliaNegocio, string> = {
-  comida_domicilio:    "Lo que ofrece",
+  comida_domicilio:    "Menú",
   cafeteria_restaurante: "Menú",
   tienda_mipyme:       "Productos",
   servicios:           "Servicios y precios",

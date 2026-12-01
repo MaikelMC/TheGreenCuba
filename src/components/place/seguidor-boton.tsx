@@ -38,7 +38,9 @@ export function SeguidorBoton({
   seguidores: SeguidorConfig;
   /** Para contar el gesto contra el negocio correcto. */
   negocioId: string;
-  variant?: "primary" | "outline";
+  /** `fila`: una línea de texto más en una lista de acciones (la hoja «Más
+   *  acciones» de la ficha); el aspecto lo pone `className`. */
+  variant?: "primary" | "outline" | "fila";
   className?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -75,6 +77,11 @@ export function SeguidorBoton({
 
   return (
     <>
+      {variant === "fila" ? (
+        <button type="button" onClick={abrir} className={className}>
+          Avísame de sus ofertas
+        </button>
+      ) : (
       <button
         type="button"
         onClick={abrir}
@@ -95,6 +102,7 @@ export function SeguidorBoton({
         <span className="sm:hidden">Avísame</span>
         <span className="hidden sm:inline">Avísame de ofertas</span>
       </button>
+      )}
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
         <DialogContent>

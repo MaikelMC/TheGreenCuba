@@ -40,7 +40,7 @@ export function ResenasResumen({
   return (
     <section className={cn("min-w-0", className)}>
       <div className="mb-gap-md flex items-center justify-between gap-gap-sm">
-        <h2 className="font-lv-display text-h3 font-bold text-ink">Reseñas</h2>
+        <h2 className="font-lv-display text-[20px] font-semibold text-ink">Reseñas</h2>
         {onOpinion && (
           <button type="button" onClick={onOpinion} className={BTN_OUTLINE}>
             {COPY.opinar}

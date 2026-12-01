@@ -1,23 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { PlaceDetailProps } from "@/lib/ficha/place-data";
 import {
-  MAX_ACCIONES_BARRA,
-  resolverAcciones,
-  type AccionBarra,
-  type DatosAcciones,
-} from "@/lib/ficha/acciones";
-import { ACCIONES_SIN_TIPO, COPY, tituloCatalogo } from "@/config/ficha";
+  ArrowLeft,
+  ChevronRight,
+  Clock,
+  CreditCard,
+  Facebook,
+  Globe,
+  Instagram,
+  MapPin,
+  MessageCircle,
+  MoreHorizontal,
+  Share2,
+  ShoppingBag,
+  Stamp,
+  Truck,
+  Wallet,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { cn } from "@/lib/utils";
+import type { PlaceDetailProps, PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
+import { COPY, tituloCatalogo } from "@/config/ficha";
 import {
   isSaved as isPlaceSaved,
   recordVisit,
   toggleSaved,
 } from "@/lib/activity-store";
 import { trackPlaceSaveToggled, trackPlaceViewed } from "@/lib/analytics";
+import { trackClientEvent } from "@/lib/analytics/client";
 import { trackPlaceMetric } from "@/lib/place-metrics";
 import { trackEvento } from "@/lib/eventos-client";
 import { fetchMe } from "@/lib/session-client";
@@ -25,33 +41,120 @@ import { guardarLugar, quitarLugar } from "@/lib/saved-places-client";
 import { toast } from "sonner";
 import { PedidoProvider, useCarritoPedido } from "@/components/menu/pedido-whatsapp";
 import { convertirPrecio, monedasVista, type MonedaVista } from "@/lib/precios";
+import { etiquetaPago } from "@/lib/ficha/pagos";
+import { etiquetaEnergia } from "@/lib/energia";
+import type { CostoEntrega } from "@/lib/ficha/entrega";
+import { unirPartes } from "@/lib/texto-lugar";
+import { estaAgotado } from "@/lib/disponibilidad";
+import { estadoCocina } from "@/lib/ficha/cocina";
 import { OfferBanner } from "../offer-banner";
-import { PaymentsSection } from "../payments-section";
 import { ReviewDialog } from "../review-dialog";
+import { ReservaWhatsApp } from "../reserva-whatsapp";
+import { SeguidorBoton } from "../seguidor-boton";
 import { CabeceraFicha } from "./cabecera-ficha";
 import { Catalogo } from "./catalogo";
-import { DireccionContacto } from "./direccion-contacto";
+import { DelMenu } from "./del-menu";
 import { Distintivos } from "./distintivos";
 import { EstadoApertura } from "./estado-apertura";
-import { estadoCocina } from "@/lib/ficha/cocina";
-import { FilaAcciones } from "./fila-acciones";
 import { Galeria } from "./galeria";
 import { PortadaMarca } from "./portada-marca";
 import { ResenasResumen } from "./resenas-resumen";
-import { SobreElLugar } from "./sobre-el-lugar";
 import { TarjetaClave } from "./tarjeta-clave";
-import { BarraFija } from "./barra-fija";
 
-const CARD = "bg-white rounded-2xl border border-ink/5 shadow-soft p-gap-lg";
+/* Las piezas de la demo de Yoyi (`/demo/yoyi`), en tokens. */
+const CARD = "flex flex-col gap-[10px] rounded-2xl border border-ink/5 bg-white p-gap-md";
+const H2 = "font-lv-display text-[20px] font-semibold text-ink";
+const H3 = "font-lv-display text-body font-semibold text-ink";
+const LINK =
+  "inline-flex min-h-11 items-center px-[4px] font-lv-display text-small font-semibold text-verde-700 transition-colors duration-500 ease-outquint hover:text-verde-600";
+const BTN_SEC =
+  "inline-flex items-center justify-center gap-gap-xs rounded-full border border-ink/15 bg-white font-lv-display font-semibold text-ink transition-colors duration-500 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-600";
+const BTN_PRI =
+  "inline-flex items-center justify-center gap-gap-xs rounded-full bg-verde-400 font-lv-display font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300";
+const CHIP =
+  "rounded-full border border-ink/15 bg-sand-deep px-[10px] py-1 font-lv-display text-meta font-semibold text-ink-soft/75";
+const CHIP_FUERTE =
+  "rounded-full border border-verde-200 bg-verde-50 px-[10px] py-1 font-lv-display text-meta font-semibold text-verde-700";
+
+/* Disco translúcido sobre la portada: se lee encima de cualquier foto. Fijo en
+   los dos temas, como el toaster: es tinta sobre imagen, no una superficie. */
+const BTN_PORTADA =
+  "pointer-events-auto grid size-11 place-items-center rounded-full border-0 bg-ink/55 text-white shadow-none backdrop-blur-[8px] transition-colors duration-500 ease-outquint hover:bg-ink/70 hover:text-white";
+
+type Pestana = "todo" | "menu" | "fotos" | "resenas" | "info";
+
+const RED: Record<"website" | "instagram" | "facebook", { label: string; Icono: LucideIcon }> = {
+  website: { label: COPY.sitioWeb, Icono: Globe },
+  instagram: { label: "Instagram", Icono: Instagram },
+  facebook: { label: "Facebook", Icono: Facebook },
+};
+
+/** «gratis», «a consultar», «150 CUP»… para la fila de reparto. */
+function textoEnvio(costo: CostoEntrega): string {
+  switch (costo.modo) {
+    case "gratis":
+      return "envío gratis";
+    case "fijo":
+      return `envío ${costo.monto} ${costo.moneda}`;
+    case "gratis_desde":
+      return `envío gratis desde ${costo.desde} ${costo.moneda}`;
+    default:
+      return "envío a consultar por WhatsApp";
+  }
+}
+
+/** La moneda en que el dueño escribió la mayoría de sus precios. */
+function monedaBase(menu: PlaceMenu[]): string {
+  const cuenta = new Map<string, number>();
+  for (const item of menu) cuenta.set(item.currency, (cuenta.get(item.currency) ?? 0) + 1);
+  return [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "CUP";
+}
 
 /**
- * La ficha pública de un negocio.
+ * El presupuesto estimado: del producto más barato al más caro de lo que hay
+ * hoy, en la moneda en que el dueño escribe la mayoría de sus precios. Los
+ * agotados, los «a consultar» y los precios que no son una cifra no cuentan.
+ * `null` si no queda ningún precio con el que estimar.
+ */
+function rangoPresupuesto(menu: PlaceMenu[], moneda: string): string | null {
+  const ahora = Date.now();
+  const cifras = menu
+    .filter(
+      (item) =>
+        item.currency === moneda &&
+        item.tipoPrecio !== "consultar" &&
+        !estaAgotado(item, ahora),
+    )
+    .map((item) => Number((item.oferta?.por ?? item.price).replace(/[^\d.]/g, "")))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (cifras.length === 0) return null;
+  const nf = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
+  const min = Math.min(...cifras);
+  const max = Math.max(...cifras);
+  return min === max
+    ? `${nf.format(min)} ${moneda}`
+    : `${nf.format(min)}–${nf.format(max)} ${moneda}`;
+}
+
+/* Un dato del resumen: icono a la izquierda y el texto a su lado. */
+function Fila({ Icono, children }: { Icono: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-[14px]">
+      <Icono size={22} strokeWidth={1.8} className="shrink-0 text-ink-soft/75" />
+      <div className="min-w-0 text-[15px] leading-snug text-ink">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * La ficha pública de un negocio, con la estructura visual de la demo de Yoyi
+ * Sabor (`/demo/yoyi`): portada deslizable de 210 px, logo montado sobre ella,
+ * nombre, estado, presentación, tres botones (pedir, WhatsApp, más) y pestañas
+ * pegajosas —Todo, catálogo, fotos, reseñas e información—. Una columna de
+ * 440 px, también en escritorio.
  *
- * El esqueleto común: portada → cabecera → estado y distintivos → acciones →
- * dirección/contacto → sobre el lugar → catálogo → galería → reseñas → barra
- * fija. Las secciones nuevas viven en `./*` y cada una decide esconderse cuando
- * no tiene nada que decir; aquí solo se colocan y se comparten los gestos
- * (guardar, compartir, llegar, opinar).
+ * Todo lo que enseña sale de la ficha real: el carrito es el de la carta
+ * online, las reseñas, el guardado y las métricas son los de siempre.
  *
  * La maqueta de proyectos no pasa por aquí: `PlaceDetail` la deja intacta en su
  * rama de siempre.
@@ -66,6 +169,7 @@ function FichaContenido({
   className,
   nowIso,
   configTasa = null,
+  configPedido = null,
 }: PlaceDetailProps) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
@@ -73,6 +177,10 @@ function FichaContenido({
   const [sesionResuelta, setSesionResuelta] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewsKey, setReviewsKey] = useState(0);
+  const [pestana, setPestana] = useState<Pestana>("todo");
+  const [introAbierta, setIntroAbierta] = useState(false);
+  const [hoja, setHoja] = useState(false);
+  const anclaRef = useRef<HTMLDivElement | null>(null);
   /* El carrito es el de la carta online (`PedidoProvider`): mismas preguntas
      al confirmar —entrega, dirección, hora, tarjeta— y el pedido queda en el
      panel. `null` cuando el negocio no recibe pedidos. */
@@ -115,39 +223,13 @@ function FichaContenido({
     setSaved(isPlaceSaved(place.id, userId));
   }, [place.id, userId]);
 
-  const cartaHref = userId
-    ? `/m/${place.slug}?volver=home`
-    : `/m/${place.slug}`;
-
   const isClosed = state === "closed" || (!place.isOpen && state !== "oferta");
 
-  const datos: DatosAcciones = {
-    telefono: place.phone,
-    whatsapp: place.contact.whatsapp,
-    enlaceSeguidores: place.seguidores?.enlace,
-    pedidosHabilitado: place.pedidosHabilitado,
-    reservaHabilitada: place.reservaHabilitada,
-    tipoReserva: place.reserva?.tipo,
-  };
-  const acciones = resolverAcciones(
-    {
-      fila: place.acciones?.fila ?? ACCIONES_SIN_TIPO.fila,
-      barra: place.acciones?.barra ?? [],
-    },
-    datos,
-  );
-
-  const esReserva = (accion: string) =>
-    accion === "reservar" || accion === "apartar" || accion === "cita";
-  const mostrarReservaEnContacto =
-    Boolean(place.reserva) && !acciones.barra.some(esReserva);
-  /* Seguidores ya viven en FilaAcciones, no en DireccionContacto. */
-  const mostrarSeguidoresEnContacto = false;
-
-  /* Moneda elegida en las chapitas de pago: la carta se pinta convertida con
+  /* Moneda elegida en el selector del menú: la carta se pinta convertida con
      la tasa del dueño. Solo afecta a lo que se ve; el carrito y el pedido por
      WhatsApp siguen con los precios originales, que son los que cobra. */
-  const convertibles = monedasVista(place.payments, configTasa);
+  const base = monedaBase(place.menu);
+  const convertibles = monedasVista(place.payments, configTasa).filter((m) => m !== base);
   const menuVista =
     monedaVista && configTasa
       ? place.menu.map((item) => {
@@ -206,12 +288,6 @@ function FichaContenido({
     pedido?.sumar(id, -1);
   }
 
-  /* Con algo en el pedido, la barra del carrito (la de `PedidoProvider`, la
-     misma de la carta) ocupa el pie de la pantalla: la barra fija de la ficha
-     se aparta para no taparla. */
-  const accionesBarra: AccionBarra[] =
-    pedido && pedido.lineas.length > 0 ? [] : acciones.barra;
-
   async function handleSave() {
     const next = toggleSaved(place.id, userId);
     setSaved(next);
@@ -230,6 +306,13 @@ function FichaContenido({
     onNavigate?.();
   }
 
+  /* WhatsApp es por donde le llegan los pedidos al dueño: el clic alimenta sus
+     estadísticas además de la analítica interna. */
+  function clicWhatsapp() {
+    trackClientEvent("business_whatsapp_clicked", { businessId: place.id });
+    trackEvento({ tipo: "click_whatsapp", negocioId: place.id });
+  }
+
   function handlePublished() {
     setReviewsKey((key) => key + 1);
     /* Las cifras del resumen vienen del servidor; sin refrescar, la persona que
@@ -237,331 +320,608 @@ function FichaContenido({
     router.refresh();
   }
 
+  /* Cambiar de pestaña desde un enlace del contenido («Ver todo») sube a las
+     pestañas si quedaron por encima: si no, el contenido nuevo se pinta con
+     la página a mitad y se empieza a leer por el medio. */
+  function irA(destino: Pestana) {
+    setPestana(destino);
+    setHoja(false);
+    const ancla = anclaRef.current;
+    if (ancla && ancla.getBoundingClientRect().top < 0) {
+      ancla.scrollIntoView({ block: "start" });
+    }
+  }
+
+  /* Todas las fotos, portada incluida, como la demo. */
+  const fotos: PlacePhoto[] = place.slides
+    .filter((slide) => slide.url)
+    .map((slide) => ({
+      ...slide,
+      seccion: (slide as Partial<PlacePhoto>).seccion ?? "local",
+    }));
+
+  const pestanas: [Pestana, string][] = [
+    ["todo", "Todo"],
+    ...(place.menu.length > 0 ? [["menu", titulo] as [Pestana, string]] : []),
+    ...(fotos.length > 0 ? [["fotos", COPY.galeria] as [Pestana, string]] : []),
+    ["resenas", "Reseñas"],
+    ["info", "Información"],
+  ];
+
+  /* Presentación: el resumen corto del dueño, o el arranque de la descripción
+     larga; «Ver más» abre la descripción entera. */
+  const corto = place.shortDescription?.trim() ?? "";
+  const largo = place.description?.trim() || corto;
+  const introCorta = corto || (largo.length > 96 ? `${largo.slice(0, 96).trim()}…` : largo);
+  const hayMasIntro = largo !== introCorta;
+
+  const direccion = unirPartes([place.address, place.barrio], ", ");
+  const hayHorario = Boolean(place.horario || place.schedule?.trim());
+  const reparto =
+    place.modulosActivos.includes("domicilio") && place.entrega && place.entrega.domicilio !== false
+      ? place.entrega
+      : null;
+  const energia = etiquetaEnergia(place.energiaRespaldo);
+  /* El rango escrito a mano manda; si no hay, se calcula de la carta. */
+  const presupuesto = place.priceLabel?.trim() || rangoPresupuesto(place.menu, base);
+  const pagos = place.payments.map(etiquetaPago);
+  const servicios = [
+    reparto && "A domicilio",
+    place.entrega?.recogida && COPY.recoger,
+    carritoActivo && "Pedidos por WhatsApp",
+    configPedido?.fidelidad && "Tarjeta de fidelidad",
+  ].filter((s): s is string => Boolean(s));
+  const redes = (["website", "instagram", "facebook"] as const)
+    .map((red) => ({ red, href: place.contact[red] }))
+    .filter((r): r is { red: typeof r.red; href: string } => Boolean(r.href));
+  const textoRed = (href: string) =>
+    href.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
+
+  /* Los tres botones de la demo: la acción principal, WhatsApp (o llamar) y
+     «Más», que abre la hoja con el resto. */
+  const principal: ReactNode =
+    place.menu.length > 0 ? (
+      <button type="button" onClick={() => irA("menu")} className={cn(BTN_PRI, "h-12 text-[15px]")}>
+        <ShoppingBag size={18} strokeWidth={1.8} />
+        {carritoActivo ? COPY.pedir : titulo}
+      </button>
+    ) : place.reserva ? (
+      <ReservaWhatsApp reserva={place.reserva} negocioId={place.id} className="h-12 w-full rounded-full" />
+    ) : (
+      <button type="button" onClick={handleNavigate} className={cn(BTN_PRI, "h-12 text-[15px]")}>
+        <MapPin size={18} strokeWidth={1.8} />
+        {COPY.comoLlegar}
+      </button>
+    );
+  const reservaEnPrincipal = place.menu.length === 0 && Boolean(place.reserva);
+
+  const secundario: ReactNode = place.contact.whatsapp ? (
+    <a
+      href={place.contact.whatsapp}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={clicWhatsapp}
+      className={cn(BTN_SEC, "h-12 text-[15px]")}
+    >
+      <MessageCircle size={18} strokeWidth={1.8} />
+      {COPY.whatsapp}
+    </a>
+  ) : place.phone ? (
+    <a href={`tel:${place.phone.replace(/\s+/g, "")}`} className={cn(BTN_SEC, "h-12 text-[15px]")}>
+      {COPY.llamar}
+    </a>
+  ) : (
+    <button type="button" onClick={handleSave} aria-pressed={saved} className={cn(BTN_SEC, "h-12 text-[15px]")}>
+      {saved ? COPY.guardado : COPY.guardar}
+    </button>
+  );
+
+  const cerrado = isClosed && place.closedMessage && (
+    <div className="flex items-center gap-gap-sm rounded-2xl border border-destructive/15 bg-destructive/5 p-gap-md">
+      <div className="grid size-9 shrink-0 place-items-center rounded-2xl bg-destructive/10">
+        <Clock size={18} strokeWidth={1.8} className="text-destructive" />
+      </div>
+      <div className="text-small leading-snug text-ink">{place.closedMessage}</div>
+    </div>
+  );
+
+  const resenas = (
+    <ResenasResumen
+      className={CARD}
+      placeId={place.id}
+      rating={place.reviewsStats}
+      destacada={place.resenaDestacada}
+      reloadKey={reviewsKey}
+      onOpinion={() => setReviewOpen(true)}
+    />
+  );
+
+  const filaHoja = "flex min-h-[52px] w-full items-center rounded-xl px-gap-xs text-left text-[15px] font-semibold text-ink transition-colors hover:bg-sand-deep";
+
   return (
     <div className={cn("min-h-dvh bg-sand-warm font-lv text-ink", className)}>
-      <h1 className="sr-only">{place.name}</h1>
-
-      <header className="safe-top sticky top-0 z-50 flex h-header items-center gap-gap-sm border-b border-ink/5 bg-sand-warm/90 px-gutter backdrop-blur-[16px]">
-        <button
-          type="button"
-          onClick={onBack}
-          className="grid size-10 place-items-center rounded-full text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-verde-50 hover:text-verde-600"
-          aria-label="Volver al mapa"
-        >
-          <ArrowLeft size={20} strokeWidth={1.8} />
-        </button>
-        <span className="flex-1 truncate font-lv-display text-small font-semibold text-ink">
-          {place.name}
-        </span>
-      </header>
-
-      {/* ─────────────── Escritorio ─────────────── */}
-      <div className="hidden lg:block lg:mx-auto lg:max-w-container lg:px-gutter-lg lg:py-gap-xl">
-        <PortadaMarca
-          name={place.name}
-          category={place.category}
-          icon={place.icon}
-          slides={place.slides}
-          colorMarca={place.colorMarca}
-          portadaEncuadre={place.portadaEncuadre}
-          className="rounded-4xl"
-        />
-
-        <section className="mt-gap-lg">
-          <CabeceraFicha place={place} />
-          <div className="mt-gap-md flex flex-col gap-gap-sm">
-            <EstadoApertura
-              horario={place.horario}
-              status={place.status}
-              cerradoMensaje={place.cerradoMensaje}
-              schedule={place.schedule}
-              nowIso={nowIso}
-            />
-            {estadoCocinaActual && !estadoCocinaActual.abierta && (
-              <span className="inline-flex items-center gap-[7px] font-lv-display text-small font-semibold text-amber-700">
-                <span
-                  aria-hidden
-                  className="size-[7px] rounded-full bg-amber-500"
-                />
-                {estadoCocinaActual.texto}
-              </span>
-            )}
-            <Distintivos
-              atributos={place.atributos}
-              energiaRespaldo={place.energiaRespaldo}
-              notaApagon={place.notaApagon}
-              selloVerificado={place.selloVerificado}
-              topDelMes={place.topDelMes}
-            />
-          </div>
-          <FilaAcciones
-            acciones={acciones.fila}
-            phone={place.phone}
-            whatsapp={place.contact.whatsapp}
-            enlaceOfertas={place.seguidores?.enlace ?? undefined}
-            seguidores={place.seguidores ?? undefined}
-            negocioId={place.id}
-            isSaved={saved}
-            onSave={handleSave}
-            onShare={onShare}
-            onNavigate={handleNavigate}
-            className="mt-gap-md"
+      <div className="relative mx-auto w-full max-w-[440px]">
+        {/* ─── Portada, con los botones flotando encima ─── */}
+        <div className="relative">
+          <PortadaMarca
+            name={place.name}
+            category={place.category}
+            icon={place.icon}
+            slides={place.slides}
+            colorMarca={place.colorMarca}
+            portadaEncuadre={place.portadaEncuadre}
+            onVerFotos={fotos.length > 0 ? () => irA("fotos") : undefined}
           />
-          <TarjetaClave
-            modulosActivos={place.modulosActivos}
-            entrega={place.entrega}
-            comoComprar={place.comoComprar}
-            comoAtiende={place.comoAtiende}
-            especialDia={place.especialDia}
-            className="mt-gap-md"
-          />
-        </section>
-
-        <div className="mt-gap-lg grid grid-cols-[minmax(0,350px)_minmax(0,1fr)] items-start gap-gap-lg">
-          <div className="sticky top-[calc(var(--header-h)+var(--gap-lg))] flex flex-col gap-gap-md">
-            <DireccionContacto
-              place={place}
-              mostrarReserva={mostrarReservaEnContacto}
-              mostrarSeguidores={mostrarSeguidoresEnContacto}
-              onNavigate={handleNavigate}
-            />
-
-            {place.payments.length > 0 && (
-              <div className={cn(CARD, "p-gap-md")}>
-                <PaymentsSection
-                  payments={place.payments}
-                  className="mb-0 px-0"
-                  convertibles={convertibles}
-                  seleccionada={monedaVista}
-                  onSeleccionar={setMonedaVista}
-                />
-              </div>
-            )}
-
-            {ofertas.map((oferta) => (
-              <OfferBanner
-                key={oferta.id}
-                label={COPY.oferta}
-                text={oferta.titulo}
-                description={oferta.descripcion}
-                precio={oferta.precio}
-                expiry={oferta.termina}
-                visible
-                className="mb-0"
-              />
-            ))}
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-gap-lg">
-            <SobreElLugar
-              className={CARD}
-              shortDescription={place.shortDescription}
-              description={place.description}
-            />
-
-            {place.menu.length > 0 && (
-              <Catalogo
-                className={CARD}
-                items={menuVista}
-                categorias={place.menuCategorias}
-                titulo={titulo}
-                existenciasModo={place.existenciasModo}
-                catalogoActualizadoEn={place.catalogoActualizadoEn}
-                cartaHref={cartaHref}
-                tipoNegocio={place.tipoNegocio}
-                modulosActivos={place.modulosActivos}
-                especialDia={place.especialDia}
-                carrito={carritoActivo ? carrito : undefined}
-                onAgregar={carritoActivo ? agregarAlCarrito : undefined}
-                onQuitar={carritoActivo ? quitarDelCarrito : undefined}
-                whatsappCita={whatsappCita}
-                configTasa={tasaCatalogo}
-              />
-            )}
-
-            <Galeria
-              className={CARD}
-              local={place.galeria.local}
-              trabajos={place.galeria.trabajos}
-            />
-
-            <ResenasResumen
-              className={CARD}
-              placeId={place.id}
-              rating={place.reviewsStats}
-              destacada={place.resenaDestacada}
-              reloadKey={reviewsKey}
-              onOpinion={() => setReviewOpen(true)}
-            />
-
-            {footerSlot}
+          <div className="safe-top pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-[14px]">
+            <button type="button" onClick={onBack} aria-label="Volver" className={BTN_PORTADA}>
+              <ArrowLeft size={20} strokeWidth={1.8} />
+            </button>
+            <div className="flex gap-gap-xs">
+              <ThemeToggle className={BTN_PORTADA} />
+              {onShare && (
+                <button type="button" onClick={onShare} aria-label={COPY.compartir} className={BTN_PORTADA}>
+                  <Share2 size={18} strokeWidth={1.8} />
+                </button>
+              )}
+              <button type="button" onClick={() => setHoja(true)} aria-label="Más acciones" className={BTN_PORTADA}>
+                <MoreHorizontal size={20} strokeWidth={1.8} />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* ─────────────── Móvil ─────────────── */}
-      <div className="lg:hidden">
-        <PortadaMarca
-          name={place.name}
-          category={place.category}
-          icon={place.icon}
-          slides={place.slides}
-          colorMarca={place.colorMarca}
-          portadaEncuadre={place.portadaEncuadre}
-        />
-
-        <section className="bg-sand-warm px-gutter py-gap-lg">
+        {/* ─── Cabecera ─── */}
+        <section className="flex flex-col items-center px-gutter text-center">
           <CabeceraFicha place={place} />
-          <div className="mt-gap-md flex flex-col gap-gap-sm">
-            <EstadoApertura
-              horario={place.horario}
-              status={place.status}
-              cerradoMensaje={place.cerradoMensaje}
-              schedule={place.schedule}
-              nowIso={nowIso}
-            />
-            {estadoCocinaActual && !estadoCocinaActual.abierta && (
-              <span className="inline-flex items-center gap-[7px] font-lv-display text-small font-semibold text-amber-700">
-                <span
-                  aria-hidden
-                  className="size-[7px] rounded-full bg-amber-500"
-                />
-                {estadoCocinaActual.texto}
-              </span>
-            )}
-            <Distintivos
-              atributos={place.atributos}
-              energiaRespaldo={place.energiaRespaldo}
-              notaApagon={place.notaApagon}
-              selloVerificado={place.selloVerificado}
-              topDelMes={place.topDelMes}
-            />
-          </div>
-          <FilaAcciones
-            acciones={acciones.fila}
-            phone={place.phone}
-            whatsapp={place.contact.whatsapp}
-            enlaceOfertas={place.seguidores?.enlace ?? undefined}
-            seguidores={place.seguidores ?? undefined}
-            negocioId={place.id}
-            isSaved={saved}
-            onSave={handleSave}
-            onShare={onShare}
-            onNavigate={handleNavigate}
-            className="mt-gap-md"
+          <EstadoApertura
+            horario={place.horario}
+            status={place.status}
+            cerradoMensaje={place.cerradoMensaje}
+            schedule={place.schedule}
+            nowIso={nowIso}
+            className="mt-[10px]"
           />
+          {estadoCocinaActual && !estadoCocinaActual.abierta && (
+            <span className="mt-gap-xs inline-flex items-center gap-[7px] font-lv-display text-small font-semibold text-amber-700">
+              <span aria-hidden className="size-[7px] rounded-full bg-amber-500" />
+              {estadoCocinaActual.texto}
+            </span>
+          )}
+          {introCorta && (
+            <>
+              <p className="mt-gap-sm max-w-[330px] whitespace-pre-line text-[15px] leading-normal text-ink">
+                {introAbierta ? largo : introCorta}
+              </p>
+              {hayMasIntro && (
+                <button
+                  type="button"
+                  onClick={() => setIntroAbierta((v) => !v)}
+                  aria-expanded={introAbierta}
+                  className="mt-[2px] min-h-9 px-gap-xs font-lv-display text-small font-semibold text-ink-soft/75"
+                >
+                  {introAbierta ? COPY.verMenos : COPY.verMas}
+                </button>
+              )}
+            </>
+          )}
         </section>
 
-        <TarjetaClave
-          modulosActivos={place.modulosActivos}
-          entrega={place.entrega}
-          comoComprar={place.comoComprar}
-          comoAtiende={place.comoAtiende}
-          especialDia={place.especialDia}
-          className="mx-gutter mt-gap-lg"
-        />
+        {/* ─── Acciones ─── */}
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px] gap-gap-xs px-gutter pt-[10px]">
+          {principal}
+          {secundario}
+          <button
+            type="button"
+            onClick={() => setHoja(true)}
+            aria-label="Más acciones"
+            className={cn(BTN_SEC, "h-12")}
+          >
+            <MoreHorizontal size={20} strokeWidth={1.8} />
+          </button>
+        </div>
 
-        {isClosed && place.closedMessage && (
-          <div className="mx-gutter mb-gap-md mt-gap-md flex items-center gap-gap-sm rounded-2xl border border-destructive/15 bg-destructive/5 p-gap-md">
-            <div className="grid size-9 shrink-0 place-items-center rounded-2xl bg-destructive/10">
-              <Clock size={18} strokeWidth={1.8} className="text-destructive" />
-            </div>
-            <div className="text-small leading-snug text-ink">
-              {place.closedMessage}
-            </div>
+        {/* ─── Pestañas: se quedan pegadas arriba al bajar ─── */}
+        <div ref={anclaRef} className="mt-gap-md" />
+        <div className="safe-top sticky top-0 z-30 border-b border-ink/5 bg-sand-warm">
+          <div
+            role="tablist"
+            aria-label="Secciones de la ficha"
+            className="flex gap-[6px] overflow-x-auto px-gutter py-[10px] [scrollbar-width:none]"
+          >
+            {pestanas.map(([clave, etiqueta]) => {
+              const activa = pestana === clave;
+              return (
+                <button
+                  key={clave}
+                  type="button"
+                  role="tab"
+                  id={`tab-${clave}`}
+                  aria-selected={activa}
+                  aria-controls="ficha-panel"
+                  onClick={() => setPestana(clave)}
+                  className={cn(
+                    "h-10 shrink-0 rounded-full px-gap-md font-lv-display text-[15px] font-semibold transition-colors duration-500 ease-outquint",
+                    activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75 hover:text-verde-600",
+                  )}
+                >
+                  {etiqueta}
+                </button>
+              );
+            })}
           </div>
-        )}
+        </div>
 
-        <SobreElLugar
-          className="bg-sand-warm px-gutter py-gap-lg"
-          shortDescription={place.shortDescription}
-          description={place.description}
-        />
+        <div
+          id="ficha-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${pestana}`}
+          className="flex flex-col gap-gap-md p-gutter"
+        >
+          {/* ═════ TODO ═════ */}
+          {pestana === "todo" && (
+            <>
+              {cerrado}
+              {ofertas.map((oferta) => (
+                <OfferBanner
+                  key={oferta.id}
+                  label={COPY.oferta}
+                  text={oferta.titulo}
+                  description={oferta.descripcion}
+                  precio={oferta.precio}
+                  expiry={oferta.termina}
+                  visible
+                  className="!mx-0 !mb-0"
+                />
+              ))}
 
-        <DireccionContacto
-          className="mx-gutter my-gap-lg"
-          place={place}
-          mostrarReserva={mostrarReservaEnContacto}
-          mostrarSeguidores={mostrarSeguidoresEnContacto}
-          onNavigate={handleNavigate}
-        />
+              <div className={cn(CARD, "gap-[14px]")}>
+                <div className="flex items-center justify-between">
+                  <h2 className={H2}>Resumen</h2>
+                  <button type="button" onClick={() => irA("info")} className={LINK}>
+                    Ver todo
+                  </button>
+                </div>
+                {/* Sin fila de horario: el estado ya está bajo el nombre y el
+                    horario completo en Información. */}
+                {direccion && <Fila Icono={MapPin}>{direccion}</Fila>}
+                {presupuesto && (
+                  <Fila Icono={Wallet}>Presupuesto estimado: {presupuesto}</Fila>
+                )}
+                {reparto && (
+                  <Fila Icono={Truck}>
+                    A domicilio en {reparto.tiempo.min}–{reparto.tiempo.max} min · {textoEnvio(reparto.costo)}
+                  </Fila>
+                )}
+                {pagos.length > 0 && <Fila Icono={CreditCard}>Aceptan {pagos.join(", ")}</Fila>}
+                {energia && <Fila Icono={Zap}>{energia}</Fila>}
+                {(servicios.length > 0 || place.atributos.length > 0 || place.selloVerificado || place.topDelMes) && (
+                  <div className="flex flex-wrap gap-[6px] pt-[2px]">
+                    {servicios.map((s) => (
+                      <span key={s} className={CHIP}>{s}</span>
+                    ))}
+                    <Distintivos
+                      atributos={place.atributos}
+                      selloVerificado={place.selloVerificado}
+                      topDelMes={place.topDelMes}
+                      className="contents"
+                    />
+                  </div>
+                )}
+                {redes.length > 0 && (
+                  <div className="flex items-center gap-gap-xs border-t border-ink/5 pt-[10px]">
+                    <span className="flex-1 text-small text-ink-soft/75">Síguelos</span>
+                    {redes.map(({ red, href }) => {
+                      const { label, Icono } = RED[red];
+                      return (
+                        <a
+                          key={red}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={label}
+                          onClick={() =>
+                            trackClientEvent(
+                              red === "website" ? "business_website_clicked" : "business_social_clicked",
+                              { businessId: place.id },
+                            )
+                          }
+                          className={cn(BTN_SEC, "size-11")}
+                        >
+                          <Icono size={20} strokeWidth={1.8} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
-        {place.payments.length > 0 && (
-          <div className="bg-sand-warm px-gutter pb-gap-lg">
-            <PaymentsSection
-              payments={place.payments}
-              className="mb-0 px-0"
-              convertibles={convertibles}
-              seleccionada={monedaVista}
-              onSeleccionar={setMonedaVista}
+              {place.menu.length > 0 && (
+                <DelMenu
+                  items={menuVista}
+                  titulo={titulo}
+                  carrito={carritoActivo ? carrito : undefined}
+                  onAgregar={carritoActivo ? agregarAlCarrito : undefined}
+                  onVerTodo={() => irA("menu")}
+                />
+              )}
+
+              {fotos.length > 0 && (
+                <section className="flex flex-col gap-[10px]">
+                  <div className="flex items-center justify-between">
+                    <h2 className={H2}>{COPY.galeria}</h2>
+                    <button type="button" onClick={() => irA("fotos")} className={LINK}>
+                      Ver las {fotos.length}
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
+                    {fotos.slice(0, 6).map((foto, i) => (
+                      <button
+                        key={`${foto.url}-${i}`}
+                        type="button"
+                        onClick={() => irA("fotos")}
+                        aria-label={`Ver foto ${i + 1}`}
+                        className="relative aspect-square bg-sand-deep"
+                      >
+                        <Image
+                          src={foto.url!}
+                          alt={foto.alt || ""}
+                          fill
+                          sizes="150px"
+                          className="object-cover"
+                          loading="lazy"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {resenas}
+            </>
+          )}
+
+          {/* ═════ MENÚ ═════ */}
+          {pestana === "menu" && place.menu.length > 0 && (
+            <Catalogo
+              items={menuVista}
+              categorias={place.menuCategorias}
+              titulo={titulo}
+              existenciasModo={place.existenciasModo}
+              catalogoActualizadoEn={place.catalogoActualizadoEn}
+              tipoNegocio={place.tipoNegocio}
+              modulosActivos={place.modulosActivos}
+              especialDia={place.especialDia}
+              carrito={carritoActivo ? carrito : undefined}
+              onAgregar={carritoActivo ? agregarAlCarrito : undefined}
+              onQuitar={carritoActivo ? quitarDelCarrito : undefined}
+              whatsappCita={whatsappCita}
+              configTasa={tasaCatalogo}
+              monedas={
+                convertibles.length > 0 ? (
+                  <div className="mb-gap-sm flex flex-wrap items-center gap-gap-xs">
+                    <span className="text-meta text-ink-soft/75">Precios en</span>
+                    <div className="flex gap-[2px] rounded-full border border-ink/5 bg-sand-deep p-[3px]">
+                      {[null, ...convertibles].map((m) => {
+                        const activa = monedaVista === m;
+                        return (
+                          <button
+                            key={m ?? "base"}
+                            type="button"
+                            onClick={() => setMonedaVista(m)}
+                            aria-pressed={activa}
+                            className={cn(
+                              "h-7 rounded-full px-gap-sm font-lv-display text-meta font-semibold",
+                              activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75",
+                            )}
+                          >
+                            {m ? etiquetaPago(m) : etiquetaPago(base)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : undefined
+              }
             />
-          </div>
-        )}
+          )}
 
-        {ofertas.length > 0 && (
-          <div className="bg-sand-warm pt-gap-md">
-            {ofertas.map((oferta) => (
-              <OfferBanner
-                key={oferta.id}
-                label={COPY.oferta}
-                text={oferta.titulo}
-                description={oferta.descripcion}
-                precio={oferta.precio}
-                expiry={oferta.termina}
-                visible
+          {/* ═════ FOTOS ═════ */}
+          {pestana === "fotos" && (
+            <Galeria
+              local={fotos.filter((f) => f.seccion !== "trabajos")}
+              trabajos={fotos.filter((f) => f.seccion === "trabajos")}
+            />
+          )}
+
+          {/* ═════ RESEÑAS ═════ */}
+          {pestana === "resenas" && resenas}
+
+          {/* ═════ INFORMACIÓN ═════ */}
+          {pestana === "info" && (
+            <>
+              {cerrado}
+              {direccion && (
+                <div className={CARD}>
+                  <h3 className={H3}>Ubicación</h3>
+                  <button
+                    type="button"
+                    onClick={handleNavigate}
+                    className="flex h-[120px] items-center justify-center gap-gap-xs rounded-xl border border-ink/5 bg-sand-deep font-lv-display text-[13px] font-semibold text-ink-soft/75"
+                  >
+                    <MapPin size={16} strokeWidth={1.8} />
+                    {COPY.verEnMapa}
+                  </button>
+                  <p className="text-[15px] leading-snug">{direccion}</p>
+                  <button type="button" onClick={handleNavigate} className={cn(BTN_SEC, "h-11 text-small")}>
+                    {COPY.comoLlegar}
+                  </button>
+                </div>
+              )}
+
+              {hayHorario && (
+                <div className={cn(CARD, "gap-gap-xs")}>
+                  <h3 className={H3}>Horario</h3>
+                  <EstadoApertura
+                    horario={place.horario}
+                    status={place.status}
+                    cerradoMensaje={place.cerradoMensaje}
+                    schedule={place.schedule}
+                    nowIso={nowIso}
+                  />
+                  {place.schedule?.trim() && (
+                    <p className="text-[15px] text-ink-soft/75">{place.schedule}</p>
+                  )}
+                </div>
+              )}
+
+              <TarjetaClave
+                modulosActivos={place.modulosActivos}
+                entrega={place.entrega}
+                comoComprar={place.comoComprar}
+                comoAtiende={place.comoAtiende}
+                especialDia={place.especialDia}
+                className="shadow-none"
               />
-            ))}
-          </div>
-        )}
 
-        {place.menu.length > 0 && (
-          <Catalogo
-            className="bg-sand-warm px-gutter py-gap-lg"
-            items={menuVista}
-            categorias={place.menuCategorias}
-            titulo={titulo}
-            existenciasModo={place.existenciasModo}
-            catalogoActualizadoEn={place.catalogoActualizadoEn}
-            cartaHref={cartaHref}
-            tipoNegocio={place.tipoNegocio}
-            modulosActivos={place.modulosActivos}
-            especialDia={place.especialDia}
-            carrito={carritoActivo ? carrito : undefined}
-            onAgregar={carritoActivo ? agregarAlCarrito : undefined}
-            onQuitar={carritoActivo ? quitarDelCarrito : undefined}
-            whatsappCita={whatsappCita}
-            configTasa={tasaCatalogo}
-          />
-        )}
+              {configPedido?.fidelidad && (
+                <div className={CARD}>
+                  <div className="flex items-center gap-[10px]">
+                    <Stamp size={20} strokeWidth={1.8} className="text-verde-600" />
+                    <h3 className={H3}>{configPedido.fidelidad.nombre}</h3>
+                  </div>
+                  <div className="flex justify-between gap-[10px] text-small">
+                    <span className="text-ink-soft/75">{configPedido.fidelidad.metaSellos} sellos</span>
+                    <span className="font-semibold">{configPedido.fidelidad.premio}</span>
+                  </div>
+                </div>
+              )}
 
-        <Galeria
-          className="bg-sand-warm px-gutter pb-gap-lg"
-          local={place.galeria.local}
-          trabajos={place.galeria.trabajos}
-        />
+              {(place.contact.whatsapp || place.phone || (place.reserva && !reservaEnPrincipal)) && (
+                <div className={CARD}>
+                  <h3 className={H3}>{COPY.contacto}</h3>
+                  <div className="flex gap-gap-xs">
+                    {place.contact.whatsapp && (
+                      <a
+                        href={place.contact.whatsapp}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={clicWhatsapp}
+                        className={cn(BTN_SEC, "h-11 flex-1 text-small")}
+                      >
+                        {COPY.whatsapp}
+                      </a>
+                    )}
+                    {place.phone && (
+                      <a
+                        href={`tel:${place.phone.replace(/\s+/g, "")}`}
+                        className={cn(BTN_SEC, "h-11 flex-1 text-small")}
+                      >
+                        {COPY.llamar}
+                      </a>
+                    )}
+                  </div>
+                  {place.reserva && !reservaEnPrincipal && (
+                    <ReservaWhatsApp reserva={place.reserva} negocioId={place.id} className="w-full" />
+                  )}
+                </div>
+              )}
 
-        <ResenasResumen
-          className="bg-sand-warm px-gutter py-gap-lg"
-          placeId={place.id}
-          rating={place.reviewsStats}
-          destacada={place.resenaDestacada}
-          reloadKey={reviewsKey}
-          onOpinion={() => setReviewOpen(true)}
-        />
+              {redes.length > 0 && (
+                <div className={cn(CARD, "gap-0 pb-[6px]")}>
+                  <h3 className={cn(H3, "pb-[4px]")}>Redes y sitio web</h3>
+                  {redes.map(({ red, href }, i) => {
+                    const { label, Icono } = RED[red];
+                    return (
+                      <a
+                        key={red}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() =>
+                          trackClientEvent(
+                            red === "website" ? "business_website_clicked" : "business_social_clicked",
+                            { businessId: place.id },
+                          )
+                        }
+                        className={cn("flex min-h-14 items-center gap-gap-sm", i > 0 && "border-t border-ink/5")}
+                      >
+                        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-verde-50 text-verde-600">
+                          <Icono size={20} strokeWidth={1.8} />
+                        </span>
+                        <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="text-[15px] font-semibold text-ink">{label}</span>
+                          <span className="truncate text-[13px] text-ink-soft/75">{textoRed(href)}</span>
+                        </span>
+                        <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-ink-soft/75" />
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
 
-        {footerSlot}
+              {(pagos.length > 0 || servicios.length > 0) && (
+                <div className={CARD}>
+                  <h3 className={H3}>Pagos y servicios</h3>
+                  {pagos.length > 0 && (
+                    <div className="flex flex-wrap gap-[6px]">
+                      {pagos.map((p, i) => (
+                        <span key={p} className={i === 0 ? CHIP_FUERTE : CHIP}>{p}</span>
+                      ))}
+                    </div>
+                  )}
+                  {servicios.length > 0 && (
+                    <div className="flex flex-wrap gap-[6px]">
+                      {servicios.map((s) => (
+                        <span key={s} className={CHIP}>{s}</span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
 
-        {/* Hueco para que la barra fija no tape el final de la ficha. */}
-        {accionesBarra.length > 0 && <div className="h-24" />}
+          {footerSlot}
+        </div>
       </div>
 
       <div className="bg-sand pb-safe-bottom" />
 
-      <BarraFija
-        acciones={accionesBarra}
-        place={place}
-        onNavigate={handleNavigate}
-      />
+      {/* ─── Hoja «Más acciones» ─── */}
+      <Sheet open={hoja} onOpenChange={setHoja}>
+        <SheetContent side="bottom" className="mx-auto max-w-[440px] rounded-t-3xl px-gutter pb-gap-lg pt-gap-sm">
+          <div aria-hidden className="mx-auto mb-gap-xs h-[5px] w-10 rounded-full bg-ink/15" />
+          <SheetTitle className="sr-only">Más acciones</SheetTitle>
+          <div className="flex flex-col gap-[4px]">
+            {onNavigate && (
+              <button type="button" onClick={() => { setHoja(false); handleNavigate(); }} className={filaHoja}>
+                {COPY.comoLlegar}
+              </button>
+            )}
+            <button type="button" onClick={handleSave} aria-pressed={saved} className={filaHoja}>
+              {saved ? "Guardado en tus lugares" : "Guardar en mis lugares"}
+            </button>
+            {place.phone && place.contact.whatsapp && (
+              <a href={`tel:${place.phone.replace(/\s+/g, "")}`} className={filaHoja}>
+                {COPY.llamar}
+              </a>
+            )}
+            {place.seguidores && (
+              <SeguidorBoton
+                seguidores={place.seguidores}
+                negocioId={place.id}
+                variant="fila"
+                className={filaHoja}
+              />
+            )}
+            {onShare && (
+              <button type="button" onClick={() => { setHoja(false); onShare(); }} className={filaHoja}>
+                {COPY.compartir}
+              </button>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <ReviewDialog
         open={reviewOpen}
@@ -581,7 +941,8 @@ function FichaContenido({
  * entrega, dirección, hora programada ni tarjeta de sellos, y sin dejar el
  * pedido en el panel del negocio. Ahora monta el mismo `PedidoProvider` que
  * `/m/[slug]` —mismas preguntas al confirmar, mismo registro— y el carrito se
- * comparte con la carta, porque los dos lo guardan con la misma clave.
+ * comparte con la carta, porque los dos lo guardan con la misma clave. Aquí la
+ * barra recogida es la pastilla flotante de la demo.
  */
 export function FichaView(props: PlaceDetailProps) {
   const { place, configPedido, configTasa } = props;
@@ -614,6 +975,7 @@ export function FichaView(props: PlaceDetailProps) {
       configEntrega={configPedido.configEntrega}
       tieneProgramados={configPedido.tieneProgramados}
       fidelidad={configPedido.fidelidad}
+      pastilla
     >
       <FichaContenido {...props} />
     </PedidoProvider>

@@ -46,7 +46,7 @@ export function Distintivos({
       {items.map(({ clave, label, Icono }) => (
         <span
           key={clave}
-          className="inline-flex items-center gap-[4px] rounded-full border border-ink/10 bg-white px-[10px] py-[3px] font-lv-display text-xs font-semibold uppercase tracking-[0.05em] text-ink"
+          className="inline-flex items-center gap-[4px] rounded-full border border-ink/15 bg-sand-deep px-[10px] py-1 font-lv-display text-meta font-semibold text-ink-soft/75"
         >
           {Icono && (
             <Icono

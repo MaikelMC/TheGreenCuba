@@ -275,6 +275,21 @@ Hover: `y: -2`, `border-verde-300`, `shadow-soft`.
 > **Inconsistencias**: `metaText` usa hex `#5b6b7a` / `#9fb0c0` sin token.
 > El corazón usa `#ff6b81` hardcodeado. El bg dark usa `#121e2a` sin token.
 
+### Ficha pública (maqueta de la demo de Yoyi Sabor)
+**Archivo**: `src/components/place/ficha/ficha-view.tsx`
+Copia la estructura de `/demo/yoyi`. Una columna `max-w-[440px]`, también en
+escritorio: portada de 210 px deslizable (scroll-snap) con contador «N / M
+fotos» y discos flotantes (`bg-ink/55 text-white`, fijos en los dos temas) →
+logo `size-28` montado con `-mt-14` y anillo `border-4 border-sand-warm` →
+nombre 28 px, «categoría · ciudad», estado, presentación con «Ver más» →
+rejilla de 3 botones (principal, WhatsApp, «Más» que abre un `Sheet`) →
+pestañas pegajosas (activa `bg-verde-50 text-verde-700`): Todo (Resumen, «Del
+menú», fotos, reseñas), catálogo, Fotos, Reseñas, Información. Títulos de
+sección 20 px semibold; tarjetas `rounded-2xl border-ink/5 bg-white p-gap-md`
+sin sombra. El carrito usa `PedidoProvider pastilla`: barra recogida en
+pastilla flotante «Ver pedido · N productos».
+`DelMenu` (`ficha/del-menu.tsx`): tira deslizable de 8 productos.
+
 ### FormSection (acordeón de formulario)
 **Archivo**: `src/components/business/form-section.tsx`
 Tarjeta plegable. Abierta: `border-verde-500 ring-verde-200/70`. Cerrada: `border-ink/5`.

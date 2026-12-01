@@ -43,13 +43,14 @@ export function Galeria({
 
   return (
     <section className={cn("min-w-0", className)}>
-      <h2 className="mb-gap-sm font-lv-display text-h3 font-bold text-ink">
+      <h2 className="mb-gap-sm font-lv-display text-[20px] font-semibold text-ink">
         {COPY.galeria}
       </h2>
 
       {local.length > 0 && (
         <Grupo
           titulo={COPY.elLocal}
+          conTitulo={trabajos.length > 0}
           fotos={local}
           inicio={0}
           onAbrir={setIndice}
@@ -59,6 +60,7 @@ export function Galeria({
       {trabajos.length > 0 && (
         <Grupo
           titulo={COPY.trabajos}
+          conTitulo={local.length > 0}
           fotos={trabajos}
           inicio={local.length}
           onAbrir={setIndice}
@@ -133,12 +135,14 @@ export function Galeria({
 
 function Grupo({
   titulo,
+  conTitulo,
   fotos,
   inicio,
   onAbrir,
   className,
 }: {
   titulo: string;
+  conTitulo: boolean;
   fotos: PlacePhoto[];
   inicio: number;
   onAbrir: (indice: number) => void;
@@ -146,29 +150,23 @@ function Grupo({
 }) {
   return (
     <div className={className}>
-      <p className="mb-gap-xs font-lv-display text-meta font-semibold uppercase tracking-[0.08em] text-ink-soft/60">
-        {titulo}
-      </p>
-      <div className="grid grid-cols-2 gap-gap-xs sm:grid-cols-3">
+      {conTitulo && (
+        <p className="mb-gap-xs font-lv-display text-meta font-semibold uppercase tracking-[0.08em] text-ink-soft/60">
+          {titulo}
+        </p>
+      )}
+      <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
         {fotos.map((foto, i) => {
-          const esPrimera = i === 0 && fotos.length > 2;
           return (
             <figure
               key={`${foto.url}-${i}`}
-              className={cn(
-                "group relative overflow-hidden rounded-2xl bg-sand-deep",
-                esPrimera ? "col-span-2 aspect-[16/10]" : "aspect-square",
-              )}
+              className="group relative aspect-square overflow-hidden bg-sand-deep"
             >
               <Image
                 src={foto.url!}
                 alt={foto.alt || `${titulo}, imagen ${i + 1}`}
                 fill
-                sizes={
-                  esPrimera
-                    ? "(min-width: 1024px) 640px, 90vw"
-                    : "(min-width: 1024px) 320px, 45vw"
-                }
+                sizes="150px"
                 className="object-cover transition-transform duration-700 ease-outquint group-hover:scale-[1.03]"
               />
               <button

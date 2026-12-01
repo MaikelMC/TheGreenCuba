@@ -216,6 +216,7 @@ export function PedidoProvider({
   configEntrega,
   tieneProgramados = false,
   fidelidad = null,
+  pastilla = false,
   children,
 }: {
   placeId: string;
@@ -231,6 +232,12 @@ export function PedidoProvider({
   tieneProgramados?: boolean;
   /** La tarjeta de sellos, ya resuelta en el servidor. `null` = no se pide teléfono. */
   fidelidad?: { nombre: string; metaSellos: number; premio: string } | null;
+  /**
+   * La barra recogida como una sola pastilla flotante «Ver pedido · N
+   * productos», como la demo de la ficha. Al tocarla se despliega la barra de
+   * siempre, con la lista y «Realizar pedido».
+   */
+  pastilla?: boolean;
   children: React.ReactNode;
 }) {
   const clave = `la-verde:pedido:${placeId}`;
@@ -630,6 +637,8 @@ export function PedidoProvider({
     }),
   );
 
+  const recogida = pastilla && !abierto;
+
   return (
     <CarritoCtx.Provider value={valor}>
       {children}
@@ -649,7 +658,8 @@ export function PedidoProvider({
               /* `transform-gpu` fuerza una capa 3D (translate3d en vez de translateY):
                  en iOS Safari PWA, position:fixed sin GPU layer puede "pegarse" al
                  documento y seguir el scroll en vez de quedar fija en el viewport. */
-              "fixed inset-x-0 bottom-0 z-40 transform-gpu border-t border-ink/10 bg-white/95 backdrop-blur transition-transform duration-300 ease-outquint motion-reduce:transition-none",
+              "fixed inset-x-0 bottom-0 z-40 transform-gpu transition-transform duration-300 ease-outquint motion-reduce:transition-none",
+              !recogida && "border-t border-ink/10 bg-white/95 backdrop-blur",
               barraVisible ? "translate-y-0" : "translate-y-full",
             )}
           >
@@ -765,7 +775,24 @@ export function PedidoProvider({
                   El texto va sin partir: `h-11` / `h-12` son altos fijos, así
                   que una etiqueta de dos líneas no estira la pastilla, se sale
                   por abajo. */}
-              <div className="flex items-center justify-between gap-gap-xs">
+              {recogida && (
+                <button
+                  type="button"
+                  aria-expanded={false}
+                  onClick={() => setAbierto(true)}
+                  className="mx-auto flex h-14 w-full max-w-[416px] cursor-pointer items-center justify-between rounded-full bg-verde-400 pl-gap-md pr-gap-xs font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300"
+                >
+                  <span>
+                    Ver pedido · {unidades} {unidades === 1 ? "producto" : "productos"}
+                  </span>
+                  {total && (
+                    <span className="flex h-10 items-center rounded-full bg-verde-950/10 px-[14px]">
+                      {total.total.toFixed(2)} {total.currency}
+                    </span>
+                  )}
+                </button>
+              )}
+              <div className={cn("flex items-center justify-between gap-gap-xs", recogida && "hidden")}>
                 <button
                   type="button"
                   aria-expanded={abierto}
