@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -21,6 +21,7 @@ import {
   SunMedium,
   LifeBuoy,
   FolderKanban,
+  Map as IconoMapa,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/session";
@@ -239,6 +240,7 @@ export function UserMenu({
   const [hintOpen, setHintOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
+  const pathname = usePathname() ?? "";
 
   /* El aviso de primera visita: quien acaba de entrar no sabe que ese botón
      esconde las secciones, así que se le señala una vez y no se le vuelve a
@@ -486,6 +488,7 @@ export function UserMenu({
   const guardados = user ? readActivity(user.id).savedIds.length : 0;
   const tarjetas = user ? contarTarjetas() : 0;
   const temaOscuro = temaMontado && resolvedTheme === "dark";
+  const fueraDelMapa = !pathname.startsWith("/home");
 
   const loMio = user
     ? [
@@ -740,6 +743,24 @@ export function UserMenu({
                   </div>
                 )}
               </div>
+            )}
+
+            {/* Volver al mapa desde cualquier sección. En el propio mapa
+                sobra. Pasa por `handleSelect`, así que respeta el aviso de
+                cambios sin guardar del panel. */}
+            {fueraDelMapa && (
+              <button
+                type="button"
+                onClick={() => handleSelect("/home")}
+                className={ITEM}
+              >
+                <IconoMapa
+                  size={16}
+                  strokeWidth={1.8}
+                  className="user-menu-icon shrink-0 text-verde-600"
+                />
+                Mapa
+              </button>
             )}
 
             {extras.map(({ key, label, icon: Icon, href, onSelect }) =>

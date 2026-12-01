@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { motion } from "motion/react";
@@ -18,7 +17,6 @@ import {
   ArrowLeft,
   ChevronDown,
   ExternalLink,
-  Map as IconoMapa,
   Store,
   MessageCircle,
   MoonStar,
@@ -362,19 +360,6 @@ export function PanelShell({
                 onClick={() => ir(item.destino)}
               />
             ))}
-            {/* Ir al mapa desde la propia navegación. Antes solo vivía en el menú
-                de la cuenta; el dueño que quiere ver su ficha en el catálogo lo
-                busca en la barra, que es donde están las pantallas. */}
-            <Link
-              href="/home"
-              onClick={(evento) => {
-                if (!puedeSalir()) evento.preventDefault();
-              }}
-              className="flex w-full items-center gap-gap-sm rounded-full px-gap-md py-3 font-lv-display text-small font-medium text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/40"
-            >
-              <IconoMapa size={20} strokeWidth={1.8} className="shrink-0" aria-hidden />
-              Mapa
-            </Link>
             {grupos.map(
               (grupo) =>
                 grupo.items.length > 0 && (
@@ -504,9 +489,6 @@ function DockPanel({
           badge: esPedidos(item.destino) ? (pendientes ?? undefined) : undefined,
           badgeLabel: "pendientes",
         })),
-        /* El mapa, al final del dock: es la única salida del panel y tiene que
-           estar donde llega el pulgar. */
-        { key: "mapa", label: "Mapa", icon: IconoMapa, href: "/home", active: false },
       ]}
     />
   );
@@ -590,21 +572,13 @@ function BotonTema() {
 }
 
 /**
- * Las entradas del panel en el menú de la cuenta: «Ir al mapa» (pasa por la
- * guardia), «Ver mi ficha» y el soporte. Cambiar de negocio va en el nombre de
+ * Las entradas del panel en el menú de la cuenta: «Ver mi ficha» y el
+ * soporte. «Mapa» lo pone el propio menú fuera de `/home`, con la guardia de
+ * cambios sin guardar (`antesDeSalir`). Cambiar de negocio va en el nombre de
  * la barra y el tema en su botón. «Cerrar sesión» ya lo trae el menú.
  */
 function useEntradasMenu(negocioId: string): EntradaMenu[] {
-  const router = useRouter();
   return [
-    {
-      key: "ir-mapa",
-      label: "Ir al mapa",
-      icon: IconoMapa,
-      onSelect: () => {
-        if (puedeSalir()) router.push("/home");
-      },
-    },
     { key: "ficha", label: "Ver mi ficha", icon: ExternalLink, href: `/place/${negocioId}` },
     {
       key: "soporte",
