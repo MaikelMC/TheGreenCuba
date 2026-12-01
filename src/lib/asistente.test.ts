@@ -17,6 +17,7 @@ import {
   preguntaCandidatos,
   promptParaLLM,
   promptSistema,
+  cambioDePrecioRaro,
   requiereConfirmacion,
   similitudJaccard,
   similitudProducto,
@@ -492,6 +493,47 @@ test("pide confirmación si afecta a muchos productos o a precio/horario", () =>
   assert.equal(requiereConfirmacion(5, false), "confirmar");
   assert.equal(requiereConfirmacion(1, true), "confirmar");
   assert.equal(requiereConfirmacion(0, true), "confirmar");
+});
+
+/* ── cambioDePrecioRaro ─────────────────────────────────────────── */
+
+test("un precio que cambia poco se aplica sin preguntar", () => {
+  assert.equal(cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "55"), false);
+  assert.equal(
+    cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "55 CUP"),
+    false,
+  );
+  assert.equal(
+    cambioDePrecioRaro({ precio: "3.50", moneda: "USD" }, "4"),
+    false,
+  );
+});
+
+test("un salto de más de la mitad o de moneda sí se pregunta", () => {
+  assert.equal(
+    cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "1500"),
+    true,
+  );
+  assert.equal(
+    cambioDePrecioRaro({ precio: "100", moneda: "CUP" }, "40"),
+    true,
+  );
+  /* Otra moneda, o un `$` que en Cuba puede ser dólar o peso. */
+  assert.equal(
+    cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "5 USD"),
+    true,
+  );
+  assert.equal(cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "2€"), true);
+  assert.equal(cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "5$"), true);
+});
+
+test("sin precio viejo o sin cifras no hay salto que medir", () => {
+  assert.equal(cambioDePrecioRaro({ precio: "", moneda: "CUP" }, "55"), false);
+  assert.equal(
+    cambioDePrecioRaro({ precio: "A convenir", moneda: "CUP" }, "55"),
+    false,
+  );
+  assert.equal(cambioDePrecioRaro({ precio: "0", moneda: "CUP" }, "55"), true);
 });
 
 /* ── etiquetas de botón ─────────────────────────────────────────── */

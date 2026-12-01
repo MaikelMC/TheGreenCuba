@@ -82,3 +82,24 @@ export function permisoDeAccion(accion: string | null | undefined): PermisoNegoc
       return null;
   }
 }
+
+/**
+ * ¿Este vínculo de Telegram recibe los avisos de pedidos?
+ *
+ * Es la regla del cron de recordatorios y la misma que aplica el bot al cargar
+ * un chat: un aviso de pedido lleva líneas y datos de cliente, así que solo va
+ * a quien puede atenderlos. `role = owner` no mira la lista —el dueño los tiene
+ * todos—, un vínculo sin `user_id` es anterior a los trabajadores y cuenta como
+ * dueño, y un chat con usuario y **sin** fila en `business_owners` es alguien a
+ * quien le quitaron el acceso: no se le avisa de nada.
+ */
+export function recibeAvisosDePedidos(vinculo: {
+  userId: string | null;
+  rol: string | null;
+  permisos: unknown;
+}): boolean {
+  if (!vinculo.userId) return true;
+  if (!vinculo.rol) return false;
+  if (vinculo.rol === "owner") return true;
+  return normalizarPermisos(vinculo.permisos).includes("pedidos");
+}

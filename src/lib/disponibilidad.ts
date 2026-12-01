@@ -10,6 +10,8 @@
  * «ahora» significa algo.
  */
 
+import { inicioDelDiaSiguienteCuba } from "@/lib/hora-cuba";
+
 export type Disponibilidad = "disponible" | "agotado";
 
 /** Lo mínimo que hace falta para saber si un producto está agotado ahora. */
@@ -55,15 +57,17 @@ export function separarAgotados<T extends EstadoDisponibilidad>(
 }
 
 /**
- * La marca de tiempo para «agotado hasta mañana»: la medianoche local siguiente.
+ * La marca de tiempo para «agotado hasta mañana»: la medianoche siguiente **de Cuba**.
  *
  * A medianoche en punto el producto vuelve a estar disponible durante todo el
  * día, que es lo que el dueño quiere decir con «mañana lo tengo». Se calcula en
- * hora local y no sumando 24 h: sumar 24 h dejaría el producto agotado hasta la
- * misma hora de mañana, media mañana de más para quien abre temprano.
+ * el calendario de Cuba y no sumando 24 h: sumar 24 h dejaría el producto
+ * agotado hasta la misma hora de mañana, media mañana de más para quien abre
+ * temprano. Tampoco vale `setHours(24)`, que es lo que hacía antes: eso da la
+ * medianoche del servidor, y con el proceso en UTC cae a las 19:00 o 20:00 de
+ * Cuba. Marcado de día, el producto volvía esa misma tarde, horas antes de
+ * «mañana»; marcado de noche, se quedaba hasta la tarde siguiente.
  */
 export function hastaManana(now: Date = new Date()): number {
-  const d = new Date(now);
-  d.setHours(24, 0, 0, 0);
-  return d.getTime();
+  return inicioDelDiaSiguienteCuba(now).getTime();
 }

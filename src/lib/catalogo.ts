@@ -73,6 +73,7 @@ export function aGuardar(menu: UserPlaceMenuItem[]): UserPlaceMenuItem[] {
     /* `undefined` y no `false` cuando se ve: el jsonb no gana una clave por
        producto para decir lo que ya dice su ausencia. */
     oculto: item.oculto ? true : undefined,
+    admiteAgregos: item.admiteAgregos ? true : undefined,
   }));
 }
 
@@ -98,6 +99,7 @@ export const CAMPOS_PANEL: ReadonlySet<string> = new Set([
   "agotadoHasta",
   "importacionId",
   "oculto",
+  "admiteAgregos",
 ]);
 
 /**

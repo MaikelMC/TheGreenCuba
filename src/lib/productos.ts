@@ -100,6 +100,7 @@ export interface FilaProducto {
   agotadoHasta: Date | null;
   oculto: boolean;
   destacado: boolean;
+  admiteAgregos: boolean;
   stock: number | null;
   duracionMin: number | null;
   externalId: string | null;
@@ -141,6 +142,7 @@ export function filaDeItem(
       typeof item.agotadoHasta === "number" ? new Date(item.agotadoHasta) : null,
     oculto: item.oculto === true,
     destacado: item.destacado === true,
+    admiteAgregos: item.admiteAgregos === true,
     stock: enteroONull(item.stock),
     duracionMin: enteroONull(item.duracionMin),
     externalId: vacioANull(item.externalId),
@@ -311,6 +313,7 @@ export interface FilaLeida {
   agotadoHasta: Date | string | null;
   oculto: boolean;
   destacado: boolean;
+  admiteAgregos: boolean;
   stock: number | null;
   duracionMin: number | null;
   externalId: string | null;
@@ -344,6 +347,7 @@ export function itemDeFila(fila: FilaLeida): UserPlaceMenuItem {
   if (fila.agotadoHasta) item.agotadoHasta = new Date(fila.agotadoHasta).getTime();
   if (fila.oculto) item.oculto = true;
   if (fila.destacado) item.destacado = true;
+  if (fila.admiteAgregos) item.admiteAgregos = true;
   if (fila.stock !== null) item.stock = fila.stock;
   if (fila.duracionMin !== null) item.duracionMin = fila.duracionMin;
   if (fila.externalId) item.externalId = fila.externalId;

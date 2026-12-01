@@ -101,6 +101,12 @@ export interface UserPlaceMenuItem {
   oculto?: boolean;
   /** Resaltado en la ficha: va primero dentro de su categoría. */
   destacado?: boolean;
+  /**
+   * Puede llevar agregos: en la carta online se abre un modal para elegirlos.
+   * Lo marca el dueño (panel o asistente) producto a producto, para que un
+   * refresco no ofrezca «agrego de queso». Ausente = no admite.
+   */
+  admiteAgregos?: boolean;
   /** Duración del servicio, en minutos. Solo la usa el módulo servicios. */
   duracionMin?: number;
   /** Cómo se lee el precio: cifra fija, «desde» o «a consultar». */

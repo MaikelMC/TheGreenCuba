@@ -512,6 +512,13 @@
       "when": 1795935907717,
       "tag": "0072_quick_sharon_carter",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796157885390,
+      "tag": "0073_furry_ogun",
+      "breakpoints": true
     }
   ]
 }

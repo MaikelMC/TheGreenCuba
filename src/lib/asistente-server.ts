@@ -2,7 +2,9 @@ import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { actualizarTasa, configTasaDe } from "@/lib/tasa-server";
 import { chatJSON } from "@/lib/ai";
 import { resolveBotProviders } from "@/lib/ai/providers-store";
+import { whatsappHref } from "@/lib/contact-links";
 import { db } from "@/lib/db";
+import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import { invalidarCatalogo, placeStats } from "@/lib/db/queries";
 import {
   asistenteCodigos,
@@ -32,13 +34,12 @@ import { diferenciasCatalogo, hayOperaciones } from "@/lib/catalogo";
 import type { UserPlaceMenuItem } from "@/lib/places-store";
 import { puede } from "@/lib/plans-server";
 import { estadoCocinaDeNegocio, actualizarPausa } from "@/lib/cocina-server";
-import {
-  sellarAMano,
-  tarjetaPorTelefono,
-} from "@/lib/fidelidad-server";
+import { sellarAMano, tarjetaPorTelefono } from "@/lib/fidelidad-server";
 import type { EstadoTarjeta } from "@/lib/fidelidad";
 import { enmascararTelefono } from "@/lib/telefono";
 import { rateLimitKey } from "@/lib/rate-limit";
+import { fechaHoraCuba, horaCuba, inicioDelDiaCuba } from "@/lib/hora-cuba";
+import { crearContadorIntentos } from "@/lib/vinculacion-limite";
 import {
   registrarSeguidor,
   responderTelegram,
@@ -47,6 +48,7 @@ import {
 import { negocioDeStart } from "@/lib/seguidores";
 import { generateId } from "@/lib/utils";
 import * as A from "@/lib/asistente";
+import { agregosDisponibles, esAgrego, nombreConAgregos } from "@/lib/agregos";
 
 /**
  * El asistente de Telegram, del lado del servidor: lo que habla con la base, con
@@ -115,7 +117,11 @@ async function apiTelegram(
 
 /** Una fila de botones. Telegram corta a 64 bytes el `callback_data`, así que los
  * identificadores que van ahí son cortos a propósito (`d:agotado:3`, `u:<id>`). */
-type Boton = { text: string; callback_data: string };
+/** Un botón de Telegram de los dos que se usan aquí: o vuelve al bot con un
+ * callback, o abre un enlace. Los de URL no llevan `callback_data`: Telegram no
+ * deja mezclarlos en el mismo botón. */
+type Boton =
+  { text: string; callback_data: string } | { text: string; url: string };
 
 /** Texto plano, sin `parse_mode`. Lo que se manda lleva nombres de producto que
  * escribe el dueño: con HTML activado, un `<` en un nombre rompe el mensaje. */
@@ -384,7 +390,10 @@ interface Resultado {
  *
  * Devuelve el error para el dueño, o `null` si se guardó.
  */
-async function escribirMenu(negocio: Negocio, menu: Menu): Promise<string | null> {
+async function escribirMenu(
+  negocio: Negocio,
+  menu: Menu,
+): Promise<string | null> {
   const antes = (negocio.menu ?? []) as UserPlaceMenuItem[];
   const despues = (menu ?? []) as UserPlaceMenuItem[];
   const ops = diferenciasCatalogo(antes, despues, false);
@@ -399,7 +408,8 @@ async function ejecutarDisponibilidad(
   estado: Disponibilidad,
   hasta: number | null,
 ): Promise<Resultado> {
-  if (!permite(negocio, "catalogo")) return negado("set_disponibilidad", "catalogo");
+  if (!permite(negocio, "catalogo"))
+    return negado("set_disponibilidad", "catalogo");
   const producto = productosDe(negocio.menu)[indice];
   const antes = estadoPrevio(negocio.menu, indice);
   if (!producto) {
@@ -502,7 +512,8 @@ async function ejecutarAgregarProductos(
   negocio: Negocio,
   nuevos: A.ProductoNuevo[],
 ): Promise<Resultado> {
-  if (!permite(negocio, "catalogo")) return negado("agregar_productos", "catalogo");
+  if (!permite(negocio, "catalogo"))
+    return negado("agregar_productos", "catalogo");
   const menu = negocio.menu ?? [];
   const vistos = new Set(
     menu.map((item) => A.sinAcento(A.sinArticulo(item.name))),
@@ -526,6 +537,7 @@ async function ejecutarAgregarProductos(
       currency: nuevo.moneda,
       ...(nuevo.categoria ? { category: nuevo.categoria } : {}),
       ...(nuevo.etiqueta ? { tag: nuevo.etiqueta } : {}),
+      ...(nuevo.admiteAgregos ? { admiteAgregos: true } : {}),
     });
   }
 
@@ -581,10 +593,20 @@ async function ejecutarEditarProducto(
   negocio: Negocio,
   indice: number,
   cambios: Partial<
-    Pick<ItemMenu, "name" | "description" | "price" | "currency" | "tag" | "category">
+    Pick<
+      ItemMenu,
+      | "name"
+      | "description"
+      | "price"
+      | "currency"
+      | "tag"
+      | "category"
+      | "admiteAgregos"
+    >
   >,
 ): Promise<Resultado | null> {
-  if (!permite(negocio, "catalogo")) return negado("editar_producto", "catalogo");
+  if (!permite(negocio, "catalogo"))
+    return negado("editar_producto", "catalogo");
   const menu = negocio.menu ?? [];
   const item = menu[indice];
   if (!item) return null;
@@ -623,7 +645,8 @@ async function ejecutarEliminarProducto(
   negocio: Negocio,
   indice: number,
 ): Promise<Resultado | null> {
-  if (!permite(negocio, "catalogo")) return negado("eliminar_producto", "catalogo");
+  if (!permite(negocio, "catalogo"))
+    return negado("eliminar_producto", "catalogo");
   const menu = negocio.menu ?? [];
   const item = menu[indice];
   if (!item) return null;
@@ -741,9 +764,7 @@ async function deshacer(logId: string, negocio: Negocio): Promise<string> {
       : new Set<string>();
     await escribirMenu(
       negocio,
-      (negocio.menu ?? []).filter(
-        (item, i) => !ids.has(item.id ?? String(i)),
-      ),
+      (negocio.menu ?? []).filter((item, i) => !ids.has(item.id ?? String(i))),
     );
   } else if (fila.accion === "editar_producto" && antes) {
     const item = antes.item as ItemMenu | undefined;
@@ -841,19 +862,91 @@ async function textoStats(negocioId: string): Promise<string> {
 const SIN_VINCULO =
   "Este chat todavía no está unido a ningún negocio. Abre el panel de tu negocio en La Verde, pulsa «Asistente de Telegram» y mándame el código así: /start CODIGO";
 
-const AYUDA = [
-  "Puedo hacer esto por ti:",
-  "",
-  "/carta — te mando tu carta con precios y qué está agotado",
-  "/catalogo — editar tus productos con botones: datos y estado",
-  "/nuevo — añadir productos a tu carta desde el chat",
-  "/agotado — marcar productos como agotados, con botones",
-  "/disponible — volver a ponerlos",
-  "/abrir y /cerrar — si hoy atiendes o no",
-  "/stats — cómo va tu ficha",
-  "",
-  "Y si me escribes normal también te entiendo, vendas lo que vendas: «muéstrame la carta», «se acabó el jabón», «pon el servicio a 500». Todo lo que cambie lo puedes deshacer.",
-].join("\n");
+/** La ayuda, en tres grupos de cinco líneas como mucho.
+ *
+ * Antes era una pared de once líneas que nadie leía entera. El reparto sale de
+ * `A.COMANDOS` —no de una copia, así que un comando nuevo aparece solo— y se
+ * filtra por permiso, para que un trabajador no vea lo que no puede hacer. */
+const GRUPOS_AYUDA: Array<{
+  clave: string;
+  label: string;
+  comandos: string[];
+}> = [
+  {
+    clave: "carta",
+    label: "Carta",
+    comandos: ["carta", "catalogo", "nuevo", "agotado", "disponible"],
+  },
+  {
+    clave: "negocio",
+    label: "Negocio",
+    comandos: ["abrir", "cerrar", "stats", "tasa", "start"],
+  },
+  {
+    clave: "pedidos",
+    label: "Pedidos",
+    comandos: ["cocina", "programados", "tarjeta", "sello"],
+  },
+];
+
+/** Los comandos del grupo que este chat puede usar. */
+function comandosDeAyuda(negocio: Negocio, comandos: string[]): string[] {
+  return comandos.filter((comando) =>
+    permite(negocio, permisoDeComando(comando)),
+  );
+}
+
+/** «¿Qué puedo hacer?»: dos frases y tres botones, no una lista de comandos. */
+async function enviarAyuda(negocio: Negocio, chatId: string): Promise<void> {
+  const grupos = GRUPOS_AYUDA.map((grupo) => ({
+    ...grupo,
+    comandos: comandosDeAyuda(negocio, grupo.comandos),
+  })).filter((grupo) => grupo.comandos.length > 0);
+
+  const filas: Boton[][] = [];
+  for (let i = 0; i < grupos.length; i += 2) {
+    filas.push(
+      grupos.slice(i, i + 2).map((grupo) => ({
+        text: grupo.label,
+        callback_data: `ayuda:${grupo.clave}`,
+      })),
+    );
+  }
+  filas.push([BTN_MENU]);
+
+  await enviarBotones(
+    chatId,
+    "¿Qué puedo hacer? Elige un grupo.\nCasi todo lo que cambies lo puedes deshacer.",
+    filas,
+  );
+}
+
+/** La lista de un grupo, generada desde `COMANDOS`: cinco líneas como mucho. */
+async function enviarAyudaDe(
+  negocio: Negocio,
+  chatId: string,
+  clave: string,
+): Promise<void> {
+  const grupo = GRUPOS_AYUDA.find((g) => g.clave === clave);
+  const comandos = grupo ? comandosDeAyuda(negocio, grupo.comandos) : [];
+
+  if (!grupo || comandos.length === 0) {
+    await enviarBotones(
+      chatId,
+      "Ese grupo ya no tiene nada que enseñarte.",
+      soloMenu(),
+    );
+    return;
+  }
+
+  const lineas = comandos.map(
+    (comando) => `/${comando} — ${A.COMANDOS[comando] ?? ""}`,
+  );
+  await enviarBotones(chatId, lineas.join("\n"), [
+    [{ text: "Volver a la ayuda", callback_data: "ayuda" }],
+    [BTN_MENU],
+  ]);
+}
 
 /** El menú de siempre, pegado a los mensajes donde el dueño no sabe qué hacer.
  *
@@ -879,17 +972,84 @@ const MENU: Boton[][] = [
 /** Volver al menú. **Todo** mensaje que termina lo lleva: una pantalla sin
  * botones obliga a subir a buscar el mensaje anterior o a mandar /start otra
  * vez. */
-const BTN_MENU: Boton = { text: "← Menú", callback_data: "m" };
+const BTN_MENU: Boton = { text: "Menú principal", callback_data: "m" };
 
 /** La fila mínima de salida para un mensaje suelto. */
 function soloMenu(): Boton[][] {
   return [[BTN_MENU]];
 }
 
-/** Lo que se contesta cuando no se entendió. En una constante y con el menú
- * detrás: el dueño que no se explicó tiene que poder seguir con un toque. */
-const NO_ENTENDI =
-  "No te entendí. Prueba a decírmelo más corto —«se acabó el jabón», «pon el servicio a 500»— o toca un botón:";
+/**
+ * Lo que se contesta cuando lo que se pide no está en el pack del negocio.
+ *
+ * Antes decía en qué plan venía —planes que ya no existen— y ahí se acababa:
+ * quien lo quería no tenía por dónde pedirlo. Ahora el botón abre el WhatsApp de
+ * La Verde con el mensaje ya escrito, y lleva el nombre del negocio y la función
+ * para que nadie tenga que explicarse desde cero.
+ */
+function pedirPack(
+  nombre: string,
+  funcion: string,
+): { texto: string; botones: Boton[][] } {
+  const mensaje = `Hola, soy de ${nombre} (La Verde). Quiero añadir a mi pack: ${funcion}.`;
+  return {
+    texto: `${funcion} no está en tu pack. Si lo quieres, te lo añadimos.`,
+    botones: [
+      [
+        {
+          text: "Pedirlo por WhatsApp",
+          url: `${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(mensaje)}`,
+        },
+      ],
+      [BTN_MENU],
+    ],
+  };
+}
+
+/** Lo que se contesta cuando no se entendió.
+ *
+ * Los ejemplos salen de la carta de ese negocio: «se acabó el jabón» en una
+ * cafetería no le dice a nadie de qué se habla. Con la carta vacía se queda la
+ * frase escueta, que sigue siendo verdad. */
+function textoNoEntendi(negocio: Negocio): string {
+  const nombres = productosDe(negocio.menu)
+    .slice(0, 2)
+    .map((producto) => A.recortarEtiqueta(producto.name, 30));
+
+  const primero = nombres[0];
+  const segundo = nombres[1] ?? primero;
+  if (!primero || !segundo) {
+    return "No te entendí. Prueba a decírmelo más corto o toca un botón:";
+  }
+
+  return `No te entendí. Prueba a decírmelo más corto —«se acabó ${primero}», «pon ${segundo} a 30»— o toca un botón:`;
+}
+
+/** Los atajos de «No te entendí»: lo que más se hace, a un toque.
+ *
+ * Se filtran por permiso como la ayuda, para no enseñar a un trabajador un
+ * botón que solo le va a contestar que el dueño no le dio permiso. `carta` y
+ * `catalogo` no piden permiso, así que sus botones salen siempre. */
+function botonesNoEntendi(negocio: Negocio): Boton[][] {
+  const atajos = [
+    { text: "Ver carta", comando: "carta" },
+    { text: "Marcar agotado", comando: "agotado" },
+    { text: "Cambiar un precio", comando: "catalogo" },
+  ].filter((atajo) => permite(negocio, permisoDeComando(atajo.comando)));
+
+  /* De dos en dos: con los tres, dos filas y la última con uno solo. */
+  const filas: Boton[][] = [];
+  for (let i = 0; i < atajos.length; i += 2) {
+    filas.push(
+      atajos.slice(i, i + 2).map((atajo) => ({
+        text: atajo.text,
+        callback_data: `cmd:${atajo.comando}`,
+      })),
+    );
+  }
+  filas.push([BTN_MENU]);
+  return filas;
+}
 
 /** Lo que se contesta a un saludo. Lleva el nombre del negocio porque es lo
  * primero que ve quien acaba de vincular el chat, y ahí conviene saber que el
@@ -947,9 +1107,10 @@ export async function procesarUpdate(raw: unknown): Promise<void> {
       "[asistente] falló el update:",
       error instanceof Error ? (error.stack ?? error.message) : error,
     );
-    await enviarTexto(
+    await enviarBotones(
       update.chat_id,
-      "Se me cruzaron los cables con eso. Prueba otra vez en un momento.",
+      "No pude hacerlo y no cambié nada. Prueba otra vez o usa un botón.",
+      soloMenu(),
     );
   }
 }
@@ -1035,6 +1196,12 @@ async function manejarTexto(update: A.ParsedTelegram): Promise<void> {
 
 /* ── vinculación ────────────────────────────────────────────────────────── */
 
+/** Los fallos de `/start CODIGO` por chat. Ver `vinculacion-limite.ts`. */
+const intentosVinculacion = crearContadorIntentos();
+
+/** Qué pasó al canjear el código. Solo `codigo_invalido` gasta un intento. */
+type ResultadoVinculacion = "vinculado" | "codigo_invalido" | "sin_plan";
+
 async function manejarStart(chatId: string, resto: string): Promise<void> {
   const payload = resto.trim();
 
@@ -1051,7 +1218,7 @@ async function manejarStart(chatId: string, resto: string): Promise<void> {
     if (negocio) {
       await enviarBotones(
         chatId,
-        `Ya estás unido a ${negocio.nombre}.\n\n${AYUDA}`,
+        `Ya estás unido a ${negocio.nombre}.\nEscribe /ayuda o toca un botón:`,
         MENU,
       );
     } else {
@@ -1060,7 +1227,38 @@ async function manejarStart(chatId: string, resto: string): Promise<void> {
     return;
   }
 
-  await vincular(chatId, payload);
+  /* El código es la credencial, y `/start CODIGO` era lo único del bot que se
+     podía probar sin freno: el tope de veinte por minuto vive en el texto libre
+     y el alta del vínculo se atiende antes de llegar ahí. El bloqueo se mira
+     primero y sin tocar la base, así que un código bueno después del bloqueo
+     también se rechaza: el freno no distingue. */
+  if (intentosVinculacion.bloqueado(chatId)) {
+    console.error("[asistente] vinculación bloqueada por intentos:", chatId);
+    await enviarTexto(
+      chatId,
+      "Demasiados códigos incorrectos. Espera 15 minutos y genera uno nuevo en el panel.",
+    );
+    return;
+  }
+
+  const codigo = payload.toUpperCase();
+
+  /* Un texto que no puede ser un código no se consulta. Contarlo como fallo
+     mantiene el freno sirviendo también contra la basura. */
+  if (!A.esCodigoVinculacion(codigo)) {
+    intentosVinculacion.anotar(chatId);
+    await enviarTexto(
+      chatId,
+      "Ese código no tiene la forma de los del panel: son seis caracteres, letras y números. Genera otro en tu panel.",
+    );
+    return;
+  }
+
+  /* Un código canjeado limpia la cuenta, aunque el negocio no tenga el plan: el
+     código era legítimo y quien lo tecleó no se equivocó. */
+  const resultado = await vincular(chatId, codigo);
+  if (resultado === "codigo_invalido") intentosVinculacion.anotar(chatId);
+  else intentosVinculacion.limpiar(chatId);
 }
 
 async function altaSeguidor(chatId: string, negocioId: string): Promise<void> {
@@ -1100,7 +1298,10 @@ async function manejarBaja(chatId: string): Promise<void> {
  * como usado en la misma transacción que crea el vínculo para que dos chats no
  * puedan gastar el mismo.
  */
-async function vincular(chatId: string, codigo: string): Promise<void> {
+async function vincular(
+  chatId: string,
+  codigo: string,
+): Promise<ResultadoVinculacion> {
   const ahora = new Date();
 
   /* `usado_en is null` y `expira_en > ahora` dentro del `update`: así el canje
@@ -1126,21 +1327,26 @@ async function vincular(chatId: string, codigo: string): Promise<void> {
       chatId,
       "Ese código no me vale: o ya se usó, o se le pasaron los diez minutos. Genera otro en el panel de tu negocio.",
     );
-    return;
+    return "codigo_invalido";
   }
 
   const negocioId = canjeado.negocioId;
 
-  /* Dos puertas, una vinculación: `telegram_menu` entra desde Esencial y sirve
-     para todo lo que se hace con comandos y botones; `asistente_ia` añade la
-     capa de frases libres del plan Pro. */
+  /* Dos puertas, una vinculación: `telegram_menu` sirve para todo lo que se
+     hace con comandos y botones; `asistente_ia` añade la capa de frases
+     libres. Son funciones del pack, y las dos se comprueban aquí. */
   const puedeMenu = await puede(negocioId, "telegram_menu");
   if (!puedeMenu && !(await puede(negocioId, "asistente_ia"))) {
-    await enviarTexto(
-      chatId,
-      "Ese negocio no tiene el asistente de Telegram contratado. Viene incluido en Esencial y Pro; puedes activarlo desde el panel.",
+    const [fila] = await db
+      .select({ nombre: places.name })
+      .from(places)
+      .where(eq(places.id, negocioId));
+    const pack = pedirPack(
+      fila?.nombre ?? "un negocio",
+      "El asistente de Telegram",
     );
-    return;
+    await enviarBotones(chatId, pack.texto, pack.botones);
+    return "sin_plan";
   }
 
   /* El rol guardado es informativo: los permisos reales se leen de
@@ -1186,9 +1392,10 @@ async function vincular(chatId: string, codigo: string): Promise<void> {
 
   await enviarBotones(
     chatId,
-    `Listo, ya soy el asistente de ${place?.name ?? "tu negocio"}.\n\n${AYUDA}`,
+    `Listo, ya soy el asistente de ${place?.name ?? "tu negocio"}.\nLlevo tu carta, tu ficha y tus pedidos.\nEscribe /ayuda o toca un botón:`,
     MENU,
   );
+  return "vinculado";
 }
 
 /* ── capa 1: comandos y botones ─────────────────────────────────────────── */
@@ -1240,7 +1447,7 @@ async function manejarComando(
   switch (comando) {
     case "ayuda":
     case "help":
-      await enviarBotones(chatId, AYUDA, MENU);
+      await enviarAyuda(negocio, chatId);
       return;
 
     case "stats":
@@ -1290,7 +1497,10 @@ async function manejarComando(
     case "tasa": {
       /* Solo el dueño cambia la tasa: es una decisión comercial. */
       if (!negocio.esDueno) {
-        await enviarTexto(chatId, "Solo el dueño puede cambiar la tasa del día.");
+        await enviarTexto(
+          chatId,
+          "Solo el dueño puede cambiar la tasa del día.",
+        );
         return;
       }
       await manejarTasa(negocio.negocioId, chatId, resto.trim());
@@ -1312,7 +1522,10 @@ async function manejarComando(
 
     case "programados": {
       if (!(await puede(negocio.negocioId, "pedidos_programados"))) {
-        await enviarTexto(chatId, "Los pedidos programados no están en tu plan.");
+        await enviarTexto(
+          chatId,
+          "Los pedidos programados no están en tu plan.",
+        );
         return;
       }
       await manejarProgramados(negocio.negocioId, chatId);
@@ -1339,6 +1552,9 @@ async function manejarComando(
       }
 
       if (comando === "sello") {
+        /* El «antes» se lee antes de sumar: es la mitad del rastro que deja el
+           sello en el log, y después del UPDATE ya no se puede recuperar. */
+        const antes = await tarjetaPorTelefono(negocio.negocioId, telefono);
         const res = await sellarAMano(
           negocio.negocioId,
           telefono,
@@ -1353,12 +1569,37 @@ async function manejarComando(
           return;
         }
         if (res.estado !== "sumado") {
-          await enviarTexto(chatId, "No pude dar el sello: la tarjeta no está activa.");
+          await enviarTexto(
+            chatId,
+            "No pude dar el sello: la tarjeta no está activa.",
+          );
           return;
         }
+        /* Un sello es un premio que alguien regala: queda en el log con el chat
+           que lo dio y la tarjeta antes y después, que es lo único que permite
+           auditar quién dio qué. El teléfono va enmascarado, como en el mensaje. */
+        await registrarLog({
+          negocioId: negocio.negocioId,
+          chatId,
+          mensaje: "/sello",
+          accion: "sello",
+          antes: {
+            cliente: enmascararTelefono(res.cliente.telefono) ?? "",
+            sellos: antes?.tarjeta.sellos ?? 0,
+            ciclo: antes?.tarjeta.ciclo ?? res.tarjeta.ciclo,
+          },
+          despues: {
+            cliente: enmascararTelefono(res.cliente.telefono) ?? "",
+            sellos: res.tarjeta.sellos,
+            ciclo: res.tarjeta.ciclo,
+            usuarioId: negocio.userId,
+          },
+          via: "comando",
+        });
+
         await enviarBotones(
           chatId,
-          `*Sello sumado.*\n${textoTarjeta(res.cliente.telefono, res.tarjeta)}`,
+          `Sello sumado.\n${textoTarjeta(res.cliente.telefono, res.tarjeta)}`,
           soloMenu(),
         );
         return;
@@ -1382,7 +1623,11 @@ async function manejarComando(
 
     default:
       /* Comando conocido pero sin rama —`start` ya se atendió antes—. */
-      await enviarBotones(chatId, "Ese no lo tengo. Escribe /ayuda.", soloMenu());
+      await enviarBotones(
+        chatId,
+        "Ese no lo tengo. Escribe /ayuda.",
+        soloMenu(),
+      );
   }
 }
 
@@ -1395,7 +1640,7 @@ async function manejarComando(
  */
 function textoTarjeta(telefono: string, tarjeta: EstadoTarjeta): string {
   const lineas = [
-    `*Tarjeta de ${enmascararTelefono(telefono) ?? telefono}*`,
+    `Tarjeta de ${enmascararTelefono(telefono) ?? telefono}`,
     `${tarjeta.sellos} de ${tarjeta.metaFinal.sellos} sellos · ciclo ${tarjeta.ciclo}`,
     "",
   ];
@@ -1408,9 +1653,12 @@ function textoTarjeta(telefono: string, tarjeta: EstadoTarjeta): string {
     lineas.push(`${meta.sellos} → ${meta.premio}${estado}`);
   }
   if (tarjeta.listas[0]) {
-    lineas.push("", `Ya puede canjear: *${tarjeta.listas[0].premio}*.`);
+    lineas.push("", `Ya puede canjear: ${tarjeta.listas[0].premio}.`);
   } else if (tarjeta.siguiente) {
-    lineas.push("", `Le faltan ${tarjeta.siguiente.faltan} para ${tarjeta.siguiente.premio}.`);
+    lineas.push(
+      "",
+      `Le faltan ${tarjeta.siguiente.faltan} para ${tarjeta.siguiente.premio}.`,
+    );
   }
   return lineas.join("\n");
 }
@@ -1431,10 +1679,7 @@ async function enviarPaginaProductos(
     await enviarBotones(
       chatId,
       "Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos desde aquí y luego /carta para verla.",
-      [
-        [{ text: "Añadir productos", callback_data: "cmd:nuevo" }],
-        [BTN_MENU],
-      ],
+      [[{ text: "Añadir productos", callback_data: "cmd:nuevo" }], [BTN_MENU]],
     );
     return;
   }
@@ -1451,13 +1696,13 @@ async function enviarPaginaProductos(
   const navegacion: Boton[] = [];
   if (desde > 0) {
     navegacion.push({
-      text: "← Antes",
+      text: "Anterior",
       callback_data: `p:${estado}:${Math.max(0, desde - A.TAMANO_PAGINA)}`,
     });
   }
   if (desde + A.TAMANO_PAGINA < productos.length) {
     navegacion.push({
-      text: "Después →",
+      text: "Siguiente",
       callback_data: `p:${estado}:${desde + A.TAMANO_PAGINA}`,
     });
   }
@@ -1536,13 +1781,13 @@ async function enviarCategoriasCatalogo(
   const nav: Boton[] = [];
   if (desde > 0) {
     nav.push({
-      text: "← Antes",
+      text: "Anterior",
       callback_data: `l:${Math.max(0, desde - A.TAMANO_PAGINA)}`,
     });
   }
   if (desde + A.TAMANO_PAGINA < categorias.length) {
     nav.push({
-      text: "Después →",
+      text: "Siguiente",
       callback_data: `l:${desde + A.TAMANO_PAGINA}`,
     });
   }
@@ -1586,19 +1831,19 @@ async function enviarProductosCategoria(
   const nav: Boton[] = [];
   if (desde > 0) {
     nav.push({
-      text: "← Antes",
+      text: "Anterior",
       callback_data: `g:${categoriaIndice}:${Math.max(0, desde - A.TAMANO_PAGINA)}`,
     });
   }
   if (desde + A.TAMANO_PAGINA < dentro.length) {
     nav.push({
-      text: "Después →",
+      text: "Siguiente",
       callback_data: `g:${categoriaIndice}:${desde + A.TAMANO_PAGINA}`,
     });
   }
   if (nav.length > 0) filas.push(nav);
 
-  filas.push([{ text: "← Categorías", callback_data: "l" }]);
+  filas.push([{ text: "Volver a las categorías", callback_data: "l" }]);
 
   const rango = `${desde + 1}–${desde + pagina.length} de ${dentro.length}`;
   const texto = `«${A.recortarEtiqueta(categoria.nombre, 30)}» (${rango}). Toca un producto para ver sus datos y editarlo:`;
@@ -1606,8 +1851,9 @@ async function enviarProductosCategoria(
   else await enviarBotones(chatId, texto, filas);
 }
 
-/** A dónde vuelve «← Volver» desde la ficha: a su categoría, en la página donde
- * está el producto. */
+/** A dónde vuelve la ficha: a su categoría, en la página donde está el
+ * producto. El botón nombra el destino, porque «Volver» a secas no dice a
+ * dónde. */
 function botonVolver(negocio: Negocio, indice: number): Boton {
   const categorias = A.categoriasDe(negocio.menu ?? []);
   const clave = A.sinAcento((negocio.menu?.[indice]?.category ?? "").trim());
@@ -1617,11 +1863,11 @@ function botonVolver(negocio: Negocio, indice: number): Boton {
     const desde =
       pos === -1 ? 0 : Math.floor(pos / A.TAMANO_PAGINA) * A.TAMANO_PAGINA;
     return {
-      text: "← Volver",
+      text: `Volver a ${A.recortarEtiqueta(categoria.nombre, 40)}`,
       callback_data: `g:${categorias.indexOf(categoria)}:${desde}`,
     };
   }
-  return { text: "← Volver", callback_data: "l" };
+  return { text: "Volver a la carta", callback_data: "l" };
 }
 
 /** Los botones de la ficha. Sin permiso de catálogo solo queda «Volver»: es más
@@ -1646,6 +1892,21 @@ function botonesFicha(negocio: Negocio, indice: number): Boton[][] {
         callback_data: `t:${id}`,
       },
     ]);
+    /* Solo si la carta ya tiene agregos y este producto no es uno: sin ellos el
+       botón no llevaría a nada. */
+    const item = negocio.menu?.[indice];
+    if (
+      item &&
+      !esAgrego(item) &&
+      agregosDisponibles(negocio.menu ?? []).length > 0
+    ) {
+      filas.push([
+        {
+          text: item.admiteAgregos ? "Quitar agregos" : "Permitir agregos",
+          callback_data: `w:${id}`,
+        },
+      ]);
+    }
     filas.push([{ text: "Quitar producto", callback_data: `x:${id}` }]);
   }
 
@@ -1666,8 +1927,11 @@ async function enviarFichaProducto(
   const item = indice === -1 ? undefined : negocio.menu?.[indice];
 
   if (!item || indice === -1) {
-    const texto = "Ese producto ya no está en tu carta. Abre /catalogo y elige otro.";
-    const filas: Boton[][] = [[{ text: "← Catálogo", callback_data: "l" }]];
+    const texto =
+      "Ese producto ya no está en tu carta. Abre /catalogo y elige otro.";
+    const filas: Boton[][] = [
+      [{ text: "Volver a la carta", callback_data: "l" }],
+    ];
     if (mensajeId) await editarTexto(chatId, mensajeId, texto, filas);
     else await enviarBotones(chatId, texto, filas);
     return;
@@ -1736,10 +2000,15 @@ async function pedirValorCampo(
     return;
   }
 
+  /* Volver y cancelar, además del menú: quien abrió el campo por error no tiene
+     que escribir nada para salir. */
   await enviarBotones(
     chatId,
     A.preguntaCampo(campo, item.name, A.valorDeCampo(item, campo.clave)),
-    [[{ text: "Cancelar", callback_data: `z:${logId}` }]],
+    [
+      [{ text: "Volver al producto", callback_data: `i:${productoId}` }],
+      [{ text: "Cancelar", callback_data: `z:${logId}` }, BTN_MENU],
+    ],
   );
 }
 
@@ -1789,12 +2058,14 @@ async function limpiarCampoPendiente(chatId: string): Promise<void> {
    Al final la fila se reescribe como `agregar_productos`, y el Deshacer de
    siempre la lee sin saber que nació de botones. */
 
-type PasoAlta = "nombre" | "precio" | "categoria";
+type PasoAlta = "nombre" | "precio" | "categoria" | "agregos";
 
 interface BorradorAlta {
   paso: PasoAlta;
   nombre?: string;
   precio?: string;
+  /** La categoría ya elegida, mientras se pregunta por los agregos. */
+  categoria?: string;
 }
 
 /** Borra el alta a medias del chat. Se usa al empezar otra y cuando cualquier
@@ -1881,6 +2152,21 @@ async function pedirPasoAlta(
     return;
   }
 
+  if (borrador.paso === "agregos") {
+    await enviarBotones(
+      chatId,
+      `¿«${borrador.nombre}» puede llevar agregos? Si sí, el cliente elige entre tus agregos al pedirlo.`,
+      [
+        [
+          { text: "Sí, lleva agregos", callback_data: `a:ag:${logId}:1` },
+          { text: "No", callback_data: `a:ag:${logId}:0` },
+        ],
+        ...cancelar,
+      ],
+    );
+    return;
+  }
+
   /* La categoría se toca, no se escribe: son las que ya tiene la carta. Tocar
      una nueva es escribir su nombre, y también vale. */
   const categorias = A.categoriasDe(negocio.menu ?? []).filter(
@@ -1902,6 +2188,31 @@ async function pedirPasoAlta(
   );
 }
 
+/**
+ * Tras la categoría: si la carta ya tiene agregos y el producto no es uno,
+ * pregunta si puede llevarlos; si no, cierra el alta. Sin agregos en la carta
+ * la pregunta no llevaría a nada y sería un toque de más en cada alta.
+ */
+async function trasCategoria(
+  negocio: Negocio,
+  chatId: string,
+  logId: string,
+  borrador: BorradorAlta,
+  categoria: string,
+): Promise<void> {
+  const hayAgregos = agregosDisponibles(negocio.menu ?? []).length > 0;
+  if (hayAgregos && !esAgrego({ category: categoria })) {
+    await pedirPasoAlta(negocio, chatId, logId, {
+      paso: "agregos",
+      nombre: borrador.nombre,
+      precio: borrador.precio,
+      categoria,
+    });
+    return;
+  }
+  await cerrarAlta(negocio, chatId, logId, borrador, categoria, false);
+}
+
 /** Crea el producto con lo recogido y cierra el alta. */
 async function cerrarAlta(
   negocio: Negocio,
@@ -1909,6 +2220,7 @@ async function cerrarAlta(
   logId: string,
   borrador: BorradorAlta,
   categoria: string,
+  admiteAgregos: boolean,
 ): Promise<void> {
   const res = await ejecutarAgregarProductos(negocio, [
     {
@@ -1918,6 +2230,7 @@ async function cerrarAlta(
       moneda: "",
       categoria,
       etiqueta: "",
+      admiteAgregos,
     },
   ]);
 
@@ -2021,10 +2334,7 @@ async function manejarAltaPendiente(
       await enviarBotones(
         update.chat_id,
         "El nombre no puede quedar vacío. Escribe otro, o toca «Cancelar».",
-        [
-          [{ text: "Cancelar", callback_data: `z:${fila.id}` }],
-          [BTN_MENU],
-        ],
+        [[{ text: "Cancelar", callback_data: `z:${fila.id}` }], [BTN_MENU]],
       );
       return true;
     }
@@ -2044,7 +2354,13 @@ async function manejarAltaPendiente(
     return true;
   }
 
-  await cerrarAlta(
+  if (borrador.paso === "agregos") {
+    /* Se espera un toque, no texto: se repite la pregunta. */
+    await pedirPasoAlta(negocio, update.chat_id, fila.id, borrador);
+    return true;
+  }
+
+  await trasCategoria(
     negocio,
     update.chat_id,
     fila.id,
@@ -2126,14 +2442,14 @@ async function manejarCampoPendiente(
 
   const recargado = (await cargarNegocio(update.chat_id)) ?? negocio;
   const indiceNuevo = indicePorId(recargado, productoId);
-  const item =
-    indiceNuevo === -1 ? undefined : recargado.menu?.[indiceNuevo];
+  const item = indiceNuevo === -1 ? undefined : recargado.menu?.[indiceNuevo];
   const ficha = item
     ? `\n\n${A.textoFichaProducto(item, estaAgotado(item, Date.now()))}`
     : "";
 
   const filas: Boton[][] = [];
-  if (item) filas.push([{ text: "Ver opciones", callback_data: `i:${productoId}` }]);
+  if (item)
+    filas.push([{ text: "Ver opciones", callback_data: `i:${productoId}` }]);
   filas.push([{ text: "Deshacer", callback_data: `u:${fila.id}` }]);
 
   await enviarBotones(update.chat_id, `${res.texto}${ficha}`, filas);
@@ -2164,7 +2480,7 @@ async function manejarTasa(
       return;
     }
     const actualizada = config.tasaActualizadaEn
-      ? ` Actualizada el ${new Intl.DateTimeFormat("es-CU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Havana" }).format(config.tasaActualizadaEn)}.`
+      ? ` Actualizada el ${fechaHoraCuba(config.tasaActualizadaEn)}.`
       : "";
     await enviarTexto(
       chatId,
@@ -2180,10 +2496,7 @@ async function manejarTasa(
   );
 
   if (!resultado.success) {
-    await enviarTexto(
-      chatId,
-      `No pude guardar la tasa. ${resultado.error}`,
-    );
+    await enviarTexto(chatId, `No pude guardar la tasa. ${resultado.error}`);
     return;
   }
 
@@ -2211,11 +2524,10 @@ async function manejarCocina(
 
   if (arg === "abrir" || arg === "open") {
     await actualizarPausa(negocio.negocioId, undefined);
-    await enviarBotones(
-      chatId,
-      "Listo: tu cocina está abierta.",
-      [[{ text: "Ver estado cocina", callback_data: "cmd:cocina" }], [BTN_MENU]],
-    );
+    await enviarBotones(chatId, "Listo: tu cocina está abierta.", [
+      [{ text: "Ver estado cocina", callback_data: "cmd:cocina" }],
+      [BTN_MENU],
+    ]);
     return;
   }
 
@@ -2232,14 +2544,14 @@ async function manejarCocina(
   if (arg && hasta !== undefined) {
     /* arg coincidió con alguna opción */
     await actualizarPausa(negocio.negocioId, { desde: ahora, hasta });
-    const msg = hasta !== null
-      ? `Listo: cocina cerrada hasta las ${new Intl.DateTimeFormat("es-CU", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Havana" }).format(new Date(hasta))}.`
-      : "Listo: cocina cerrada hasta que la abras de nuevo.";
-    await enviarBotones(
-      chatId,
-      msg,
-      [[{ text: "Abrir ahora", callback_data: "cocina:abrir" }], [BTN_MENU]],
-    );
+    const msg =
+      hasta !== null
+        ? `Listo: cocina cerrada hasta las ${horaCuba(new Date(hasta))}.`
+        : "Listo: cocina cerrada hasta que la abras de nuevo.";
+    await enviarBotones(chatId, msg, [
+      [{ text: "Abrir ahora", callback_data: "cocina:abrir" }],
+      [BTN_MENU],
+    ]);
     return;
   }
 
@@ -2264,7 +2576,10 @@ async function manejarCocina(
   await enviarBotones(chatId, textoEstado, botones);
 }
 
-async function manejarProgramados(negocioId: string, chatId: string): Promise<void> {
+async function manejarProgramados(
+  negocioId: string,
+  chatId: string,
+): Promise<void> {
   const ahora = new Date();
   const inicioDia = new Date(ahora);
   inicioDia.setUTCHours(0, 0, 0, 0);
@@ -2290,26 +2605,39 @@ async function manejarProgramados(negocioId: string, chatId: string): Promise<vo
     .limit(20);
 
   if (filas.length === 0) {
-    await enviarTexto(chatId, "No hay pedidos programados pendientes para hoy.");
+    await enviarBotones(
+      chatId,
+      "No hay pedidos programados pendientes para hoy.",
+      soloMenu(),
+    );
     return;
   }
 
-  const FMT = new Intl.DateTimeFormat("es-CU", {
-    timeZone: "America/Havana",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-
   const lineas = filas.map((f) => {
-    const hora = f.programadoPara ? FMT.format(new Date(f.programadoPara)) : "?";
-    const productos = (f.lineas as Array<{ name: string; qty: number }>)
-      .map((l) => `${l.name} ×${l.qty}`)
+    const hora = f.programadoPara ? horaCuba(new Date(f.programadoPara)) : "?";
+    const productos = (
+      f.lineas as Array<{
+        name: string;
+        qty: number;
+        agregos?: { name: string }[];
+      }>
+    )
+      .map((l) => `${nombreConAgregos(l)} ×${l.qty}`)
       .join(", ");
     const estadoTag = f.estado === "nuevo" ? "" : ` [${f.estado}]`;
     return `🕐 ${hora} — #${f.codigo ?? "?"} — ${productos}${estadoTag}`;
   });
 
-  await enviarTexto(chatId, `Pedidos programados pendientes:\n\n${lineas.join("\n")}`);
+  /* Cuatro pedidos y la cuenta en el título: son cinco líneas antes del botón,
+     que es el tope de una pantalla. La lista entera no cabe aquí y el panel la
+     tiene completa. */
+  const visibles = lineas.slice(0, 4);
+  const titulo =
+    lineas.length > visibles.length
+      ? `Pedidos programados (${visibles.length} de ${lineas.length}):`
+      : "Pedidos programados pendientes:";
+
+  await enviarBotones(chatId, `${titulo}\n${visibles.join("\n")}`, soloMenu());
 }
 
 /* ── capa 2: texto libre sin modelo ─────────────────────────────────────── */
@@ -2328,9 +2656,10 @@ async function manejarTextoLibre(
     A.RATE_CHAT_VENTANA_MS,
   );
   if (!cupo.ok) {
-    await enviarTexto(
+    await enviarBotones(
       chatId,
       `Ve más despacio, que me aturullo. Prueba en ${cupo.retryAfterSeconds ?? 60} segundos.`,
+      soloMenu(),
     );
     return;
   }
@@ -2376,7 +2705,10 @@ async function manejarTextoLibre(
     /* «el dólar está a 350», «tasa 350»: mismo camino que /tasa 350. */
     if (intencion.tipo === "tasa") {
       if (!negocio.esDueno) {
-        await enviarTexto(chatId, "Solo el dueño puede cambiar la tasa del día.");
+        await enviarTexto(
+          chatId,
+          "Solo el dueño puede cambiar la tasa del día.",
+        );
         return;
       }
       await manejarTasa(negocio.negocioId, chatId, String(intencion.valor));
@@ -2423,17 +2755,52 @@ async function manejarTextoLibre(
       const busqueda = A.buscarProducto(intencion.producto, productos);
 
       if (busqueda.nivel === "claro" && busqueda.mejor) {
-        /* Un precio siempre pregunta; se deja esperando y se enseña con el nombre
-           que hay en la carta, no con el que se escribió. */
         if (intencion.tipo === "precio") {
-          await pedirConfirmacionPrecio({
+          const indiceProducto = indiceDe(productos, busqueda.mejor.id);
+          const item =
+            indiceProducto === -1 ? undefined : negocio.menu?.[indiceProducto];
+
+          /* Solo se pregunta lo que asusta: otra moneda o más de la mitad. Una
+             frase clara se aplica y se ofrece Deshacer. Si el producto ya no
+             está, se pregunta igual: la confirmación lo dirá al pulsar. */
+          if (
+            !item ||
+            A.cambioDePrecioRaro(
+              { precio: item.price, moneda: item.currency ?? "" },
+              intencion.precio,
+            )
+          ) {
+            await pedirConfirmacionPrecio({
+              negocio,
+              chatId,
+              mensaje: update.texto,
+              producto: busqueda.mejor.name,
+              precio: intencion.precio,
+              anterior: item?.price ?? "",
+              via: "regex",
+            });
+            return;
+          }
+
+          const res = await ejecutarAccionModelo(negocio, "set_precio", {
+            producto: intencion.producto,
+            precio: intencion.precio,
+          });
+          if (!res) {
+            await enviarBotones(
+              chatId,
+              textoNoEntendi(negocio),
+              botonesNoEntendi(negocio),
+            );
+            return;
+          }
+          await aplicarResultadoDirecto(
             negocio,
             chatId,
-            mensaje: update.texto,
-            producto: busqueda.mejor.name,
-            precio: intencion.precio,
-            via: "regex",
-          });
+            update.texto,
+            res,
+            "regex",
+          );
           return;
         }
 
@@ -2537,14 +2904,11 @@ async function manejarConModelo(
 ): Promise<void> {
   const chatId = update.chat_id;
 
-  /* Entender una frase libre es la capa que paga modelo, y es de Pro. En
-     Esencial el bot sigue trabajando con comandos y botones, que cuestan cero. */
+  /* Entender una frase libre es la capa que paga modelo, y va aparte: sin ella
+     el bot sigue trabajando con comandos y botones, que cuestan cero. */
   if (!(await puede(negocio.negocioId, "asistente_ia"))) {
-    await enviarBotones(
-      chatId,
-      "Para entenderte con frases libres hace falta el asistente con IA, que es del plan Pro. Con tu plan puedo actualizar tu carta con comandos y botones:",
-      MENU,
-    );
+    const pack = pedirPack(negocio.nombre, "Entender frases libres");
+    await enviarBotones(chatId, pack.texto, pack.botones);
     return;
   }
 
@@ -2594,7 +2958,11 @@ async function manejarConModelo(
       "[asistente] el modelo no contestó:",
       error instanceof Error ? error.message : error,
     );
-    await enviarBotones(chatId, NO_ENTENDI, MENU);
+    await enviarBotones(
+      chatId,
+      textoNoEntendi(negocio),
+      botonesNoEntendi(negocio),
+    );
     return;
   }
 
@@ -2613,7 +2981,11 @@ async function manejarConModelo(
       tokensIn,
       tokensOut,
     });
-    await enviarBotones(chatId, NO_ENTENDI, MENU);
+    await enviarBotones(
+      chatId,
+      textoNoEntendi(negocio),
+      botonesNoEntendi(negocio),
+    );
     return;
   }
 
@@ -2635,7 +3007,11 @@ async function manejarConModelo(
       tokensIn,
       tokensOut,
     });
-    await enviarBotones(chatId, texto, accion === "ver_carta" ? MENU : soloMenu());
+    await enviarBotones(
+      chatId,
+      texto,
+      accion === "ver_carta" ? MENU : soloMenu(),
+    );
     return;
   }
 
@@ -2688,31 +3064,38 @@ async function manejarConModelo(
         return;
       }
 
-      /* La confirmación va **antes** de escribir, y eso es lo que la hace una
-         confirmación: el precio se pregunta sin haberlo tocado. Lo que se guarda
-         es el nombre que hay en la carta, así que al pulsar «Sí» se vuelve a pasar
-         por `ejecutarAccionModelo` —el único camino que resuelve el producto— y
-         acierta solo. */
-      if (
-        accion === "set_precio" &&
-        A.requiereConfirmacion(1, true) === "confirmar"
-      ) {
+      /* Igual que en el camino de texto: solo se pregunta lo que asusta. La
+         confirmación va **antes** de escribir, y lo que se guarda es el nombre
+         que hay en la carta, así que al pulsar «Sí» se vuelve a pasar por
+         `ejecutarAccionModelo` —el único que resuelve el producto— y acierta. */
+      if (accion === "set_precio") {
         const precio =
           typeof p.precio === "string" ? p.precio.trim().slice(0, 40) : "";
-        if (precio) {
+        const indice = indiceDe(productos, busqueda.mejor.id);
+        const item = indice === -1 ? undefined : negocio.menu?.[indice];
+        if (
+          precio &&
+          item &&
+          A.cambioDePrecioRaro(
+            { precio: item.price, moneda: item.currency ?? "" },
+            precio,
+          )
+        ) {
           await pedirConfirmacionPrecio({
             negocio,
             chatId,
             mensaje: update.texto,
             producto: busqueda.mejor.name,
             precio,
+            anterior: item.price ?? "",
             via: "llm",
             tokensIn,
             tokensOut,
           });
           return;
         }
-        /* Sin precio no hay nada que confirmar: cae al camino de siempre. */
+        /* Precio pequeño sobre un producto que sigue ahí: se aplica abajo, con
+           Deshacer. Sin precio, también: no hay nada que preguntar. */
       }
     }
     /* `ninguno`: tampoco se resuelve, y también cae al camino de siempre, que
@@ -2776,13 +3159,19 @@ function resolverPropuesta(
   return indice === -1 ? null : indice;
 }
 
-/** Los botones de una confirmación cualquiera. */
-function botonesSiNo(logId: string): Boton[][] {
+/** Los botones de una confirmación.
+ *
+ * El texto dice qué hace cada uno: «Sí» y «No» a secas obligan a recordar la
+ * pregunta, y en un chat con varios mensajes ya no se sabe a qué se dice que sí.
+ * Con el menú debajo, porque una confirmación también es una pantalla.
+ */
+function botonesSiNo(logId: string, si: string, no: string): Boton[][] {
   return [
     [
-      { text: "Sí", callback_data: `y:${logId}` },
-      { text: "No", callback_data: `n:${logId}` },
+      { text: si, callback_data: `y:${logId}` },
+      { text: no, callback_data: `n:${logId}` },
     ],
+    [BTN_MENU],
   ];
 }
 
@@ -2860,9 +3249,18 @@ async function preguntarCual(args: {
     /* Ningún candidato sigue en la carta: no hay nada que preguntar, así que la
        fila sobra y se va. */
     await db.delete(asistenteLog).where(eq(asistenteLog.id, logId));
-    await enviarBotones(args.chatId, NO_ENTENDI, MENU);
+    await enviarBotones(
+      args.chatId,
+      textoNoEntendi(args.negocio),
+      botonesNoEntendi(args.negocio),
+    );
     return;
   }
+
+  /* Cancelar y el menú, para que la pregunta no sea un callejón: el «No» de
+     siempre borra la fila pendiente, así que sirve igual de cancelar. */
+  filas.push([{ text: "Cancelar", callback_data: `n:${logId}` }]);
+  filas.push([BTN_MENU]);
 
   await enviarBotones(args.chatId, A.preguntaCandidatos(args.frase), filas);
 }
@@ -2878,6 +3276,8 @@ async function pedirConfirmacionPrecio(args: {
   mensaje: string;
   producto: string;
   precio: string;
+  /** El precio que hay hoy, para poder decir qué se deja al decir que no. */
+  anterior: string;
   via: "regex" | "llm";
   tokensIn?: number;
   tokensOut?: number;
@@ -2904,10 +3304,15 @@ async function pedirConfirmacionPrecio(args: {
     return;
   }
 
+  const si = `Sí, cambiar a ${A.recortarEtiqueta(args.precio, 30)}`;
+  const no = args.anterior.trim()
+    ? `No, dejarlo en ${A.recortarEtiqueta(args.anterior, 30)}`
+    : "No, dejarlo";
+
   await enviarBotones(
     args.chatId,
     `Cambio «${args.producto}» a ${args.precio}.\n¿Lo aplico?`,
-    botonesSiNo(logId),
+    botonesSiNo(logId, si, no),
   );
 }
 
@@ -2947,7 +3352,11 @@ async function pedirConfirmacionEliminar(args: {
   await enviarBotones(
     args.chatId,
     `Voy a quitar «${args.producto}» de tu carta.\n¿Lo hago?`,
-    botonesSiNo(logId),
+    botonesSiNo(
+      logId,
+      `Sí, quitar «${A.recortarEtiqueta(args.producto, 24)}»`,
+      "No, dejarlo",
+    ),
   );
 }
 
@@ -3073,8 +3482,9 @@ async function ejecutarAccionModelo(
  * cuentan: solo lo que se paga. */
 async function cuotaIaDisponible(negocioId: string): Promise<boolean> {
   try {
-    const inicioDelDia = new Date();
-    inicioDelDia.setHours(0, 0, 0, 0);
+    /* Medianoche de Cuba, no la del servidor: con el proceso en UTC, cortar por
+       `setHours(0, 0, 0, 0)` renovaba la cuota a las 20:00 de La Habana. */
+    const inicioDelDia = inicioDelDiaCuba();
 
     const [fila] = await db
       .select({ total: sql<number>`count(*)::int` })
@@ -3130,6 +3540,15 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
   }
 
   switch (tipo) {
+    case "ayuda": {
+      /* La ayuda son tres pantallas: el botón del grupo la reescribe y «Volver a
+         la ayuda» la devuelve. Un comando no cabe aquí: `cmd:` ya resuelve esos. */
+      await responderCallback(callbackId, "");
+      if (resto[0]) await enviarAyudaDe(negocio, chatId, resto[0]);
+      else await enviarAyuda(negocio, chatId);
+      return;
+    }
+
     case "cmd": {
       /* Un botón del menú es un comando con otro nombre: `cmd:carta` y `/carta`
          acaban en la misma función, así que no hay dos caminos que mantener. */
@@ -3195,7 +3614,26 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
             ? (categorias[indiceCategoria]?.nombre ?? "")
             : "";
         await responderCallback(callbackId, "");
-        await cerrarAlta(negocio, chatId, fila.id, borrador, categoria);
+        await trasCategoria(negocio, chatId, fila.id, borrador, categoria);
+        return;
+      }
+
+      if (pasoAlta === "ag") {
+        const fila = await filaAlta(resto[1] ?? "", negocio);
+        if (!fila) {
+          await responderCallback(callbackId, "Ese botón ya no vale.", true);
+          return;
+        }
+        const borrador = (fila.despues ?? {}) as BorradorAlta;
+        await responderCallback(callbackId, "");
+        await cerrarAlta(
+          negocio,
+          chatId,
+          fila.id,
+          borrador,
+          borrador.categoria ?? "",
+          resto[2] === "1",
+        );
         return;
       }
 
@@ -3308,6 +3746,63 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       return;
     }
 
+    case "w": {
+      /* Permitir o quitar agregos de un producto en un toque. Pasa por
+         `ejecutarEditarProducto` y deja su fila, así que el Deshacer de
+         siempre lo revierte. */
+      const productoId = resto[0] ?? "";
+      const indice = indicePorId(negocio, productoId);
+      const item = indice === -1 ? undefined : negocio.menu?.[indice];
+      if (!item) {
+        await responderCallback(
+          callbackId,
+          "Ese producto ya no está en tu carta.",
+          true,
+        );
+        return;
+      }
+      const res = await ejecutarEditarProducto(negocio, indice, {
+        admiteAgregos: item.admiteAgregos ? undefined : true,
+      });
+      if (!res) {
+        await responderCallback(
+          callbackId,
+          "Ese producto ya no está en tu carta.",
+          true,
+        );
+        return;
+      }
+      const logId = await registrarLog({
+        negocioId: negocio.negocioId,
+        chatId,
+        mensaje: null,
+        accion: res.accion,
+        antes: res.antes,
+        despues: res.despues,
+        via: "comando",
+      });
+      await responderCallback(
+        callbackId,
+        res.ok
+          ? item.admiteAgregos
+            ? "Ya no lleva agregos."
+            : "Ahora puede llevar agregos."
+          : res.texto,
+        !res.ok,
+      );
+      if (res.ok && update.callback_mensaje_id) {
+        const recargado = (await cargarNegocio(chatId)) ?? negocio;
+        await enviarFichaProducto(
+          recargado,
+          chatId,
+          productoId,
+          update.callback_mensaje_id,
+          logId,
+        );
+      }
+      return;
+    }
+
     case "x": {
       if (!permite(negocio, "catalogo")) {
         await responderCallback(
@@ -3344,17 +3839,37 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       /* Cancelar la espera de un valor: se borra la fila y se acaba —con la
          puerta de vuelta al producto si se sabe cuál era—. */
       const logId = resto[0] ?? "";
+      /* El id viaja en el botón y no basta: sin el negocio, un botón viejo de
+         otro chat borraría una espera ajena. */
       const [fila] = await db
         .select()
         .from(asistenteLog)
-        .where(eq(asistenteLog.id, logId))
+        .where(
+          and(
+            eq(asistenteLog.id, logId),
+            eq(asistenteLog.negocioId, negocio.negocioId),
+          ),
+        )
         .limit(1);
-      await db.delete(asistenteLog).where(eq(asistenteLog.id, logId));
+
+      if (!fila) {
+        await responderCallback(callbackId, "Ese botón ya no vale.", true);
+        return;
+      }
+
+      await db
+        .delete(asistenteLog)
+        .where(
+          and(
+            eq(asistenteLog.id, logId),
+            eq(asistenteLog.negocioId, negocio.negocioId),
+          ),
+        );
 
       const productoId = (fila?.despues as { productoId?: string } | null)
         ?.productoId;
       const filas: Boton[][] = productoId
-        ? [[{ text: "← Volver al producto", callback_data: `i:${productoId}` }]]
+        ? [[{ text: "Volver al producto", callback_data: `i:${productoId}` }]]
         : [];
       filas.push([BTN_MENU]);
 
@@ -3388,12 +3903,12 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       const nav: Boton[] = [];
       if (desde > 0)
         nav.push({
-          text: "← Antes",
+          text: "Anterior",
           callback_data: `p:${estado}:${Math.max(0, desde - A.TAMANO_PAGINA)}`,
         });
       if (desde + A.TAMANO_PAGINA < productos.length) {
         nav.push({
-          text: "Después →",
+          text: "Siguiente",
           callback_data: `p:${estado}:${desde + A.TAMANO_PAGINA}`,
         });
       }
@@ -3434,12 +3949,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
           filas.push([{ text: "Deshacer", callback_data: `u:${logId}` }]);
         }
         filas.push([BTN_MENU]);
-        await editarTexto(
-          chatId,
-          update.callback_mensaje_id,
-          res.texto,
-          filas,
-        );
+        await editarTexto(chatId, update.callback_mensaje_id, res.texto, filas);
       }
       return;
     }
@@ -3484,7 +3994,23 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
     case "n": {
       /* Un «no» borra la fila: una confirmación rechazada no es historia que
          valga la pena guardar. */
-      await db.delete(asistenteLog).where(eq(asistenteLog.id, resto[0] ?? ""));
+      const borradas = await db
+        .delete(asistenteLog)
+        .where(
+          and(
+            eq(asistenteLog.id, resto[0] ?? ""),
+            eq(asistenteLog.negocioId, negocio.negocioId),
+          ),
+        )
+        .returning({ id: asistenteLog.id });
+
+      /* Sin fila borrada, el botón es de otro negocio o ya se gastó: no se
+         edita el mensaje como si se hubiera cancelado algo. */
+      if (borradas.length === 0) {
+        await responderCallback(callbackId, "Ese botón ya no vale.", true);
+        return;
+      }
+
       await responderCallback(callbackId, "Vale, no toco nada.");
       if (update.callback_mensaje_id) {
         await editarTexto(
@@ -3523,11 +4049,19 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
     case "cocina": {
       /* `cocina:abrir` | `cocina:1h` | `cocina:2h` | `cocina:cerrar` */
       if (!permite(negocio, "pedidos")) {
-        await responderCallback(callbackId, "El dueño no te dio permiso para cambiar el estado de la cocina.", true);
+        await responderCallback(
+          callbackId,
+          "El dueño no te dio permiso para cambiar el estado de la cocina.",
+          true,
+        );
         return;
       }
       if (!(await puede(negocio.negocioId, "horario_cocina"))) {
-        await responderCallback(callbackId, "El horario de cocina no está en tu plan.", true);
+        await responderCallback(
+          callbackId,
+          "El horario de cocina no está en tu plan.",
+          true,
+        );
         return;
       }
       const ahora = Date.now();
@@ -3537,10 +4071,16 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
         await actualizarPausa(negocio.negocioId, undefined);
         await manejarCocina(negocio, chatId, "");
       } else if (accionCocina === "1h") {
-        await actualizarPausa(negocio.negocioId, { desde: ahora, hasta: ahora + 60 * 60_000 });
+        await actualizarPausa(negocio.negocioId, {
+          desde: ahora,
+          hasta: ahora + 60 * 60_000,
+        });
         await manejarCocina(negocio, chatId, "");
       } else if (accionCocina === "2h") {
-        await actualizarPausa(negocio.negocioId, { desde: ahora, hasta: ahora + 2 * 60 * 60_000 });
+        await actualizarPausa(negocio.negocioId, {
+          desde: ahora,
+          hasta: ahora + 2 * 60 * 60_000,
+        });
         await manejarCocina(negocio, chatId, "");
       } else if (accionCocina === "cerrar") {
         await actualizarPausa(negocio.negocioId, { desde: ahora, hasta: null });
@@ -3623,11 +4163,20 @@ async function elegirCandidato(
 
   if (fila.accion === "set_precio") {
     const precio = typeof intencion.precio === "string" ? intencion.precio : "";
+    /* El precio de hoy se lee del jsonb: `Producto` es la vista normalizada y no
+       lleva el texto tal cual. */
+    const precioActual = negocio.menu?.[indice]?.price ?? "";
     return {
       aviso: "",
       alerta: false,
       texto: `Cambio «${producto.name}» a ${precio}.`,
-      botones: botonesSiNo(logId),
+      botones: botonesSiNo(
+        logId,
+        `Sí, cambiar a ${A.recortarEtiqueta(precio, 30)}`,
+        precioActual.trim()
+          ? `No, dejarlo en ${A.recortarEtiqueta(precioActual, 30)}`
+          : "No, dejarlo",
+      ),
     };
   }
 
@@ -3638,7 +4187,11 @@ async function elegirCandidato(
       aviso: "",
       alerta: false,
       texto: `Voy a quitar «${producto.name}» de tu carta.\n¿Lo hago?`,
-      botones: botonesSiNo(logId),
+      botones: botonesSiNo(
+        logId,
+        `Sí, quitar «${A.recortarEtiqueta(producto.name, 24)}»`,
+        "No, dejarlo",
+      ),
     };
   }
 

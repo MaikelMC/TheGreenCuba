@@ -1,0 +1,1 @@
+ALTER TABLE "productos" ADD COLUMN "admite_agregos" boolean DEFAULT false NOT NULL;

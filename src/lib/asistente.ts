@@ -8,6 +8,7 @@
  */
 
 import { estaAgotado } from "@/lib/disponibilidad";
+import { convertirPrecio } from "@/lib/productos";
 
 /* ── constantes ─────────────────────────────────────────────────────────── */
 /** Techo diario de mensajes que llegan al modelo, por negocio. Los comandos,
@@ -36,6 +37,9 @@ export const TAMANO_PAGINA: number = 5;
  * entre sí en cualquier teclado. */
 const ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+/** Largo del código. Seis se teclea bien en el móvil; el alfabeto lo compensa. */
+export const LARGO_CODIGO = 6;
+
 /** Un código de un solo uso, en claro. No es criptográficamente aleatorio del
  * todo —31 no divide 256, así que unas letras salen un pelo más—, pero la
  * ventana es de diez minutos, vale una sola vez y quien lo prueba lo teclea en
@@ -43,12 +47,29 @@ const ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
  *
  * `ponytail:` si algún día el código protege algo más caro, cambia el módulo por
  * un muestreo por rechazo. */
-export function generarCodigo(largo: number = 6): string {
+export function generarCodigo(largo: number = LARGO_CODIGO): string {
   const bytes = new Uint8Array(largo);
   crypto.getRandomValues(bytes);
   let salida = "";
   for (const b of bytes) salida += ALFABETO_CODIGO[b % ALFABETO_CODIGO.length];
   return salida;
+}
+
+/**
+ * ¿Este texto tiene la forma de un código de vinculación?
+ *
+ * Se comprueba **antes** de consultar la base: un código de treinta caracteres,
+ * o con una `O` que el alfabeto no usa, no puede existir, y no hay razón para
+ * pagar una consulta por él. Es también lo que evita que el alta del vínculo
+ * se convierta en un buscador de códigos ajenos con texto libre.
+ *
+ * Se pasa a mayúsculas antes de mirar: el panel los da en mayúsculas y quien
+ * los teclea en el móvil no siempre, y negarse por eso no protege nada.
+ */
+export function esCodigoVinculacion(valor: string): boolean {
+  const limpio = valor.trim().toUpperCase();
+  if (limpio.length !== LARGO_CODIGO) return false;
+  return [...limpio].every((letra) => ALFABETO_CODIGO.includes(letra));
 }
 
 /**
@@ -700,6 +721,7 @@ export interface ItemCarta {
   tag?: string;
   disponibilidad?: EstadoProducto;
   agotadoHasta?: number | null;
+  admiteAgregos?: boolean;
 }
 
 /** Con margen bajo los 4096 de Telegram, que cuentan bytes y no caracteres. */
@@ -902,6 +924,7 @@ export function textoFichaProducto(item: ItemCarta, agotado: boolean): string {
     `Precio: ${precio || "—"}`,
     `Categoría: ${valor(item.category)}`,
     `Etiqueta: ${valor(item.tag)}`,
+    ...(item.admiteAgregos ? ["Agregos: puede llevar"] : []),
   ].join("\n");
 }
 
@@ -939,6 +962,8 @@ export interface ProductoNuevo {
   moneda: string;
   categoria: string;
   etiqueta: string;
+  /** Puede llevar agregos (los productos de la categoría «Agregos»). */
+  admiteAgregos?: boolean;
 }
 
 /** El mensaje que se manda al dueño que quiere añadir productos. Lleva el orden
@@ -1015,6 +1040,36 @@ export function requiereConfirmacion(
   if (esDePreciosOHorario) return "confirmar";
   if (nProductosAfectados >= CONFIRMAR_DESDE) return "confirmar";
   return "auto";
+}
+
+/**
+ * ¿El cambio de precio es de los que hay que preguntar antes de tocar la carta?
+ *
+ * Sí cuando el texto trae otra moneda —o un `$`, que en Cuba lo mismo es dólar
+ * que peso—, cuando sube o baja más de la mitad, y cuando el precio era 0 y deja
+ * de serlo. «pon el café a 55» desde 50 no lo es: se aplica y se ofrece
+ * Deshacer, que es más rápido que un «¿lo aplico?» por cada frase clara.
+ *
+ * Si los precios no son cifras comparables —un rango, «a convenir»— no hay
+ * salto que medir y se aplica: el texto libre de la carta no se convierte a
+ * número en ningún otro sitio, y adivinarlo aquí sería peor que no preguntar.
+ */
+export function cambioDePrecioRaro(
+  antes: { precio?: string | null; moneda: string },
+  despues: string,
+): boolean {
+  const escrita = /\b(usd|cup|mlc|eur)\b|€|\$/i.exec(despues)?.[0]?.toLowerCase();
+  if (escrita) {
+    const codigo =
+      escrita === "€" ? "EUR" : escrita === "$" ? null : escrita.toUpperCase();
+    if (codigo === null || codigo !== antes.moneda.toUpperCase()) return true;
+  }
+
+  const viejo = convertirPrecio(antes.precio, antes.moneda).precio;
+  const nuevo = convertirPrecio(despues, antes.moneda).precio;
+  if (viejo === null || nuevo === null) return false;
+  if (viejo === 0) return nuevo > 0;
+  return Math.abs(nuevo - viejo) / viejo > 0.5;
 }
 
 /* ── herramientas de Anthropic (estáticas, sin ejecutar) ─────── */

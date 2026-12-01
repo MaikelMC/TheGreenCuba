@@ -152,6 +152,8 @@ export const places = pgTable(
         oculto?: boolean;
         /** Producto resaltado en la ficha (va primero dentro de su categoría). */
         destacado?: boolean;
+        /** Puede llevar agregos (ver `UserPlaceMenuItem.admiteAgregos`). */
+        admiteAgregos?: boolean;
         /** Duración del servicio, en minutos. Solo lo usa el módulo servicios. */
         duracionMin?: number;
         /** Cómo se lee el precio: cifra fija, «desde» o «a consultar». */
