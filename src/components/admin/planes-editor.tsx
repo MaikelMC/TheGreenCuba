@@ -602,9 +602,10 @@ export function PlanesEditor() {
           icon={<ListChecks size={18} strokeWidth={1.8} />}
         >
           <p className="text-meta text-ink-soft/75">
-            El texto que lee el dueño y si ya existe. Una función marcada como
-            «próximamente» se sigue vendiendo, con la etiqueta puesta, pero el
-            candado no se abre hasta que exista de verdad.
+            El texto que lee el dueño, su beneficio en /servicios y si ya existe.
+            Una función marcada como «próximamente» no se publica en /servicios
+            y el candado no se abre hasta que exista de verdad; no la pongas en
+            un pack, que no puede cobrar lo que no da.
           </p>
           <div className="flex flex-col gap-gap-sm">
             {funciones.map((clave) => {
@@ -622,6 +623,18 @@ export function PlanesEditor() {
                       id={`fTexto-${clave}`}
                       value={f.texto}
                       onChange={(e) => setFuncion(clave, { texto: e.target.value })}
+                      className={cn(INPUT, "cursor-text")}
+                    />
+                    {/* La línea de resultado que sale en /servicios. Vacía, la
+                        fila va sin línea: mejor nada que un lema que no toca. */}
+                    <label htmlFor={`fBeneficio-${clave}`} className={LABEL}>
+                      Beneficio <span className="font-normal">(lo que gana el dueño, en una línea)</span>
+                    </label>
+                    <input
+                      id={`fBeneficio-${clave}`}
+                      value={f.beneficio ?? ""}
+                      placeholder="Sin línea"
+                      onChange={(e) => setFuncion(clave, { beneficio: e.target.value })}
                       className={cn(INPUT, "cursor-text")}
                     />
                   </div>

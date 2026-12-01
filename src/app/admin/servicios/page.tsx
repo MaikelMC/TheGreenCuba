@@ -1,13 +1,19 @@
 import type { Metadata } from "next";
 import { Clock, Package, Tags } from "lucide-react";
 import { CATEGORIAS } from "@/content/servicios-categorias";
+import { cargarCatalogo } from "@/lib/catalogo-server";
+import {
+  DESCUENTO_PACK_CATEGORIA,
+  precioPackCategoria,
+  textoUsd,
+} from "@/lib/constructor-modulos";
 import { FUNCIONES } from "@/lib/plans";
 import { contarDisponibles, contarDisponiblesTotal } from "@/lib/servicios-catalogo";
 import { ChapitaEstado } from "@/components/admin/ui/chapita";
 import { TarjetaAdmin, TarjetaKpi } from "@/components/admin/ui/tarjeta";
 
 export const metadata: Metadata = {
-  title: "Servicios en preparación",
+  title: "Servicios",
   robots: { index: false, follow: false },
 };
 
@@ -22,7 +28,10 @@ export const metadata: Metadata = {
  * administrador entra— y su armazón. No consulta la base: el catálogo es
  * contenido estático, el mismo que lee la web.
  */
-export default function ServiciosAdminPage() {
+export default async function ServiciosAdminPage() {
+  /* El catálogo vivo: los precios de los packs salen de lo guardado en
+     /admin/planes, igual que en /servicios. */
+  const cat = await cargarCatalogo();
   /* Lo que viene: lo escrito en `proximos` y las funciones del catálogo que la
      categoría usa pero siguen en «Próximamente». Usa el catálogo de fábrica:
      un cambio de `disponible` en /admin/planes se ve en /servicios. */
@@ -46,10 +55,11 @@ export default function ServiciosAdminPage() {
   return (
     <div className="max-w-4xl">
       <h1 className="font-lv-display text-h3 font-bold text-ink">
-        Servicios en preparación
+        Servicios
       </h1>
       <p className="mt-1 text-small text-ink-soft/75">
-        Solo administración · esta lista no se publica en la web
+        Packs por categoría y lo que está en preparación · lo que está en
+        preparación no se publica en la web
       </p>
 
       <div className="mt-gap-md grid grid-cols-1 gap-gap-sm sm:grid-cols-3">
@@ -73,7 +83,47 @@ export default function ServiciosAdminPage() {
         />
       </div>
 
-      <div className="mt-gap-md flex flex-col gap-gap-sm">
+      <TarjetaAdmin className="mt-gap-md">
+        <h2 className="font-lv-display text-body font-bold text-ink">
+          Packs por categoría
+        </h2>
+        <p className="mt-1 text-meta text-ink-soft/75">
+          Lo que se ve en /servicios: los módulos de cada pack por separado y con
+          el {DESCUENTO_PACK_CATEGORIA} %. «Lo quiero» manda una solicitud con
+          este precio como sugerido. Los módulos y sus precios se cambian en
+          Planes y precios.
+        </p>
+        <ul className="mt-gap-sm divide-y divide-ink/5">
+          {CATEGORIAS.map((categoria) => {
+            const precio = precioPackCategoria(categoria.pack.modulos, cat);
+            return (
+              <li
+                key={categoria.slug}
+                className="flex flex-wrap items-baseline justify-between gap-x-gap-sm gap-y-1 py-2.5"
+              >
+                <span className="min-w-0">
+                  <span className="block text-small font-semibold text-ink">
+                    {categoria.pack.nombre}
+                  </span>
+                  <span className="block text-meta text-ink-soft/75">
+                    {categoria.corto} ·{" "}
+                    {categoria.pack.modulos.map((m) => cat.modulos[m].nombre).join(" + ")}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right text-small tabular-nums text-ink">
+                  <s className="text-ink-soft/60">{textoUsd(precio.suelto)}</s>{" "}
+                  <b>{textoUsd(precio.pack)} USD</b>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </TarjetaAdmin>
+
+      <h2 className="mt-gap-lg font-lv-display text-body font-bold text-ink">
+        En preparación
+      </h2>
+      <div className="mt-gap-sm flex flex-col gap-gap-sm">
         {grupos.map((categoria) => (
           <TarjetaAdmin key={categoria.slug}>
             <div className="flex flex-wrap items-start justify-between gap-3">

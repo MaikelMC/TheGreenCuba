@@ -73,6 +73,19 @@ function textoMerge(valor: unknown, porDefecto: string): string {
   return extras.length ? `${limpio}\n${extras.join("\n")}` : limpio;
 }
 
+/**
+ * El beneficio de una función: el guardado si es texto (vacío = quitarlo), y
+ * si no hay nada guardado, el de fábrica.
+ */
+function beneficioDe(
+  valor: unknown,
+  porDefecto: string | undefined,
+): { beneficio?: string } {
+  const elegido =
+    typeof valor === "string" ? valor.trim().slice(0, MAX_TEXTO) : porDefecto;
+  return elegido ? { beneficio: elegido } : { beneficio: "" };
+}
+
 /** Un precio finito y no negativo, o el de fábrica. */
 function precio(valor: unknown, porDefecto: number): number {
   const n = typeof valor === "number" ? valor : Number(valor);
@@ -153,8 +166,9 @@ export function normalizarCatalogo(datos: unknown): Catalogo {
       texto: texto(dado.texto, def.texto),
       disponible:
         typeof dado.disponible === "boolean" ? dado.disponible : def.disponible,
-      /* Todavía no se edita desde el panel: siempre el de fábrica. */
-      ...(def.beneficio ? { beneficio: def.beneficio } : {}),
+      /* Se edita en /admin/planes. Un texto vacío es «sin línea», a propósito;
+         si no hay nada guardado, el de fábrica. */
+      ...beneficioDe(dado.beneficio, def.beneficio),
     };
   }
 

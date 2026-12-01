@@ -96,7 +96,7 @@ export function funcionesDeCategoria(
       filas.push({
         id: f.id,
         nombre: f.nombre ?? def.texto,
-        beneficio: f.detalle ?? def.beneficio ?? null,
+        beneficio: f.detalle ?? (def.beneficio || null),
         modulo: gratis ? null : moduloDe(f.id, cat),
         gratis,
         ficha: fichaDeFuncion(f.id),
