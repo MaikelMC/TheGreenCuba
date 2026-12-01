@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -16,9 +16,15 @@ import { funcionesDeNegocio } from "@/lib/plans-server";
 import { PrecioServicio } from "@/components/servicios/precio-servicio";
 import { CtaServicio } from "@/components/servicios/cta-servicio";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
-import { SLUG_GENERAL } from "@/content/servicios-categorias";
-import { hrefServicios } from "@/lib/constructor-modulos";
-import { categoriaPorSlug } from "@/lib/servicios-catalogo";
+import { CATEGORIAS, SLUG_GENERAL } from "@/content/servicios-categorias";
+import { PaginaServicios } from "@/components/servicios/pagina-servicios";
+import {
+  hrefServicios,
+  leerModulos,
+  normalizarSeleccion,
+} from "@/lib/constructor-modulos";
+import { categoriaPorSlug, contarDisponibles } from "@/lib/servicios-catalogo";
+import { sesionDeServicios } from "@/lib/servicios-sesion";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -28,12 +34,35 @@ type Props = {
 /** El CUP del precio se recalcula al ritmo de CambioCUP. */
 export const revalidate = 600;
 
+/* Las fichas y las categorías comparten `/servicios/<slug>`: los slugs no se
+   pisan (lo comprueba `servicios-catalogo.test.ts`). La general no tiene ruta
+   propia: es `/servicios`. */
 export async function generateStaticParams() {
-  return SERVICIOS.map((s) => ({ slug: s.slug }));
+  return [
+    ...SERVICIOS.map((s) => ({ slug: s.slug })),
+    ...CATEGORIAS.filter((c) => c.slug !== SLUG_GENERAL).map((c) => ({ slug: c.slug })),
+  ];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const categoria = categoriaPorSlug(slug);
+  if (categoria && categoria.slug !== SLUG_GENERAL) {
+    const nombre = categoria.nombre.toLowerCase();
+    const titulo = `Servicios para ${nombre}`;
+    const descripcion = `${categoria.descripcion} ${contarDisponibles(categoria)} herramientas y un pack recomendado para ${nombre}, con el precio en USD y CUP.`;
+    return {
+      title: titulo,
+      description: descripcion,
+      alternates: { canonical: `/servicios/${slug}` },
+      openGraph: {
+        title: `${titulo} | La Verde`,
+        description: descripcion,
+        url: `/servicios/${slug}`,
+        images: ["/api/og"],
+      },
+    };
+  }
   const servicio = getServicio(slug);
   if (!servicio) return {};
   return {
@@ -60,7 +89,29 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Duplicamos a propósito el botón del precio arriba y abajo: quien llega desde
  * el catálogo ya sabe lo que quiere y no tiene que recorrer la ficha entera.
  */
-export default async function ServicioPage({ params, searchParams }: Props) {
+export default async function ServicioOCategoriaPage(props: Props) {
+  const { slug } = await props.params;
+  if (slug === SLUG_GENERAL) permanentRedirect("/servicios");
+  const categoria = categoriaPorSlug(slug);
+  if (!categoria) return FichaServicio(props);
+
+  const { modulos } = await props.searchParams;
+  const catalogo = await cargarCatalogo();
+  return (
+    <PaginaServicios
+      catalogo={catalogo}
+      categoria={categoria}
+      tipo={categoria.slug}
+      seleccion={normalizarSeleccion(
+        leerModulos(Array.isArray(modulos) ? modulos[0] : modulos, catalogo),
+        catalogo,
+      )}
+      sesion={await sesionDeServicios()}
+    />
+  );
+}
+
+async function FichaServicio({ params, searchParams }: Props) {
   const { slug } = await params;
   const servicio = getServicio(slug);
   if (!servicio) notFound();

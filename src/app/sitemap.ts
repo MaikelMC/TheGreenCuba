@@ -15,6 +15,7 @@ import {
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
 import { SERVICIOS } from "@/content/servicios";
+import { CATEGORIAS, SLUG_GENERAL } from "@/content/servicios-categorias";
 
 /**
  * Las URL públicas que queremos que un buscador descubra.
@@ -67,10 +68,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.3,
     },
     {
-      url: `${base}/servicios/comida-a-domicilio`,
+      url: `${base}/servicios`,
       changeFrequency: "monthly",
       priority: 0.7,
     },
+    /* Una página por tipo de negocio. La general es `/servicios`. */
+    ...CATEGORIAS.filter((c) => c.slug !== SLUG_GENERAL).map((c) => ({
+      url: `${base}/servicios/${c.slug}`,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
     ...SERVICIOS.map((s) => ({
       url: `${base}/servicios/${s.slug}`,
       changeFrequency: "monthly" as const,

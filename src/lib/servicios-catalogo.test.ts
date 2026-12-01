@@ -15,6 +15,7 @@ import {
 } from "./servicios-catalogo";
 import {
   anadirModulo,
+  hrefServicios,
   leerModulos,
   precioPackCategoria,
   quitarModulo,
@@ -175,4 +176,22 @@ test("«Incluye:» no repite lo de un módulo que ya va dentro", () => {
   assert.ok(inc.pedidos_reservas.includes("Reservas de mesa"));
   assert.ok(!inc.pedidos_reservas.includes("Menú QR con tu nombre"));
   assert.deepEqual(inc.facebook_3.slice(0, 1), ["Todo lo de Facebook"]);
+});
+
+/* ── URL ──────────────────────────────────────────────────────────────────── */
+
+test("las categorías y las fichas no se pisan en /servicios/<slug>", () => {
+  const fichas = new Set(SERVICIOS.map((s) => s.slug));
+  for (const c of CATEGORIAS) assert.ok(!fichas.has(c.slug), `${c.slug} choca con una ficha`);
+});
+
+test("cada categoría tiene su ruta limpia; la general es /servicios", () => {
+  assert.equal(hrefServicios(null), "/servicios");
+  assert.equal(hrefServicios(SLUG_GENERAL), "/servicios");
+  assert.equal(hrefServicios("cafeteria"), "/servicios/cafeteria");
+  assert.equal(
+    hrefServicios("comida-a-domicilio", ["pedidos_reservas", "facebook"]),
+    "/servicios/comida-a-domicilio?modulos=pedidos_reservas,facebook",
+  );
+  assert.equal(hrefServicios(null, ["menu_pro"]), "/servicios?modulos=menu_pro");
 });

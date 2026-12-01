@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
-import { getAppUser } from "@/lib/auth/user";
+import { permanentRedirect } from "next/navigation";
 import { cargarCatalogo } from "@/lib/catalogo-server";
-import { ownerPlaces } from "@/lib/db/queries";
 import { PaginaServicios } from "@/components/servicios/pagina-servicios";
-import { leerModulos, normalizarSeleccion } from "@/lib/constructor-modulos";
+import {
+  hrefServicios,
+  leerModulos,
+  normalizarSeleccion,
+} from "@/lib/constructor-modulos";
 import {
   CATEGORIA_GENERAL,
   categoriaPorSlug,
   contarDisponiblesTotal,
 } from "@/lib/servicios-catalogo";
+import { sesionDeServicios } from "@/lib/servicios-sesion";
 
 /**
  * Lo que vende La Verde, por tipo de negocio.
  *
- * La categoría (`?tipo=`) y la selección del constructor (`?modulos=`) van en
+ * Esta es la página de «Cualquier negocio»; cada categoría tiene la suya en
+ * `/servicios/[categoria]`. La selección del constructor (`?modulos=`) va en
  * la URL: la página se pinta entera en el servidor y funciona sin JavaScript.
+ * El `?tipo=` de antes redirige a la ruta de su categoría.
  * Lo que está en «Próximamente» no se publica.
  */
 
@@ -40,26 +46,24 @@ export default async function ServiciosPage({
 }) {
   const params = await searchParams;
   const uno = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const elegida = categoriaPorSlug(uno(params.tipo) ?? "");
+  const modulos = uno(params.modulos);
 
-  const [catalogo, usuario] = await Promise.all([
-    cargarCatalogo(),
-    getAppUser().catch(() => null),
-  ]);
-
-  let tieneNegocio = false;
-  if (usuario) {
-    const lugares = await ownerPlaces(usuario.id).catch(() => []);
-    tieneNegocio = lugares.length > 0;
+  /* Enlaces viejos y compartidos: `?tipo=cafeteria` vive ahora en
+     `/servicios/cafeteria`. Un tipo desconocido se queda aquí. */
+  const tipo = categoriaPorSlug(uno(params.tipo) ?? "");
+  if (tipo) {
+    const destino = hrefServicios(tipo.slug);
+    permanentRedirect(modulos ? `${destino}?modulos=${encodeURIComponent(modulos)}` : destino);
   }
 
+  const catalogo = await cargarCatalogo();
   return (
     <PaginaServicios
       catalogo={catalogo}
-      categoria={elegida ?? CATEGORIA_GENERAL}
-      tipo={elegida && elegida !== CATEGORIA_GENERAL ? elegida.slug : null}
-      seleccion={normalizarSeleccion(leerModulos(uno(params.modulos), catalogo), catalogo)}
-      sesion={{ autenticado: Boolean(usuario), tieneNegocio }}
+      categoria={CATEGORIA_GENERAL}
+      tipo={null}
+      seleccion={normalizarSeleccion(leerModulos(modulos, catalogo), catalogo)}
+      sesion={await sesionDeServicios()}
     />
   );
 }

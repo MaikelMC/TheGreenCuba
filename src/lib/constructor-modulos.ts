@@ -199,16 +199,19 @@ export function hrefContratar(
     : `/register?next=${encodeURIComponent(onboarding)}`;
 }
 
-/** La URL de `/servicios` con la categoría y la selección. */
+/** El slug de «Cualquier negocio»: su página es `/servicios`, sin ruta propia. */
+const SLUG_GENERAL = "cualquier-negocio";
+
+/**
+ * La URL de una categoría con la selección: `/servicios/cafeteria?modulos=…`.
+ * La general es `/servicios`. Es el único sitio que arma esta URL.
+ */
 export function hrefServicios(
   tipo: string | null,
   modulos: readonly ClaveModulo[] = [],
 ): string {
-  const qs = [
-    tipo ? `tipo=${tipo}` : "",
-    modulos.length > 0 ? `modulos=${modulos.join(",")}` : "",
-  ].filter(Boolean);
-  return `/servicios${qs.length > 0 ? `?${qs.join("&")}` : ""}`;
+  const ruta = tipo && tipo !== SLUG_GENERAL ? `/servicios/${tipo}` : "/servicios";
+  return modulos.length > 0 ? `${ruta}?modulos=${modulos.join(",")}` : ruta;
 }
 
 /**
