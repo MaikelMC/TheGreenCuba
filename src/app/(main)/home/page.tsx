@@ -1194,6 +1194,9 @@ function HomePageContent() {
     async (id: string) => {
       savedTocado.current = true;
       const guardado = toggleSaved(id, userId);
+      /* El corazón del mapa no contaba: el ranking y el evento `place_saved`
+         solo subían al guardar desde la ficha. */
+      if (guardado) trackPlaceMetric(id, "save");
       setLikedIds((prev) => {
         const next = new Set(prev);
         if (guardado) next.add(id);

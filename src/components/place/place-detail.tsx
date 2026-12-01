@@ -36,6 +36,8 @@ import type { AnalyticsEventType } from "@/lib/analytics/events";
 import { trackPlaceMetric } from "@/lib/place-metrics";
 import { trackEvento } from "@/lib/eventos-client";
 import { fetchMe } from "@/lib/session-client";
+import { guardarLugar, quitarLugar } from "@/lib/saved-places-client";
+import { toast } from "sonner";
 import { PhotoCarousel } from "./photo-carousel";
 import { PaymentsSection } from "./payments-section";
 import { ActionButtons } from "./action-buttons";
@@ -139,6 +141,7 @@ function LegacyPlaceDetail({
   );
   const [saved, setSaved] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
+  const [sesionResuelta, setSesionResuelta] = useState(false);
   // Icon for category badge
   const iconName = placeIcon(place.icon ?? undefined, place.category);
   const Icon = resolveCategoryIcon(iconName);
@@ -176,7 +179,10 @@ function LegacyPlaceDetail({
       .then((data) => {
         if (data.authenticated && data.user?.id) setUserId(data.user.id);
       })
-      .catch(() => {});
+      .catch(() => {})
+      /* Hasta saber quién mira no se cuenta la visita: se guardaba en el
+         historial de invitado y el perfil de la cuenta no la veía nunca. */
+      .finally(() => setSesionResuelta(true));
   }, []);
 
   /* Abrir la ficha es la visita. Se cuenta aquí y no en cada página porque por
@@ -189,7 +195,7 @@ function LegacyPlaceDetail({
      evita el doble conteo. */
   const viewTracked = useRef<string | null>(null);
   useEffect(() => {
-    if (viewTracked.current !== place.id) {
+    if (sesionResuelta && viewTracked.current !== place.id) {
       viewTracked.current = place.id;
       recordVisit(
         { id: place.id, name: place.name, category: place.category },
@@ -206,7 +212,7 @@ function LegacyPlaceDetail({
         barrio: place.barrio,
       });
     }
-  }, [place.id, place.name, place.category, place.barrio, userId]);
+  }, [place.id, place.name, place.category, place.barrio, userId, sesionResuelta]);
 
   /* El estado de guardado se lee en efecto y no en el inicializador: en el
      servidor no hay `localStorage`, así que arrancar de ahí daría un HTML
@@ -247,11 +253,17 @@ function LegacyPlaceDetail({
         },
       ];
 
-  function handleSave() {
+  async function handleSave() {
     const next = toggleSaved(place.id, userId);
     setSaved(next);
-    trackPlaceMetric(place.id, "save");
+    /* Quitar no es guardar: el contador y el evento solo suben al guardar. */
+    if (next) trackPlaceMetric(place.id, "save");
     trackPlaceSaveToggled(place.id, place.name, next);
+    if (!userId) return;
+    /* Con sesión, a la cuenta, como el corazón del mapa. Si falla se deshace. */
+    if (await (next ? guardarLugar(place.id) : quitarLugar(place.id))) return;
+    setSaved(toggleSaved(place.id, userId));
+    toast.error("No pudimos guardar el lugar. Inténtalo otra vez.");
   }
 
   /* «Cómo llegar» sale de la ficha, así que el clic se cuenta antes de
