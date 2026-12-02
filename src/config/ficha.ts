@@ -18,6 +18,7 @@ import {
   type TipoNegocio,
 } from "@/lib/ficha/tipos";
 import type { Acciones } from "@/lib/ficha/acciones";
+import { horaAmPmDeTexto } from "@/lib/hora-ampm";
 import { atributosParaTipo, type AtributoClave } from "@/lib/ficha/atributos";
 import {
   DIA_SEMANA_LABEL,
@@ -197,11 +198,13 @@ export function ordenarCategorias(
   return [...(categorias ?? [])].sort((a, b) => a.orden - b.orden);
 }
 
-/** `"18:00"` → `"18:00"`, `"08:00"` → `"8:00"`. Vacío si la hora no es válida. */
+/**
+ * `"18:00"` → `"6:00 PM"`, `"08:00"` → `"8:00 AM"`: la hora como la leen los
+ * teléfonos. Vacío si la hora no es válida. El dato sigue en 24 horas; esto solo
+ * es lo que se pinta.
+ */
 export function horaTexto(hora: string): string {
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hora.trim());
-  if (!m) return "";
-  return `${Number(m[1])}:${m[2]}`;
+  return horaAmPmDeTexto(hora);
 }
 
 /**

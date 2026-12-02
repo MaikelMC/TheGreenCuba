@@ -34,6 +34,7 @@ import { ofertaDe, ofertasVigentes, parsePrecio, precioConOferta } from "@/lib/o
 import type { Acciones } from "./acciones";
 import type { EntregaConfig } from "./entrega";
 import type { Horario } from "./horario";
+import { horarioTextoAmPm } from "../hora-ampm";
 import type {
   ComoAtiende,
   ComoComprar,
@@ -270,9 +271,13 @@ export function userPlaceToPlaceData(p: UserPlace): PlaceData {
     city: p.city,
     province: p.province,
     /* Las fechas de un proyecto, legibles. Para un negocio, el texto libre del
-       dueño tal cual: la ficha no inventa un horario que no está en la base. */
+       dueño: la ficha no inventa un horario que no está en la base, solo pasa a
+       12 horas con AM/PM el que está claramente escrito en 24 (`horarioTextoAmPm`
+       deja intacto lo que no se puede saber). */
     schedule:
-      p.isProject && p.schedule ? formatDateRange(p.schedule) : p.schedule,
+      p.isProject && p.schedule
+        ? formatDateRange(p.schedule)
+        : horarioTextoAmPm(p.schedule ?? ""),
     payments: p.payments,
     description: p.description,
     shortDescription: p.shortDescription?.trim() || undefined,

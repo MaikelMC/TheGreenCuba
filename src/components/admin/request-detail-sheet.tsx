@@ -34,6 +34,7 @@ import {
   type TipoNegocio,
 } from "@/lib/ficha/tipos";
 import { ChapitaEstado } from "./ui/chapita";
+import { horarioTextoAmPm } from "@/lib/hora-ampm";
 
 /**
  * Etiqueta de sección, igual que las del panel: mayúsculas espaciadas de
@@ -413,7 +414,7 @@ export function RequestDetailSheet({
                     strokeWidth={1.8}
                     className="text-verde-600 shrink-0"
                   />
-                  <span>{shown.schedule || "Sin horario indicado."}</span>
+                  <span>{horarioTextoAmPm(shown.schedule ?? "") || "Sin horario indicado."}</span>
                 </div>
               </Section>
 

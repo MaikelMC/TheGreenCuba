@@ -14,7 +14,6 @@
 
 import {
   DIAS_SEMANA,
-  formatearHora,
   parseHora,
   relojEn,
   sumarDias,
@@ -22,6 +21,7 @@ import {
   type Horario,
 } from "./horario";
 import type { ProgramadosConfig } from "./entrega";
+import { rangoAmPm } from "../hora-ampm";
 
 /* ── tipos públicos ────────────────────────────────────────────────────── */
 
@@ -156,7 +156,7 @@ export function franjasDisponibles(
           inicio: utcInicio,
           fin: utcFin,
           llena,
-          etiqueta: `${formatearHora(minInicio)} – ${formatearHora(minFin)}`,
+          etiqueta: rangoAmPm(minInicio, minFin),
         });
       }
     }

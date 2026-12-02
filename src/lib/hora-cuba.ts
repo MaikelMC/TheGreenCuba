@@ -19,6 +19,8 @@
  * trae la base de zonas del sistema.
  */
 
+import { horaAmPm } from "./hora-ampm";
+
 /** La zona horaria de Cuba, tal como la conoce `Intl`. */
 export const ZONA_CUBA = "America/Havana";
 
@@ -122,28 +124,23 @@ export function inicioDelDiaSiguienteCuba(fecha: Date = new Date()): Date {
   return medianocheCuba(anio, mes, dia + 1);
 }
 
-const SOLO_HORA = new Intl.DateTimeFormat(LOCALE_CUBA, {
-  timeZone: ZONA_CUBA,
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-const FECHA_Y_HORA = new Intl.DateTimeFormat(LOCALE_CUBA, {
+const SOLO_FECHA = new Intl.DateTimeFormat(LOCALE_CUBA, {
   timeZone: ZONA_CUBA,
   day: "numeric",
   month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
 });
 
-/** «15:30», en hora de Cuba. */
+/**
+ * «3:30 PM», en hora de Cuba. Las horas salen de `partesEnCuba` —en 24 horas y
+ * sin el «24» que se cuela con algunos locales— y se pasan a 12 con AM/PM al
+ * final, así que el resultado no depende de cómo formatee el servidor.
+ */
 export function horaCuba(fecha: Date): string {
-  return SOLO_HORA.format(fecha);
+  const { hora, minuto } = partesEnCuba(fecha);
+  return horaAmPm(hora * 60 + minuto);
 }
 
-/** «1 de diciembre, 15:30», en hora de Cuba. */
+/** «1 de diciembre, 3:30 PM», en hora de Cuba. */
 export function fechaHoraCuba(fecha: Date): string {
-  return FECHA_Y_HORA.format(fecha);
+  return `${SOLO_FECHA.format(fecha)}, ${horaCuba(fecha)}`;
 }

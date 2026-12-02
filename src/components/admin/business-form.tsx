@@ -71,10 +71,10 @@ import type {
 } from "@/lib/places-store";
 
 const SCHEDULE_PRESETS = [
-  "8:00 – 16:00",
-  "9:00 – 18:00",
-  "10:00 – 22:00",
-  "12:00 – 24:00",
+  "8:00 AM – 4:00 PM",
+  "9:00 AM – 6:00 PM",
+  "10:00 AM – 10:00 PM",
+  "12:00 PM – 12:00 AM",
   "24 horas",
 ];
 

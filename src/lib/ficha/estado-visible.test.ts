@@ -23,7 +23,7 @@ test("abierto: dice a qué hora cierra", () => {
     now: JUEVES_10AM,
   });
   assert.equal(estado.abierto, true);
-  assert.equal(texto(estado), "Abierto · cierra a las 23:00");
+  assert.equal(texto(estado), "Abierto · cierra a las 11:00 PM");
 });
 
 test("cerrado: abre hoy", () => {
@@ -32,7 +32,7 @@ test("cerrado: abre hoy", () => {
     now: JUEVES_10AM,
   });
   assert.equal(estado.abierto, false);
-  assert.equal(texto(estado), "Cerrado · abre hoy a las 18:00");
+  assert.equal(texto(estado), "Cerrado · abre hoy a las 6:00 PM");
   assert.ok(estado.proximaApertura !== null);
 });
 
@@ -45,7 +45,7 @@ test("cerrado: abre mañana", () => {
     now: JUEVES_10PM,
   });
   assert.equal(estado.diasHastaApertura, 1);
-  assert.equal(texto(estado), "Cerrado · abre mañana a las 8:00");
+  assert.equal(texto(estado), "Cerrado · abre mañana a las 8:00 AM");
 });
 
 test("cerrado: abre el lunes", () => {
@@ -54,7 +54,7 @@ test("cerrado: abre el lunes", () => {
     now: VIERNES_10PM,
   });
   assert.equal(estado.diasHastaApertura, 3);
-  assert.equal(texto(estado), "Cerrado · abre el lunes a las 9:00");
+  assert.equal(texto(estado), "Cerrado · abre el lunes a las 9:00 AM");
 });
 
 test("una franja que pasa de medianoche sigue abierta de madrugada", () => {
@@ -63,7 +63,7 @@ test("una franja que pasa de medianoche sigue abierta de madrugada", () => {
     now: SABADO_MEDIANOCHE,
   });
   assert.equal(estado.abierto, true);
-  assert.equal(texto(estado), "Abierto · cierra a las 2:00");
+  assert.equal(texto(estado), "Abierto · cierra a las 2:00 AM");
 });
 
 test("un cierre temporal se anuncia como tal", () => {
@@ -110,7 +110,7 @@ test("una ficha antigua con horario en texto se lee igual", () => {
     now: JUEVES_10AM,
   });
   assert.equal(abierto.abierto, true);
-  assert.equal(texto(abierto), "Abierto · cierra a las 18:00");
+  assert.equal(texto(abierto), "Abierto · cierra a las 6:00 PM");
 
   const cerrado = estadoVisible({
     horario: null,

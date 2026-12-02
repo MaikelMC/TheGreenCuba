@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { MiniChart } from "@/components/business/mini-chart";
 import { usePlaces } from "@/providers/places-provider";
 import { presetRange, type PeriodPreset } from "@/lib/analytics/period";
+import { horaEnPuntoAmPm } from "@/lib/hora-ampm";
 import { CUBA_PROVINCES } from "@/lib/user-preferences-store";
 import { cn } from "@/lib/utils";
 
@@ -791,7 +792,7 @@ function SearchesView({ data }: { data: Searches }) {
         <CardTitle>Búsquedas por hora</CardTitle>
         <BarList
           rows={data.perHour.map((h) => ({
-            label: `${fmt(h.hour).padStart(2, "0")}:00`,
+            label: horaEnPuntoAmPm(Number(h.hour)),
             value: h.count,
           }))}
         />

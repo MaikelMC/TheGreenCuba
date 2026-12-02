@@ -9,6 +9,7 @@ import { configTasaDe } from "@/lib/tasa-server";
 import { monedasVista, type ConfigTasa } from "@/lib/precios";
 import { estaAgotado } from "@/lib/disponibilidad";
 import { contactLinks } from "@/lib/contact-links";
+import { horarioTextoAmPm } from "@/lib/hora-ampm";
 import { FichaDemo, type FichaDemoData } from "@/components/demo/ficha-demo";
 
 /**
@@ -155,7 +156,7 @@ export default async function DemoYoyiPage() {
     name: place.name,
     city: place.city || "",
     address: (place.address || "").replace(/^Direcci[oó]n\s+/i, "").trim(),
-    schedule: place.schedule || "",
+    schedule: horarioTextoAmPm(place.schedule || ""),
     whatsapp: (place.whatsapp || place.phone || "").replace(/\D/g, ""),
     logoUrl: place.logoUrl || "",
     fotos,

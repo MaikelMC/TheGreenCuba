@@ -10,19 +10,21 @@ import {
 
 test("la hora se lee en La Habana aunque el instante esté en UTC", () => {
   /* Invierno: UTC-5. Las 20:30 UTC son las 15:30 en La Habana. */
-  assert.equal(horaCuba(new Date("2026-12-01T20:30:00Z")), "15:30");
+  assert.equal(horaCuba(new Date("2026-12-01T20:30:00Z")), "3:30 PM");
 });
 
 test("la hora de La Habana cambia con el horario de verano", () => {
   /* Verano: UTC-4. Las 19:30 UTC son las 15:30 de Cuba; en invierno esa misma
      hora UTC serían las 14:30. */
-  assert.equal(horaCuba(new Date("2026-07-15T19:30:00Z")), "15:30");
-  assert.equal(horaCuba(new Date("2026-12-01T19:30:00Z")), "14:30");
+  assert.equal(horaCuba(new Date("2026-07-15T19:30:00Z")), "3:30 PM");
+  assert.equal(horaCuba(new Date("2026-12-01T19:30:00Z")), "2:30 PM");
 });
 
-test("la hora no pasa de las 23 y no usa el 24 de algunos locales", () => {
-  assert.equal(horaCuba(new Date("2026-12-02T04:59:00Z")), "23:59");
-  assert.equal(horaCuba(new Date("2026-12-02T05:00:00Z")), "00:00");
+test("la hora va en 12 con AM/PM y la medianoche es 12:00 AM, no las 24", () => {
+  assert.equal(horaCuba(new Date("2026-12-02T04:59:00Z")), "11:59 PM");
+  assert.equal(horaCuba(new Date("2026-12-02T05:00:00Z")), "12:00 AM");
+  assert.equal(horaCuba(new Date("2026-12-02T17:00:00Z")), "12:00 PM");
+  assert.equal(horaCuba(new Date("2026-12-02T14:05:00Z")), "9:05 AM");
 });
 
 test("el día de Cuba empieza a medianoche de Cuba, no de UTC", () => {
@@ -82,5 +84,5 @@ test("las partes del reloj cubano son las que se ven en La Habana", () => {
 test("la fecha con hora se lee en castellano y en hora de Cuba", () => {
   const texto = fechaHoraCuba(new Date("2026-12-01T20:30:00Z"));
   assert.match(texto, /1 de diciembre/);
-  assert.match(texto, /15:30/);
+  assert.match(texto, /3:30 PM/);
 });

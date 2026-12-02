@@ -43,13 +43,22 @@ test("hoy: descarta franjas dentro de la antelación", () => {
   const dias = franjasDisponibles(CONFIG, HORARIO, LUNES_7AM_UTC, new Map());
   const hoy = dias.find((d) => d.etiqueta === "Hoy");
   assert.ok(hoy, "debe haber día 'Hoy'");
-  // Todas las franjas de hoy deben ser >= 09:00 (540 min) > 07:00 + 60 = 480
+  // Todas las franjas de hoy deben empezar pasada la antelación: 07:00 + 60 min
+  const minimo = LUNES_7AM_UTC.getTime() + CONFIG.antelacionMin * 60_000;
   for (const f of hoy.franjas) {
-    // La etiqueta empieza con la hora de inicio
-    const [hStr] = f.etiqueta.split(":");
-    const h = Number(hStr);
-    assert.ok(h >= 9, `franja ${f.etiqueta} demasiado pronto`);
+    assert.ok(f.inicio.getTime() > minimo, `franja ${f.etiqueta} demasiado pronto`);
   }
+});
+
+/* A las 8:00 de La Habana con una hora de antelación, la de las 9:00 ya no entra. */
+test("las franjas se leen en 12 horas con AM/PM, sin repetirlo en cada punta", () => {
+  const dias = franjasDisponibles(CONFIG, HORARIO, LUNES_7AM_UTC, new Map());
+  const hoy = dias.find((d) => d.etiqueta === "Hoy");
+  assert.ok(hoy);
+  assert.deepEqual(
+    hoy.franjas.map((f) => f.etiqueta),
+    ["9:30 – 10:00 AM", "10:00 – 10:30 AM", "10:30 – 11:00 AM", "11:00 – 11:30 AM", "11:30 AM – 12:00 PM"],
+  );
 });
 
 test("config inactiva → array vacío", () => {

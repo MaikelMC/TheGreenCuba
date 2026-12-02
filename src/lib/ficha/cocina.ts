@@ -13,6 +13,8 @@
  */
 
 import { aperturaManualVigente, estadoApertura } from "./horario";
+import { horaCuba } from "../hora-cuba";
+import { horaAmPmDeTexto } from "../hora-ampm";
 import type { Horario } from "./horario";
 import type { EntregaConfig } from "./entrega";
 
@@ -53,13 +55,7 @@ export function estadoCocina(
       let texto = "Cocina cerrada";
       if (motivo) texto += ` · ${motivo}`;
       if (vuelveA !== null) {
-        const hora = new Intl.DateTimeFormat("es-CU", {
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-          timeZone: TZ,
-        }).format(new Date(vuelveA));
-        texto += ` · abre a las ${hora}`;
+        texto += ` · abre a las ${horaCuba(new Date(vuelveA))}`;
       } else {
         texto += " · reabre cuando el dueño lo indique";
       }
@@ -92,7 +88,7 @@ export function estadoCocina(
 
   if (estado.abierto) {
     let texto = "Cocinando ahora";
-    if (estado.cierraA) texto += ` · cierra a las ${estado.cierraA}`;
+    if (estado.cierraA) texto += ` · cierra a las ${horaAmPmDeTexto(estado.cierraA)}`;
     return { abierta: true, motivo: null, vuelveA: null, texto };
   }
 
@@ -100,12 +96,12 @@ export function estadoCocina(
   let texto = "Cocina cerrada";
   if (estado.abreA) {
     if (estado.diasHastaApertura === 0) {
-      texto += ` · abre a las ${estado.abreA}`;
+      texto += ` · abre a las ${horaAmPmDeTexto(estado.abreA)}`;
     } else if (estado.diasHastaApertura === 1) {
-      texto += ` · abre mañana a las ${estado.abreA}`;
+      texto += ` · abre mañana a las ${horaAmPmDeTexto(estado.abreA)}`;
     } else if (estado.abreDia !== null) {
       const dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-      texto += ` · abre el ${dias[estado.abreDia]} a las ${estado.abreA}`;
+      texto += ` · abre el ${dias[estado.abreDia]} a las ${horaAmPmDeTexto(estado.abreA)}`;
     }
   }
 

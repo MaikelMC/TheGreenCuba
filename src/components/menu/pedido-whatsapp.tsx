@@ -1169,7 +1169,7 @@ export function PedidoProvider({
                                   /* `leading-none` y centrado en flex: la cifra queda en el
                                      medio del botón, sin el hueco de interlínea que un
                                      campo de hora nativo deja por encima. */
-                                  "inline-flex h-11 items-center justify-center rounded-2xl border px-gap-xs font-lv-display text-meta font-semibold leading-none tabular-nums transition-colors duration-300 ease-outquint",
+                                  "inline-flex h-11 items-center justify-center rounded-2xl border px-gap-xs text-center font-lv-display text-meta font-semibold leading-none tabular-nums transition-colors duration-300 ease-outquint",
                                   activa
                                     ? "border-verde-400 bg-verde-400 text-verde-950"
                                     : franja.llena
