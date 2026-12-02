@@ -349,8 +349,8 @@ export function PlanesEditor() {
           <p className="text-meta text-ink-soft/75">
             Pesos cubanos por dólar de <strong className="font-semibold text-ink">respaldo</strong>.
             Los precios se convierten con la tasa viva de QvaPay (CambioCUP); este
-            valor solo entra si esa fuente no responde. El CUP se redondea a la
-            decena.
+            valor solo entra si esa fuente no responde. El CUP se redondea a
+            pesos enteros, igual que en el resto del sitio.
           </p>
           <div className="flex flex-col gap-gap-xs">
             <label htmlFor="plTasa" className={LABEL}>
@@ -360,12 +360,12 @@ export function PlanesEditor() {
               id="plTasa"
               type="number"
               min={1}
-              value={numero("tasa", borrador.tasaCup)}
+              value={numero("tasa", borrador.tasaRespaldo)}
               aria-invalid={malo("tasa")}
               aria-describedby={errorId("tasa")}
               onChange={(e) =>
                 escribir("tasa", e.target.value, (n) =>
-                  setBorrador((d) => ({ ...d, tasaCup: n })),
+                  setBorrador((d) => ({ ...d, tasaRespaldo: n, tasaCup: n })),
                 )
               }
               className={cn(INPUT, "cursor-text sm:max-w-[200px]")}
@@ -458,19 +458,6 @@ export function PlanesEditor() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-gap-xs">
-                    <label htmlFor={`mTexto-${clave}`} className={LABEL}>
-                      Lo que incluye{" "}
-                      <span className="font-normal">(una línea por punto)</span>
-                    </label>
-                    <textarea
-                      id={`mTexto-${clave}`}
-                      rows={6}
-                      value={m.texto}
-                      onChange={(e) => setModulo(clave, { texto: e.target.value })}
-                      className={cn(AREA, "cursor-text")}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-gap-xs">
                     <label htmlFor={`mUsd-${clave}`} className={LABEL}>
                       Precio (USD / mes)
                     </label>
@@ -542,19 +529,6 @@ export function PlanesEditor() {
                         className={cn(INPUT, "cursor-text")}
                       />
                     </div>
-                  </div>
-                  <div className="flex flex-col gap-gap-xs">
-                    <label htmlFor={`pTexto-${clave}`} className={LABEL}>
-                      Lo que incluye{" "}
-                      <span className="font-normal">(una línea por punto)</span>
-                    </label>
-                    <textarea
-                      id={`pTexto-${clave}`}
-                      rows={6}
-                      value={p.texto}
-                      onChange={(e) => setPack(clave, { texto: e.target.value })}
-                      className={cn(AREA, "cursor-text")}
-                    />
                   </div>
                   <div className="flex flex-col gap-gap-xs">
                     <label htmlFor={`pUsd-${clave}`} className={LABEL}>
@@ -656,19 +630,25 @@ export function PlanesEditor() {
         </FormSection>
         <FormSection title="Negocios nuevos" icon={<ListChecks size={18} strokeWidth={1.8} />}>
           <p className="text-meta text-ink-soft/75">
-            Si está activo, cada negocio que se da de alta entra con 30 días de Pro de prueba.
+            Si está activo, cada negocio que se da de alta entra con {borrador.ofertas.pruebaGratis.dias} días de Pro de prueba.
             Desactívalo para que los nuevos entren directamente en Gratis.
           </p>
           <label className="flex cursor-pointer items-center gap-gap-sm text-small text-ink">
             <input
               type="checkbox"
-              checked={borrador.trialNegociosNuevos ?? true}
+              checked={borrador.ofertas.pruebaGratis.activa}
               onChange={(e) =>
-                setBorrador((d) => ({ ...d, trialNegociosNuevos: e.target.checked }))
+                setBorrador((d) => ({
+                  ...d,
+                  ofertas: {
+                    ...d.ofertas,
+                    pruebaGratis: { ...d.ofertas.pruebaGratis, activa: e.target.checked },
+                  },
+                }))
               }
               className="size-4 accent-verde-500"
             />
-            Prueba gratuita de 30 días de Pro para negocios nuevos
+            Prueba gratuita de {borrador.ofertas.pruebaGratis.dias} días de Pro para negocios nuevos
           </label>
         </FormSection>
       </FormSections>

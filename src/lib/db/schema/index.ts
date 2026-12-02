@@ -31,6 +31,7 @@ export * from "./asistente";
 export * from "./place_overrides";
 export * from "./ranking";
 export * from "./catalogo_planes";
+export * from "./catalogo_versiones";
 export * from "./pagos";
 export * from "./novedades";
 export * from "./push-subscriptions";

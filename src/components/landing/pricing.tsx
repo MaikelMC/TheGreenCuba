@@ -3,7 +3,10 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   PACKS_ORDER,
+  incluyeDePack,
+  lineasIncluye,
   textoCup,
+  textoFuncion,
   type Catalogo,
   type Pack,
 } from "@/lib/plans";
@@ -41,7 +44,7 @@ export function Pricing({
       nombre: catalogo.gratisNombre,
       lema: catalogo.gratisLema,
       usd: 0,
-      items: catalogo.gratis.map((funcion) => catalogo.funciones[funcion].texto),
+      items: catalogo.gratis.map((funcion) => textoFuncion(funcion, catalogo)),
       destacado: false,
     },
     ...PACKS_ORDER.map((key) => ({
@@ -49,7 +52,7 @@ export function Pricing({
       nombre: catalogo.packs[key].nombre,
       lema: catalogo.packs[key].lema,
       usd: catalogo.packs[key].usd,
-      items: catalogo.packs[key].texto.split("\n"),
+      items: lineasIncluye(incluyeDePack(key, catalogo)),
       destacado: key === "esencial",
     })),
   ];

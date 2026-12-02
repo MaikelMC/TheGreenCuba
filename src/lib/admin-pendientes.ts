@@ -25,6 +25,7 @@ import {
 import { nombreDe, type Plan } from "@/lib/plans";
 import { revisarSolicitud } from "@/lib/revision-solicitud";
 import { tasaMercadoActual } from "@/lib/tasa-cambio";
+import { cupDeUsd } from "@/lib/cup";
 import { normalizarTelefono } from "@/lib/telefono";
 
 /**
@@ -619,7 +620,7 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
     cifras: {
       ingresoCentavos,
       ingresoUsd,
-      ingresoCup: tasaUsdCup ? Math.round(ingresoUsd * tasaUsdCup) : null,
+      ingresoCup: tasaUsdCup ? cupDeUsd(ingresoUsd, tasaUsdCup) : null,
       tasaUsdCup,
       negociosPagando,
       pruebasPorVencer,

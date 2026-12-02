@@ -4,12 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { AlertCircle, DollarSign, ExternalLink } from "lucide-react";
 import { QuitarAfiliacion } from "@/components/afiliados/acciones-admin";
+import { cupDeCentavos } from "@/lib/cup";
 
 function formatFecha(d: Date | null): string {
   return d ? d.toLocaleDateString("es-CU", { day: "2-digit", month: "short" }) : "—";
 }
 function aCup(usdCentavos: number, tasa: number): number {
-  return Math.round((usdCentavos / 100) * tasa);
+  return cupDeCentavos(usdCentavos, tasa);
 }
 function formatoCup(cup: number): string {
   return `${new Intl.NumberFormat("es-CU", { maximumFractionDigits: 0 }).format(cup)} CUP`;

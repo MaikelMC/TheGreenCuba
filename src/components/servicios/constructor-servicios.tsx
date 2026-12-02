@@ -105,7 +105,7 @@ export function ConstructorServicios({
                 const propuesta = PROPUESTA_MODULOS[clave];
                 const elegido = seleccion.includes(clave);
                 const ficha = fichas[clave];
-                const requiere = propuesta.requiere;
+                const requiere = modulo.requiere;
                 return (
                   <li
                     key={clave}
@@ -158,9 +158,9 @@ export function ConstructorServicios({
                         </ul>
                       </>
                     )}
-                    {requiere && (
+                    {requiere.length > 0 && (
                       <p className="mt-gap-sm text-meta text-ink-soft/70">
-                        Necesita {catalogo.modulos[requiere].nombre}.
+                        Necesita {requiere.map((r) => catalogo.modulos[r].nombre).join(" y ")}.
                       </p>
                     )}
 

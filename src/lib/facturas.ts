@@ -1,4 +1,7 @@
+import { cupDeUsd } from "@/lib/cup";
 import {
+  incluyeDePack,
+  lineasIncluye,
   PROPUESTA_MODULOS,
   type Catalogo,
   type ClaveModulo,
@@ -339,13 +342,13 @@ export function dependenciasSinCumplir(
   const faltan: string[] = [];
   for (const clave of servicios) {
     if (!(clave in cat.modulos)) continue;
-    const requiere = PROPUESTA_MODULOS[clave as ClaveModulo].requiere;
-    if (!requiere) continue;
-    const cubierto = cat.modulos[requiere].funciones.every((f) => tiene.has(f));
-    if (!cubierto) {
-      faltan.push(
-        `«${cat.modulos[clave as ClaveModulo].nombre}» requiere «${cat.modulos[requiere].nombre}».`,
-      );
+    for (const requiere of cat.modulos[clave as ClaveModulo].requiere) {
+      const cubierto = cat.modulos[requiere].funciones.every((f) => tiene.has(f));
+      if (!cubierto) {
+        faltan.push(
+          `«${cat.modulos[clave as ClaveModulo].nombre}» requiere «${cat.modulos[requiere].nombre}».`,
+        );
+      }
     }
   }
   return faltan;
@@ -371,9 +374,10 @@ export function conceptosDePack(
         ...funcionesNoDisponibles(clave as ClaveModulo, cat),
         ...(propuesta.proximamente ?? []),
       ];
-      const nota = propuesta.requiere
-        ? `Funciona junto con ${cat.modulos[propuesta.requiere].nombre} (incluido).`
-        : propuesta.nota;
+      const nota =
+        modulo.requiere.length > 0
+          ? `Funciona junto con ${modulo.requiere.map((r) => cat.modulos[r].nombre).join(" y ")} (incluido).`
+          : propuesta.nota;
       return {
         nombre,
         beneficio: propuesta.beneficio,
@@ -392,18 +396,13 @@ export function conceptosDePack(
 
 function conceptoDePack(plan: Pack, cat: Catalogo): FacturaConcepto {
   const pack = cat.packs[plan];
-  const { detalle, proximamente } = separarLineas(lineasDeTexto(pack.texto));
-  const noDisponibles = pack.funciones
-    .filter((f) => !cat.funciones[f].disponible)
-    .map((f) => cat.funciones[f].texto);
-  const todas = [...new Set([...proximamente, ...noDisponibles])];
-  /* La línea de una función que no existe todavía tampoco va en la lista. */
-  const sinProximas = detalle.filter((linea) => !noDisponibles.includes(linea));
+  /* La lista sale de las funciones del pack; lo que aún no existe va aparte. */
+  const incluye = incluyeDePack(plan, cat);
   return {
     nombre: pack.nombre,
     beneficio: pack.lema,
-    detalle: sinProximas,
-    ...(todas.length > 0 ? { proximamente: todas } : {}),
+    detalle: lineasIncluye(incluye),
+    ...(incluye.proximamente.length > 0 ? { proximamente: incluye.proximamente } : {}),
     precioUsd: pack.usd,
   };
 }
@@ -452,7 +451,7 @@ export function formatoCup(cup: number): string {
 
 /** El importe en CUP de un precio en USD a una tasa dada. */
 export function usdACup(usd: number, tasa: number): number {
-  return Math.round(usd * tasa);
+  return cupDeUsd(usd, tasa);
 }
 
 /**

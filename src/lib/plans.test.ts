@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  CATALOGO,
   FUNCIONES,
   GRATIS,
   MODULOS,
@@ -288,13 +289,14 @@ test("toda función de pago ya disponible la abre algún pack o módulo", () => 
    vendía la tarjeta de sellos sin Reservas y pedidos. */
 test("cada pack por categoría trae los módulos de los que depende", () => {
   for (const categoria of CATEGORIAS) {
-    for (const clave of categoria.pack.modulos) {
-      const requiere = PROPUESTA_MODULOS[clave].requiere;
-      if (!requiere) continue;
-      assert.ok(
-        categoria.pack.modulos.includes(requiere),
-        `${categoria.pack.nombre} trae ${clave} sin ${requiere}`,
-      );
+    const pack = CATALOGO.packsCategoria[categoria.slug]!;
+    for (const clave of pack.modulos) {
+      for (const requiere of CATALOGO.modulos[clave].requiere) {
+        assert.ok(
+          pack.modulos.includes(requiere),
+          `${pack.nombre} trae ${clave} sin ${requiere}`,
+        );
+      }
     }
   }
 });

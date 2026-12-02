@@ -3,7 +3,6 @@ import { Clock, Package, Tags } from "lucide-react";
 import { CATEGORIAS } from "@/content/servicios-categorias";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import {
-  DESCUENTO_PACK_CATEGORIA,
   precioPackCategoria,
   textoUsd,
 } from "@/lib/constructor-modulos";
@@ -89,13 +88,14 @@ export default async function ServiciosAdminPage() {
         </h2>
         <p className="mt-1 text-meta text-ink-soft/75">
           Lo que se ve en /servicios: los módulos de cada pack por separado y con
-          el {DESCUENTO_PACK_CATEGORIA} %. «Lo quiero» manda una solicitud con
-          este precio como sugerido. Los módulos y sus precios se cambian en
+          el precio del pack. «Lo quiero» manda una solicitud con este precio
+          como sugerido. Los packs, los módulos y sus precios se cambian en
           Planes y precios.
         </p>
         <ul className="mt-gap-sm divide-y divide-ink/5">
           {CATEGORIAS.map((categoria) => {
-            const precio = precioPackCategoria(categoria.pack.modulos, cat);
+            const precio = precioPackCategoria(categoria.slug, cat);
+            const packCat = cat.packsCategoria[categoria.slug]!;
             return (
               <li
                 key={categoria.slug}
@@ -103,11 +103,11 @@ export default async function ServiciosAdminPage() {
               >
                 <span className="min-w-0">
                   <span className="block text-small font-semibold text-ink">
-                    {categoria.pack.nombre}
+                    {packCat.nombre}
                   </span>
                   <span className="block text-meta text-ink-soft/75">
                     {categoria.corto} ·{" "}
-                    {categoria.pack.modulos.map((m) => cat.modulos[m].nombre).join(" + ")}
+                    {packCat.modulos.map((m) => cat.modulos[m].nombre).join(" + ")}
                   </span>
                 </span>
                 <span className="shrink-0 text-right text-small tabular-nums text-ink">

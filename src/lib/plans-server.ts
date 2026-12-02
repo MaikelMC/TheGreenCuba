@@ -12,6 +12,7 @@ import {
   funcionesDe,
   limiteDe,
   planEfectivo,
+  ofertaVigente,
   trialHastaDesde,
   vigenteConGracia,
   type EnGracia,
@@ -388,12 +389,14 @@ export async function descuentoPctDe(negocioId: string): Promise<number | null> 
  * perfil y el de administración— pueden encontrarse con una ficha que ya tenía
  * fila, y repetirla reventaría contra el `unique` y tumbaría el alta entera.
  *
- * El trial se crea si `catalogo.trialNegociosNuevos` está activo (true por
- * defecto). Desde `/admin/planes` se puede apagar sin tocar código.
+ * El trial se crea si la oferta de prueba gratuita del catálogo está vigente
+ * (activa y dentro de sus fechas), con los días que ella diga. Desde
+ * `/admin/planes` se apaga o se fecha sin tocar código.
  */
 export async function crearSuscripcion(negocioId: string): Promise<void> {
   const cat = await cargarCatalogo();
-  const conTrial = cat.trialNegociosNuevos !== false; // true si no está definido
+  const prueba = cat.ofertas.pruebaGratis;
+  const conTrial = ofertaVigente(prueba);
 
   await db
     .insert(suscripciones)
@@ -402,7 +405,7 @@ export async function crearSuscripcion(negocioId: string): Promise<void> {
       negocioId,
       plan: "gratis",
       estado: "activa",
-      trialHasta: conTrial ? trialHastaDesde(new Date()) : null,
+      trialHasta: conTrial ? trialHastaDesde(new Date(), prueba.dias) : null,
     })
     .onConflictDoNothing({ target: suscripciones.negocioId });
 }

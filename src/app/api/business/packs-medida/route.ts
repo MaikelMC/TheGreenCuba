@@ -9,7 +9,7 @@ import { serviciosEfectivos } from "@/lib/pack-medida";
 import { packMedidaDe } from "@/lib/plans-server";
 import { generateId } from "@/lib/utils";
 import { cargarCatalogo } from "@/lib/catalogo-server";
-import { DESCUENTO_PACK_CATEGORIA, textoUsd } from "@/lib/constructor-modulos";
+import { pctAhorro, textoUsd } from "@/lib/constructor-modulos";
 import { esPackDeCategoria, packCategoriaElegido } from "@/lib/servicios-catalogo";
 
 const SERVICIOS_VALIDOS = new Set([
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       ...(deCategoria
         ? {
             precioSugeridoUsd: deCategoria.pack,
-            notaInterna: `Pack «${deCategoria.nombre}» de /servicios/${deCategoria.slug}: ${textoUsd(deCategoria.suelto)} USD por separado, ${textoUsd(deCategoria.pack)} USD con el ${DESCUENTO_PACK_CATEGORIA} %.`,
+            notaInterna: `Pack «${deCategoria.nombre}» de /servicios/${deCategoria.slug}: ${textoUsd(deCategoria.suelto)} USD por separado, ${textoUsd(deCategoria.pack)} USD con el ${pctAhorro(deCategoria.suelto, deCategoria.pack)} % de ahorro.`,
           }
         : {}),
       servicios: [],

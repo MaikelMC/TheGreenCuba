@@ -16,13 +16,13 @@
  * se lista solo en `/admin/servicios`, para no enseñar el plan de producto a la
  * competencia.
  *
- * El pack de cada categoría son módulos sueltos con un descuento
- * (`DESCUENTO_PACK_CATEGORIA`); ningún pack lleva dos módulos que se incluyan
- * entre sí, y si un módulo depende de otro (`PROPUESTA_MODULOS[].requiere`), el
- * pack lleva los dos. `completa` cuenta solo lo que traen esos módulos.
+ * El pack de cada categoría vive en el catálogo (`packsCategoria`): módulos
+ * sueltos con un precio propio. Ningún pack lleva dos módulos que se incluyan
+ * entre sí, y si un módulo requiere otro, el pack lleva los dos. `completa`
+ * cuenta solo lo que traen esos módulos.
  */
 
-import type { ClaveModulo, Funcion } from "@/lib/plans";
+import type { Funcion } from "@/lib/plans";
 
 /** Una función del catálogo, tal como la llama un rubro. */
 export interface FuncionEnCategoria {
@@ -33,11 +33,12 @@ export interface FuncionEnCategoria {
   detalle?: string;
 }
 
+/**
+ * Lo que el pack de la categoría completa del negocio, en una línea por punto.
+ * El pack mismo —nombre, lema, módulos y precio— es del catálogo
+ * (`Catalogo.packsCategoria`, editable en /admin/planes).
+ */
 export interface PackSugerido {
-  nombre: string;
-  lema: string;
-  modulos: readonly ClaveModulo[];
-  /** Lo que el pack completa del negocio, en una línea por punto. */
   completa: readonly string[];
 }
 
@@ -82,11 +83,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Lo que lleva todo negocio que aparece en La Verde, sin importar a qué se dedica.",
     pack: {
-      nombre: "Base + asistente",
-      lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
-      /* `pedidos_reservas` y no `menu_pro`: ya trae todo Menú Pro, y con él
-         la tarjeta de sellos suma sola al entregar cada pedido. */
-      modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
       completa: [
         "Carta ilimitada, sin la marca de La Verde y con «Hoy hay»",
         "Precios con la tasa del día en CUP",
@@ -131,9 +127,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Vendes comida, bebida o productos de despensa y quieres que te pidan sin llamarte.",
     pack: {
-      nombre: "Mipyme que vende",
-      lema: "Catálogo, pedidos con domicilio y presencia en Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Catálogo con fotos, «Hoy hay» y productos ilimitados",
         "Pedidos por WhatsApp con dirección y costo de domicilio",
@@ -165,9 +158,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Atiendes en mesa y para llevar, con clientes que vuelven todas las mañanas.",
     pack: {
-      nombre: "Cafetería con clientes de siempre",
-      lema: "Menú QR, pedidos y una tarjeta de sellos que los hace volver.",
-      modulos: ["pedidos_reservas", "cliente_frecuente"],
       completa: [
         "Menú QR con fotos y «Hoy hay»",
         "Pedidos y reservas de mesa por WhatsApp",
@@ -201,9 +191,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Mesa, menú del día y celebraciones. Lo importante es que la reserva no se pierda.",
     pack: {
-      nombre: "Restaurante sin llamadas",
-      lema: "Reservas con aforo, pedidos a domicilio y visibilidad en Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Menú QR con fotos, «Hoy hay» y menú del día",
         "Reservas con aforo y pedidos con costo de domicilio",
@@ -235,9 +222,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Cocinas en casa y vendes por WhatsApp. Aquí está lo que ya tienes explicado con detalle.",
     pack: {
-      nombre: "Cocina completa",
-      lema: "Pedidos, horario de cocina, encargos por hora y sellos.",
-      modulos: ["pedidos_reservas", "pedidos_programados", "cliente_frecuente"],
       completa: [
         "Catálogo con «Hoy hay» y pedidos con domicilio",
         "Horario de cocina: los pedidos entran solo cuando puedes",
@@ -270,9 +254,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Trabajas por encargo y necesitas fecha, detalles y anticipo en el mismo sitio.",
     pack: {
-      nombre: "Encargos sin perder ninguno",
-      lema: "Catálogo, apartados y pedidos programados por fecha.",
-      modulos: ["pedidos_reservas", "pedidos_programados"],
       completa: [
         "Catálogo con fotos y «Hoy hay»",
         "Pedidos por WhatsApp, apartados y costo de domicilio",
@@ -304,9 +285,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "La noche se llena por lo que anuncias. Carta, reservas y eventos en un solo lugar.",
     pack: {
-      nombre: "Bar con mesa reservada",
-      lema: "Carta QR, reservas con aforo y una publicación semanal.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Carta QR con fotos y «Hoy hay»",
         "Reservas de mesa con aforo",
@@ -335,9 +313,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Tu agenda es el negocio. Citas, servicios con precio y clientes que vuelven.",
     pack: {
-      nombre: "Sillón lleno",
-      lema: "Citas, carta de servicios y tarjeta de sellos para el que repite.",
-      modulos: ["pedidos_reservas", "cliente_frecuente"],
       completa: [
         "Citas y catálogo de servicios con precio y fotos",
         "Tarjeta de sellos digital para clientes de siempre",
@@ -366,9 +341,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Las noches libres y las ocupadas tienen que estar claras antes de responder.",
     pack: {
-      nombre: "Hostal que se llena",
-      lema: "Reservas por WhatsApp y presencia en los grupos de tu zona.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Habitaciones con fotos, sin tope, y un QR con tu nombre",
         "Reservas por WhatsApp, ya conectadas a tu ficha",
@@ -395,9 +367,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Móviles, electrodomésticos y computadoras: el cliente quiere saber cuánto y cuándo.",
     pack: {
-      nombre: "Taller de servicios",
-      lema: "Catálogo de servicios, citas y visibilidad en Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Catálogo de servicios con precios, sin tope",
         "Citas por WhatsApp conectadas a tu catálogo",
@@ -423,9 +392,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "El carro entra, se repara y se entrega. Que el dueño pueda seguir el estado sin llamar.",
     pack: {
-      nombre: "Taller organizado",
-      lema: "Servicios con precio, citas y presencia en Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Servicios con precio, sin tope",
         "Citas conectadas a tu catálogo, sin llamadas",
@@ -451,9 +417,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Mucho producto con talla y color. Lo que se agota hoy vuelve la semana que viene.",
     pack: {
-      nombre: "Tienda que vende sola",
-      lema: "Catálogo con «Hoy hay», pedidos, apartados y Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Catálogo con fotos y «Hoy hay», productos ilimitados",
         "Pedidos por WhatsApp, apartados y costo de domicilio",
@@ -483,9 +446,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "El cliente llega con una lista. Que pueda mandarla y recibir el presupuesto.",
     pack: {
-      nombre: "Ferretería con pedidos",
-      lema: "Catálogo, pedidos con transporte y Facebook.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Catálogo con fotos y «Hoy hay»",
         "Pedidos por WhatsApp y costo de transporte por zona",
@@ -513,9 +473,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Baile, idiomas o deportes: horarios con cupo y alumnos que renuevan el mes.",
     pack: {
-      nombre: "Alumnos que vuelven",
-      lema: "Citas, carta de clases y tarjeta de sellos.",
-      modulos: ["pedidos_reservas", "cliente_frecuente"],
       completa: [
         "Citas y clases reservadas por WhatsApp",
         "Tarjeta de sellos digital para alumnos constantes",
@@ -545,9 +502,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Viajes y envíos que se piden por WhatsApp, con origen y destino ya escritos.",
     pack: {
-      nombre: "Transporte que se encuentra",
-      lema: "Publicaciones en Facebook y tu negocio desde Telegram.",
-      modulos: ["facebook", "asistente_telegram"],
       completa: [
         "Una publicación semanal en grupos de Facebook",
         "Tus servicios y tu estado editables desde Telegram, también escribiéndole",
@@ -571,9 +525,6 @@ export const CATEGORIAS: readonly CategoriaServicios[] = [
     descripcion:
       "Fechas que se reservan con anticipo y trabajos que hablan solos en un portafolio.",
     pack: {
-      nombre: "Agenda de fechas",
-      lema: "Reservas, portafolio y una publicación semanal.",
-      modulos: ["pedidos_reservas", "facebook"],
       completa: [
         "Portafolio con fotos, sin tope",
         "Reservas de fecha por WhatsApp",

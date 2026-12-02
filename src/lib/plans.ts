@@ -1,3 +1,5 @@
+import { cupDeUsd } from "@/lib/cup";
+
 /**
  * Planes, módulos y permisos: la **única** fuente de verdad.
  *
@@ -52,12 +54,19 @@ export const FUNCIONES = {
   /* Gratis: lo que ya tiene cualquiera que aparezca en La Verde. */
   pin: { texto: "Pin en el mapa de La Verde", disponible: true, beneficio: "Te encuentran en el mapa quienes buscan cerca de ti." },
   perfil: { texto: "Ficha de negocio completa", disponible: true, beneficio: "Horario, contacto, monedas y reseñas a la vista, sin que te pregunten." },
+  /* El tope de productos de Gratis no se escribe aquí: es `limiteProductos` del
+     catálogo y `textoFuncion` lo añade al nombre. */
   menu_qr: {
-    texto: "Catálogo online (limitado a 15 productos)",
+    texto: "Catálogo online",
     disponible: true,
-    beneficio: "Enseñas lo que vendes con una carta online, hasta 15 productos.",
+    beneficio: "Enseñas lo que vendes con una carta online.",
   },
-  fotos_productos: { texto: "Fotos en tus productos y servicios", disponible: true, beneficio: "Ven el producto antes de pedirlo." },
+  fotos_productos: {
+    texto: "Fotos en tus productos y servicios",
+    disponible: true,
+    beneficio: "Ven el producto antes de pedirlo.",
+    limite: 10,
+  },
   busqueda_ia: {
     texto: "Búsquedas con IA para encontrar tu negocio",
     disponible: true,
@@ -136,22 +145,25 @@ export const FUNCIONES = {
     texto: "1 publicación a la semana en grupos de Facebook",
     disponible: true,
     beneficio: "Tu negocio en los grupos de tu zona cada semana, sin escribir el post.",
+    limite: 1,
   },
   publicaciones_fb_3: {
     texto: "3 publicaciones a la semana en grupos de Facebook",
     disponible: true,
     beneficio: "Tres veces por semana en los grupos de tu zona.",
+    limite: 3,
   },
 
   /* Eventos. Todavía no existe: se enseña con «Próximamente». */
   eventos: { texto: "Crear o promocionar eventos", disponible: false },
 
   /* Marketing activo. */
-  flyers: { texto: "Flyers automáticos, hasta 10 al mes", disponible: false },
+  flyers: { texto: "Flyers automáticos, hasta 10 al mes", disponible: false, limite: 10 },
   ofertas_flash: {
     texto: "Sección de Ofertas/Nuevos productos dentro del catálogo",
     disponible: true,
     beneficio: "Tus ofertas y novedades salen primero en la carta.",
+    limite: 3,
   },
   seguidores: {
     texto: "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
@@ -199,7 +211,7 @@ export const FUNCIONES = {
   },
 } as const satisfies Record<
   string,
-  { texto: string; disponible: boolean; beneficio?: string }
+  { texto: string; disponible: boolean; beneficio?: string; limite?: number }
 >;
 
 /** Cualquier función del catálogo. */
@@ -221,34 +233,30 @@ export const GRATIS: readonly Funcion[] = [
 ];
 
 /* ── Los módulos sueltos ────────────────────────────────────────────────────
-   Cada uno con su precio y sus funciones. Se contrata uno a uno y no dependen
-   entre ellos: nada de «para tener X hace falta Y». */
+   Cada uno con su precio y sus funciones. Se contrata uno a uno. Lo que trae se
+   cuenta **desde sus funciones** (`incluyeDeModulo`), no con un texto aparte.
+
+   `requiere` son los módulos sin los que este no funciona; `alternativaA`, los
+   que ya traen lo suyo y no se llevan juntos (uno u otro). Las alternativas van
+   en las dos direcciones. */
 
 export const MODULOS = {
   menu_pro: {
     nombre: "Menú Pro",
     lema: "Tu carta, sin nuestra marca.",
-    texto: [
-      "QR listo para imprimir como sticker",
-      "Productos ilimitados",
-      "Sección de Ofertas/Nuevos productos dentro del catálogo",
-    ].join("\n"),
     usd: 1,
     /* `hoy_hay` va aquí: el bloque de arriba lo agrupa con estas dos bajo «Menú
        Pro» y `disponibilidad-server` lo dice al comprobar el plan. Faltaba en la
        lista, y eso dejaba la función sin concederla nadie: el candado no se
        abría ni contratando el módulo. */
     funciones: ["qr_sin_marca", "fotos_ilimitadas", "ofertas_flash", "hoy_hay", "tasa_del_dia"],
+    requiere: [],
+    /* Reservas y pedidos ya trae todo Menú Pro. */
+    alternativaA: ["pedidos_reservas"],
   },
   pedidos_reservas: {
     nombre: "Reservas y pedidos",
     lema: "Que te pidan sin preguntar.",
-    texto: [
-      "Todo el Menú Pro",
-      "Flujo de pedidos por WhatsApp conectados a tu Menú",
-      "Apartado de reservas por capacidad en tu local",
-      "Horario de cocina y pausa manual para pedidos",
-    ].join("\n"),
     usd: 1.5,
     funciones: [
       "qr_sin_marca",
@@ -261,79 +269,61 @@ export const MODULOS = {
       "zonas_domicilio",
       "horario_cocina",
     ],
+    requiere: [],
+    alternativaA: ["menu_pro"],
   },
   facebook: {
     nombre: "Facebook",
     lema: "Tu negocio en los grupos de tu zona.",
-    texto: [
-      "Generar texto del post con IA",
-      "Utilizar los productos de tu catálogo como referencia para el contenido del post",
-      "1 publicación por semana",
-    ].join("\n"),
     usd: 1,
     /* Sin `flyers`: sigue en «Próximamente» y un módulo no cobra lo que no da. */
     funciones: ["publicaciones_fb"],
+    requiere: [],
+    alternativaA: ["facebook_3"],
   },
   facebook_3: {
     nombre: "Facebook ×3",
     lema: "Tres veces más veces visto.",
-    texto: [
-      "Generar texto del post con IA",
-      "Utilizar los productos de tu catálogo como referencia para el contenido del post",
-      "3 publicaciones por semana",
-    ].join("\n"),
     usd: 3,
     funciones: ["publicaciones_fb", "publicaciones_fb_3"],
+    requiere: [],
+    alternativaA: ["facebook"],
   },
   eventos: {
     nombre: "Eventos",
     lema: "Llena lo que montes.",
-    texto: [
-      "Crea eventos de tu negocio por rango de fechas",
-      "Promoción por nuestros canales oficiales",
-      "Avisos a tus usuarios recurrentes",
-      "Destacar pin en el mapa durante el evento",
-    ].join("\n"),
     usd: 3,
     funciones: ["eventos", "seguidores", "destacado_semana"],
+    requiere: [],
+    alternativaA: [],
   },
   pedidos_programados: {
     nombre: "Pedidos programados",
     lema: "Que te pidan para cuando puedes.",
-    texto: [
-      "Programa pedidos por franja horaria (hoy y días siguientes)",
-      "Código corto en cada pedido para cruzar con WhatsApp",
-      "Recordatorio por Telegram antes de cada pedido",
-      "Requiere el módulo Reservas y pedidos",
-    ].join("\n"),
     usd: 1,
     funciones: ["pedidos_programados"] as const,
+    requiere: ["pedidos_reservas"],
+    alternativaA: [],
   },
   cliente_frecuente: {
     nombre: "Cliente frecuente",
     lema: "Su tarjeta de sellos, ahora en el móvil.",
-    texto: [
-      "Tarjeta de sellos digital para tus clientes de siempre",
-      "Sellos desde el panel para quien compra en tu local",
-      "Con Reservas y pedidos, el sello se suma solo al entregar el pedido",
-      "Premios por cantidad de compras, canje y ajustes",
-      "Pasa a digital las tarjetas impresas que ya usas",
-    ].join("\n"),
     usd: 1.5,
     funciones: ["cliente_frecuente"],
+    /* No depende de Reservas y pedidos: en el local se sella a mano. Con
+       pedidos, el sello se suma solo al entregar. */
+    requiere: [],
+    alternativaA: [],
   },
   /* El agente en dos piezas. La de botones va primero: es la entrada barata y
      la que nombra el candado de `telegram_menu` (moduloDe elige la más barata). */
   telegram_botones: {
     nombre: "Agente de Telegram",
     lema: "Tu menú desde el móvil, con botones.",
-    texto: [
-      "Consulta y edita tu menú de forma instantánea",
-      "Actualiza el estado de tu negocio",
-      "Todo con una interfaz de botones dentro del agente, sin escribir",
-    ].join("\n"),
     usd: 1,
     funciones: ["telegram_menu"],
+    requiere: [],
+    alternativaA: ["asistente_telegram"],
   },
   /* La clave se queda como `asistente_telegram` y no se renombra: las
      suscripciones guardan la clave en `suscripciones.modulos`, y cambiarla
@@ -341,20 +331,21 @@ export const MODULOS = {
   asistente_telegram: {
     nombre: "Agente de Telegram (IA)",
     lema: "Escríbele como a una persona.",
-    texto: [
-      "Todo lo del agente con botones",
-      "Lee tus mensajes en lenguaje natural: «se acabó el pan», «sube el café a 150»",
-      "IA para realizar consultas sobre tu negocio",
-      /* El bot aún entiende cada mensaje por separado (ver «Sin historial» en
-         `asistente-server.ts`). Se anuncia, pero sin prometer lo que no hace. */
-      "Memoria de la conversación (próximamente)",
-    ].join("\n"),
     usd: 2.5,
     funciones: ["telegram_menu", "asistente_ia"],
+    requiere: [],
+    alternativaA: ["telegram_botones"],
   },
 } as const satisfies Record<
   string,
-  { nombre: string; lema: string; texto: string; usd: number; funciones: readonly Funcion[] }
+  {
+    nombre: string;
+    lema: string;
+    usd: number;
+    funciones: readonly Funcion[];
+    requiere: readonly string[];
+    alternativaA: readonly string[];
+  }
 >;
 
 export type ClaveModulo = keyof typeof MODULOS;
@@ -366,17 +357,15 @@ export type ClaveModulo = keyof typeof MODULOS;
    `disponible: false` (o de `proximamente`) y va a un bloque aparte que no
    forma parte del precio.
 
-   `requiere` no es una ventaja: es una condición. La propuesta no se emite si
-   el módulo requerido no va en el pack, y cuando va se enseña como nota
-   pequeña, nunca como línea de la lista. */
+   `requiere` (en el catálogo, `ModuloCatalogo`) no es una ventaja: es una
+   condición. La propuesta no se emite si el módulo requerido no va en el pack, y
+   cuando va se enseña como nota pequeña, nunca como línea de la lista. */
 
 export interface ModuloPropuesta {
   beneficio: string;
   detalles: readonly string[];
   /** Aclaración pequeña bajo los detalles. */
   nota?: string;
-  /** Módulo sin el que este no funciona. */
-  requiere?: ClaveModulo;
   /** Lo que se anuncia pero no es una función del catálogo. */
   proximamente?: readonly string[];
 }
@@ -435,7 +424,6 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
       "Un código corto en cada pedido para encontrarlo en WhatsApp",
       "Aviso por Telegram antes de cada pedido",
     ],
-    requiere: "pedidos_reservas",
   },
   cliente_frecuente: {
     beneficio: "Premia a los que repiten con una tarjeta de sellos en el móvil.",
@@ -548,45 +536,22 @@ export const PACKS = {
   esencial: {
     nombre: "Esencial",
     lema: "Para vender sin perder clientes.",
-    /* Lo que lee el dueño en la tarjeta, una línea por punto. `funciones` es lo
-       que de verdad abre el pack; esto es lo que se cuenta. */
-    texto: [
-      "Todo el plan Gratis",
-      "Menú Pro(QR + Ofertas + Productos ilimitados)",
-      "Actualización del menú en tiempo real por Telegram",
-      "Flujo de pedidos conectados catálogo + agendar reservas",
-      "Horario de cocina y pausa manual para pedidos",
-      "1 Publicación en grupos de facebook a la semana",
-      "Avisos a usuarios conectados con tu negocio sobre tus novedades",
-      "Sello de negocio verificado",
-      "Estadísticas de visitas y llamadas",
-    ].join("\n"),
     usd: 3.5,
+    orden: 1,
     funciones: ESENCIAL,
   },
   publicidad_max: {
     nombre: "Publicidad Max",
     lema: "Para que te vean.",
-    texto: [
-      "Todo el plan Gratis",
-      "Menú Pro (QR + Ofertas + Productos ilimitados), sin pedidos",
-      "3 Publicaciones en grupos de facebook a la semana",
-      "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
-      "Agente de Telegram con botones para editar tu menú",
-    ].join("\n"),
     usd: 4,
+    orden: 2,
     funciones: PUBLICIDAD_MAX,
   },
   pro: {
     nombre: "Pro",
     lema: "Todo, sin depender de nadie.",
-    texto: [
-      "Todo el plan Gratis",
-      "Todo el plan Esencial",
-      "Todo el plan Publicidad Max",
-      "Asistente de IA por Telegram conectado a tu negocio",
-    ].join("\n"),
     usd: 10,
+    orden: 3,
     funciones: PRO,
   },
 } as const satisfies Record<
@@ -594,8 +559,8 @@ export const PACKS = {
   {
     nombre: string;
     lema: string;
-    texto: string;
     usd: number;
+    orden: number;
     funciones: readonly Funcion[];
   }
 >;
@@ -639,63 +604,242 @@ export type TasaCupFuente = "cambiocup" | "manual";
    valores, nunca añade claves. */
 
 export interface FuncionCatalogo {
+  /** El nombre de la función, tal como lo lee el dueño. */
   texto: string;
   disponible: boolean;
   /** Una línea de resultado para el dueño. Sin ella, la fila va sin línea. */
   beneficio?: string;
+  /** El tope numérico que lleva la función, si lo tiene (publicaciones a la
+      semana, fotos, ofertas a la vez…). */
+  limite?: number;
 }
 
 export interface ModuloCatalogo {
   nombre: string;
   lema: string;
-  texto: string;
   usd: number;
   funciones: readonly Funcion[];
+  /** Módulos sin los que este no funciona. */
+  requiere: readonly ClaveModulo[];
+  /** Módulos que ya traen lo suyo: uno u otro, no los dos. */
+  alternativaA: readonly ClaveModulo[];
 }
 
 export interface PackCatalogo {
   nombre: string;
   lema: string;
-  texto: string;
   usd: number;
+  /** Posición en las tarjetas, de menor a mayor. */
+  orden: number;
   /** Los extras sobre Gratis. */
   funciones: readonly Funcion[];
 }
 
+/** El pack de una categoría de negocio: módulos sueltos con un precio propio. */
+export interface PackCategoriaCatalogo {
+  nombre: string;
+  lema: string;
+  modulos: readonly ClaveModulo[];
+  usd: number;
+}
+
+/** A qué se aplica una oferta. */
+export interface AplicaOferta {
+  planes: readonly Pack[];
+  modulos: readonly ClaveModulo[];
+  /** Slugs de las categorías cuyo pack entra en la oferta. */
+  packsCategoria: readonly string[];
+}
+
+/** Fechas en `AAAA-MM-DD`, las dos incluidas; `null` = sin límite. */
+export interface VigenciaOferta {
+  activa: boolean;
+  desde: string | null;
+  hasta: string | null;
+}
+
+export interface OfertasCatalogo {
+  /** Pagas un mes y usas dos: el primer pago de un servicio. */
+  dosPorUno: VigenciaOferta & { aplicaA: AplicaOferta };
+  /** Los días de Pro que recibe un negocio nuevo al darse de alta. */
+  pruebaGratis: VigenciaOferta & { dias: number };
+}
+
 export interface Catalogo {
-  /** Pesos cubanos por dólar. Viva si la fuente responde; si no, la manual. */
+  /**
+   * Pesos cubanos por dólar **con los que se pinta**: la viva si la fuente
+   * responde, y si no, el respaldo.
+   */
   tasaCup: number;
   /** De dónde salió `tasaCup`. */
   tasaCupFuente: TasaCupFuente;
   /** Cuándo la publicó la fuente, en ISO. `null` con la tasa manual. */
   tasaCupActualizadaEn: string | null;
+  /** La tasa de respaldo que guardó administración. */
+  tasaRespaldo: number;
+  /** Cuándo se actualizó el respaldo, en ISO. `null` = nunca se ha fechado. */
+  tasaRespaldoActualizadaEn: string | null;
   /** El nombre y el lema de la pieza Gratis, que no es un pack. */
   gratisNombre: string;
   gratisLema: string;
   gratis: readonly Funcion[];
+  /** Cuántos productos caben en el catálogo de Gratis. */
+  limiteProductos: number;
   funciones: Record<Funcion, FuncionCatalogo>;
   modulos: Record<ClaveModulo, ModuloCatalogo>;
   packs: Record<Pack, PackCatalogo>;
-  /**
-   * Si los negocios nuevos reciben el trial de 30 días de Pro.
-   * `true` por defecto (comportamiento de siempre).
-   * Se apaga desde `/admin/planes` sin tocar código.
-   */
-  trialNegociosNuevos: boolean;
+  /** Un pack por categoría, por su slug. */
+  packsCategoria: Record<string, PackCategoriaCatalogo>;
+  ofertas: OfertasCatalogo;
 }
+
+/* ── Los packs por categoría ────────────────────────────────────────────────
+   Antes vivían en `content/servicios-categorias`. Aquí van los valores de
+   fábrica; la administración los pisa. El precio de fábrica es el de sus
+   módulos con `DESCUENTO_PACK_CATEGORIA_DEFECTO` %. Ningún pack lleva dos
+   módulos que se incluyan entre sí, y si uno depende de otro, lleva los dos. */
+
+const PACKS_CATEGORIA_BASE = {
+"cualquier-negocio": {
+    nombre: "Base + asistente",
+    lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
+    modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
+  },
+  "alimentos": {
+    nombre: "Mipyme que vende",
+    lema: "Catálogo, pedidos con domicilio y presencia en Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "cafeteria": {
+    nombre: "Cafetería con clientes de siempre",
+    lema: "Menú QR, pedidos y una tarjeta de sellos que los hace volver.",
+    modulos: ["pedidos_reservas", "cliente_frecuente"],
+  },
+  "restaurante": {
+    nombre: "Restaurante sin llamadas",
+    lema: "Reservas con aforo, pedidos a domicilio y visibilidad en Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "comida-a-domicilio": {
+    nombre: "Cocina completa",
+    lema: "Pedidos, horario de cocina, encargos por hora y sellos.",
+    modulos: ["pedidos_reservas", "pedidos_programados", "cliente_frecuente"],
+  },
+  "dulceria": {
+    nombre: "Encargos sin perder ninguno",
+    lema: "Catálogo, apartados y pedidos programados por fecha.",
+    modulos: ["pedidos_reservas", "pedidos_programados"],
+  },
+  "bar": {
+    nombre: "Bar con mesa reservada",
+    lema: "Carta QR, reservas con aforo y una publicación semanal.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "barberia": {
+    nombre: "Sillón lleno",
+    lema: "Citas, carta de servicios y tarjeta de sellos para el que repite.",
+    modulos: ["pedidos_reservas", "cliente_frecuente"],
+  },
+  "hostal": {
+    nombre: "Hostal que se llena",
+    lema: "Reservas por WhatsApp y presencia en los grupos de tu zona.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "servicios-tecnicos": {
+    nombre: "Taller de servicios",
+    lema: "Catálogo de servicios, citas y visibilidad en Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "taller": {
+    nombre: "Taller organizado",
+    lema: "Servicios con precio, citas y presencia en Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "ropa": {
+    nombre: "Tienda que vende sola",
+    lema: "Catálogo con «Hoy hay», pedidos, apartados y Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "ferreteria": {
+    nombre: "Ferretería con pedidos",
+    lema: "Catálogo, pedidos con transporte y Facebook.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+  "gimnasio": {
+    nombre: "Alumnos que vuelven",
+    lema: "Citas, carta de clases y tarjeta de sellos.",
+    modulos: ["pedidos_reservas", "cliente_frecuente"],
+  },
+  "transporte": {
+    nombre: "Transporte que se encuentra",
+    lema: "Publicaciones en Facebook y tu negocio desde Telegram.",
+    modulos: ["facebook", "asistente_telegram"],
+  },
+  "fotografia": {
+    nombre: "Agenda de fechas",
+    lema: "Reservas, portafolio y una publicación semanal.",
+    modulos: ["pedidos_reservas", "facebook"],
+  },
+} as const satisfies Record<
+  string,
+  { nombre: string; lema: string; modulos: readonly ClaveModulo[] }
+>;
+
+/** Descuento de fábrica de los packs por categoría sobre sus módulos, en %. */
+export const DESCUENTO_PACK_CATEGORIA_DEFECTO = 20;
+
+/** Los slugs de las categorías que tienen pack. */
+export const SLUGS_PACK_CATEGORIA = Object.keys(PACKS_CATEGORIA_BASE);
+
+/** Lo que cuestan unos módulos contratados uno a uno, en USD de fábrica. */
+function sumaModulos(modulos: readonly ClaveModulo[]): number {
+  const total = [...new Set(modulos)].reduce((t, m) => t + MODULOS[m].usd, 0);
+  return Math.round(total * 100) / 100;
+}
+
+export const PACKS_CATEGORIA: Record<string, PackCategoriaCatalogo> = Object.fromEntries(
+  Object.entries(PACKS_CATEGORIA_BASE).map(([slug, p]) => [
+    slug,
+    {
+      nombre: p.nombre,
+      lema: p.lema,
+      modulos: p.modulos,
+      usd: precioConDescuento(sumaModulos(p.modulos), DESCUENTO_PACK_CATEGORIA_DEFECTO).final,
+    },
+  ]),
+);
+
+/** Las ofertas de fábrica: las dos que había, sin fechas. */
+export const OFERTAS: OfertasCatalogo = {
+  dosPorUno: {
+    activa: true,
+    desde: null,
+    hasta: null,
+    aplicaA: {
+      planes: ["esencial", "publicidad_max", "pro"],
+      modulos: Object.keys(MODULOS) as ClaveModulo[],
+      packsCategoria: SLUGS_PACK_CATEGORIA,
+    },
+  },
+  pruebaGratis: { activa: true, desde: null, hasta: null, dias: 30 },
+};
 
 /** El catálogo de fábrica. Es el que se lee cuando no hay nada guardado. */
 export const CATALOGO: Catalogo = {
   tasaCup: TASA_CUP,
   tasaCupFuente: "manual",
   tasaCupActualizadaEn: null,
+  tasaRespaldo: TASA_CUP,
+  tasaRespaldoActualizadaEn: null,
   gratisNombre: "Gratis",
   gratisLema: "Para que te encuentren.",
   gratis: GRATIS,
+  limiteProductos: 15,
   funciones: FUNCIONES,
   modulos: MODULOS,
   packs: PACKS,
-  trialNegociosNuevos: true,
+  packsCategoria: PACKS_CATEGORIA,
+  ofertas: OFERTAS,
 };
 
 /* ── Lectura del catálogo ─────────────────────────────────────────────────── */
@@ -703,6 +847,37 @@ export const CATALOGO: Catalogo = {
 /** ¿Se puede usar ya, o es un cartel de «Próximamente»? */
 export function esDisponible(funcion: Funcion, cat: Catalogo = CATALOGO): boolean {
   return cat.funciones[funcion].disponible;
+}
+
+/** Los packs en el orden de las tarjetas (`orden`), de menor a mayor. */
+export function packsEnOrden(cat: Catalogo = CATALOGO): Pack[] {
+  return [...PACKS_ORDER].sort((a, b) => cat.packs[a].orden - cat.packs[b].orden);
+}
+
+/**
+ * El nombre de una función para el dueño. El catálogo de Gratis lleva su tope
+ * de productos como número (`limiteProductos`) y aquí se le pega al nombre.
+ */
+export function textoFuncion(funcion: Funcion, cat: Catalogo = CATALOGO): string {
+  const texto = cat.funciones[funcion].texto;
+  return funcion === "menu_qr"
+    ? `${texto} (limitado a ${cat.limiteProductos} productos)`
+    : texto;
+}
+
+/**
+ * ¿Está vigente una oferta ahora? Activa y dentro de sus fechas.
+ * ponytail: las fechas son días UTC; un día de margen no importa a una oferta.
+ */
+export function ofertaVigente(
+  oferta: VigenciaOferta,
+  ahora: Date = new Date(),
+): boolean {
+  if (!oferta.activa) return false;
+  const t = ahora.getTime();
+  if (oferta.desde && t < Date.parse(`${oferta.desde}T00:00:00Z`)) return false;
+  if (oferta.hasta && t > Date.parse(`${oferta.hasta}T23:59:59.999Z`)) return false;
+  return true;
 }
 
 /** El nombre de un plan de cara al dueño. `gratis` no es un pack. */
@@ -720,9 +895,9 @@ export function usdDe(plan: Plan, cat: Catalogo = CATALOGO): number {
   return plan === "gratis" ? 0 : cat.packs[plan].usd;
 }
 
-/** El precio en CUP, redondeado a la decena. Con 780 cae exacto en todos. */
+/** El precio en CUP, a pesos enteros (`cupDeUsd`: la misma regla en todo el sitio). */
 export function cupDe(usd: number, cat: Catalogo = CATALOGO): number {
-  return Math.round((usd * cat.tasaCup) / 10) * 10;
+  return cupDeUsd(usd, cat.tasaCup);
 }
 
 /** «1.560 CUP», con el separador de miles cubano. */
@@ -747,9 +922,7 @@ export function moduloDe(funcion: Funcion, cat: Catalogo = CATALOGO): ClaveModul
 /** El pack más barato que trae esta función, o `null` si ya es de Gratis. */
 export function packDe(funcion: Funcion, cat: Catalogo = CATALOGO): Pack | null {
   if (cat.gratis.includes(funcion)) return null;
-  return (
-    PACKS_ORDER.find((p) => cat.packs[p].funciones.includes(funcion)) ?? null
-  );
+  return packsEnOrden(cat).find((p) => cat.packs[p].funciones.includes(funcion)) ?? null;
 }
 
 /**
@@ -784,6 +957,105 @@ export function bloqueoDe(
   return funciones.includes(funcion) ? null : textoBloqueo(funcion, cat);
 }
 
+/* ── Lo que incluye cada pieza ──────────────────────────────────────────────
+   La lista se **genera** desde las funciones: ya no hay un texto libre aparte
+   que pueda decir otra cosa. Lo que está en «Próximamente» nunca va entre lo
+   incluido: se devuelve aparte y no cuenta para el precio. */
+
+export interface LineaIncluye {
+  texto: string;
+  /** La línea de resultado, si la función la tiene. */
+  beneficio: string | null;
+}
+
+export interface IncluyePieza {
+  /** «Todo el plan Gratis», «Todo lo de Menú Pro»: lo que trae otra pieza entera. */
+  todoDe: string[];
+  /** El resto de funciones disponibles, una línea cada una. */
+  lineas: LineaIncluye[];
+  /** Funciones que aún no existen: se anuncian aparte, sin coste extra. */
+  proximamente: string[];
+  /** Nombres de los módulos sin los que la pieza no funciona. Es una nota, no una ventaja. */
+  requiere: string[];
+}
+
+/** Las funciones de una pieza, con las que ya trae otra pieza entera resumidas. */
+function incluyeDe(
+  funciones: readonly Funcion[],
+  otras: readonly { frase: string; funciones: readonly Funcion[] }[],
+  cat: Catalogo,
+): Pick<IncluyePieza, "todoDe" | "lineas" | "proximamente"> {
+  const propias = new Set(funciones);
+  const cubiertas = new Set<Funcion>();
+  const todoDe: string[] = [];
+  const candidatas = otras
+    .filter((o) => o.funciones.length > 0 && o.funciones.length < propias.size)
+    .filter((o) => o.funciones.every((f) => propias.has(f)))
+    .sort((x, y) => y.funciones.length - x.funciones.length);
+  for (const o of candidatas) {
+    if (o.funciones.every((f) => cubiertas.has(f))) continue;
+    todoDe.push(o.frase);
+    for (const f of o.funciones) cubiertas.add(f);
+  }
+  const lineas: LineaIncluye[] = [];
+  const proximamente: string[] = [];
+  for (const f of funciones) {
+    if (cat.gratis.includes(f)) continue;
+    if (!cat.funciones[f].disponible) proximamente.push(cat.funciones[f].texto);
+    else if (!cubiertas.has(f)) {
+      lineas.push({
+        texto: textoFuncion(f, cat),
+        beneficio: cat.funciones[f].beneficio || null,
+      });
+    }
+  }
+  return { todoDe, lineas, proximamente };
+}
+
+/** La lista de lo incluido como líneas sueltas, sin lo que aún no existe. */
+export function lineasIncluye(incluye: IncluyePieza): string[] {
+  return [...incluye.todoDe, ...incluye.lineas.map((l) => l.texto)];
+}
+
+/** Lo que trae un módulo suelto, desde sus funciones. */
+export function incluyeDeModulo(clave: ClaveModulo, cat: Catalogo = CATALOGO): IncluyePieza {
+  const modulo = cat.modulos[clave];
+  const otras = (Object.keys(cat.modulos) as ClaveModulo[])
+    .filter((c) => c !== clave)
+    .map((c) => ({ frase: `Todo lo de ${cat.modulos[c].nombre}`, funciones: cat.modulos[c].funciones }));
+  return {
+    ...incluyeDe(modulo.funciones, otras, cat),
+    requiere: modulo.requiere.map((c) => cat.modulos[c].nombre),
+  };
+}
+
+/** Lo que trae un pack, desde sus funciones: Gratis, otros packs y el resto. */
+export function incluyeDePack(pack: Pack, cat: Catalogo = CATALOGO): IncluyePieza {
+  const otras = PACKS_ORDER.filter((p) => p !== pack).map((p) => ({
+    frase: `Todo el plan ${cat.packs[p].nombre}`,
+    funciones: cat.packs[p].funciones,
+  }));
+  const r = incluyeDe(cat.packs[pack].funciones, otras, cat);
+  return { ...r, todoDe: [`Todo el plan ${cat.gratisNombre}`, ...r.todoDe], requiere: [] };
+}
+
+/** Los módulos que no se llevan con este (en las dos direcciones). */
+export function alternativosDe(clave: ClaveModulo, cat: Catalogo = CATALOGO): ClaveModulo[] {
+  const claves = Object.keys(cat.modulos) as ClaveModulo[];
+  return claves.filter(
+    (c) =>
+      c !== clave &&
+      (cat.modulos[clave].alternativaA.includes(c) || cat.modulos[c].alternativaA.includes(clave)),
+  );
+}
+
+/** Los módulos que necesitan a este para funcionar. */
+export function dependientesDe(clave: ClaveModulo, cat: Catalogo = CATALOGO): ClaveModulo[] {
+  return (Object.keys(cat.modulos) as ClaveModulo[]).filter((c) =>
+    cat.modulos[c].requiere.includes(clave),
+  );
+}
+
 /* ── Límites ────────────────────────────────────────────────────────────────
    Constantes configurables y en un solo sitio. `null` = sin tope. Un `0` no es
    «sin tope»: es «no puedes», que es distinto y hay que poder distinguirlo.
@@ -798,10 +1070,6 @@ export type ClaveLimite =
   | "flyers_mes"
   | "ofertas_vigentes_max";
 
-/** El tope del catálogo, para el plan Gratis sin módulos. Antiabuso, no una
-    frontera comercial: no se enseña como límite al dueño. */
-const PRODUCTOS_GRATIS = 15;
-const FOTOS_GRATIS = 10;
 
 /** El tope de una clave. `null` = sin tope. */
 export function limiteDe(
@@ -813,26 +1081,30 @@ export function limiteDe(
     case "productos_max":
       /* El tope del catálogo solo muerde en Gratis puro —sin ningún módulo ni
          pack—: en cuanto el negocio contrata algo, deja de aplicar. */
-      return funciones.size > cat.gratis.length ? null : PRODUCTOS_GRATIS;
+      return funciones.size > cat.gratis.length ? null : cat.limiteProductos;
     case "fotos_productos_max":
-      return funciones.has("fotos_ilimitadas") ? null : FOTOS_GRATIS;
+      return funciones.has("fotos_ilimitadas")
+        ? null
+        : (cat.funciones.fotos_productos.limite ?? 0);
     case "publicaciones_semana":
       /* Tres las trae Facebook ×3 —y con él Publicidad Max y Pro—; una, el
          módulo suelto. Y las dos funciones vienen juntas, así que se pregunta
          por la de tres primero. */
-      if (funciones.has("publicaciones_fb_3")) return 3;
-      return funciones.has("publicaciones_fb") ? 1 : 0;
+      if (funciones.has("publicaciones_fb_3")) {
+        return cat.funciones.publicaciones_fb_3.limite ?? 0;
+      }
+      return funciones.has("publicaciones_fb") ? (cat.funciones.publicaciones_fb.limite ?? 0) : 0;
     case "flyers_mes":
-      return funciones.has("flyers") ? 10 : 0;
+      return funciones.has("flyers") ? (cat.funciones.flyers.limite ?? 0) : 0;
     case "ofertas_vigentes_max":
-      return funciones.has("ofertas_flash") ? 3 : 0;
+      return funciones.has("ofertas_flash") ? (cat.funciones.ofertas_flash.limite ?? 0) : 0;
   }
 }
 
 /* ── La suscripción ───────────────────────────────────────────────────────── */
 
-/** Cuántos días dura la prueba de Pro que recibe un negocio nuevo. */
-export const TRIAL_DIAS = 30;
+/** Cuántos días dura la prueba de Pro de fábrica (`ofertas.pruebaGratis.dias`). */
+export const TRIAL_DIAS = OFERTAS.pruebaGratis.dias;
 
 /** Días que cubre cada renovación de un pack o de un módulo. */
 export const DIAS_RENOVACION = 30;
@@ -843,7 +1115,7 @@ export const DIAS_RENOVACION = 30;
  * (`DIAS_PRIMER_PAGO`). Antes el anuncio tenía su bandera y el cobro daba 60
  * días siempre: retirar la oferta solo habría quitado el texto.
  */
-export const OFERTA_2X1_VIGENTE = true;
+export const OFERTA_2X1_VIGENTE = OFERTAS.dosPorUno.activa;
 
 /**
  * Días que cubre el primer pago de un servicio: dos meses con el 2×1, uno sin
@@ -851,8 +1123,8 @@ export const OFERTA_2X1_VIGENTE = true;
  */
 export const DIAS_PRIMER_PAGO = OFERTA_2X1_VIGENTE ? 60 : DIAS_RENOVACION;
 
-export function trialHastaDesde(ahora: Date): Date {
-  return new Date(ahora.getTime() + TRIAL_DIAS * 86_400_000);
+export function trialHastaDesde(ahora: Date, dias: number = TRIAL_DIAS): Date {
+  return new Date(ahora.getTime() + dias * 86_400_000);
 }
 
 /**

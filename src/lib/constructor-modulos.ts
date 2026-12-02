@@ -10,15 +10,12 @@
 import {
   CATALOGO,
   PACKS_ORDER,
-  PROPUESTA_MODULOS,
-  precioConDescuento,
+  alternativosDe,
+  dependientesDe,
   type Catalogo,
   type ClaveModulo,
   type Pack,
 } from "@/lib/plans";
-
-/** Descuento de los packs por categoría sobre sus módulos sueltos, en %. */
-export const DESCUENTO_PACK_CATEGORIA = 20;
 
 /**
  * El pack de una categoría que el dueño eligió en `/servicios`, ya resuelto en
@@ -52,20 +49,30 @@ export function precioSuelto(
 export interface PrecioPack {
   /** Los módulos uno a uno. */
   suelto: number;
-  /** Con el descuento del pack. */
+  /** El precio del pack, el que fija el catálogo. */
   pack: number;
   /** `suelto - pack`; `0` = no hay ahorro y no se dice «descuento». */
   ahorro: number;
 }
 
-/** El precio del pack de una categoría: sus módulos con el descuento. */
+/** El precio del pack de una categoría: el del catálogo, frente a sus módulos sueltos. */
 export function precioPackCategoria(
-  modulos: readonly ClaveModulo[],
+  slug: string,
   cat: Catalogo = CATALOGO,
 ): PrecioPack {
-  const suelto = precioSuelto(modulos, cat);
-  const { final } = precioConDescuento(suelto, DESCUENTO_PACK_CATEGORIA);
-  return { suelto, pack: final, ahorro: Math.round((suelto - final) * 100) / 100 };
+  const p = cat.packsCategoria[slug];
+  if (!p) return { suelto: 0, pack: 0, ahorro: 0 };
+  const suelto = precioSuelto(p.modulos, cat);
+  return {
+    suelto,
+    pack: p.usd,
+    ahorro: Math.max(0, Math.round((suelto - p.usd) * 100) / 100),
+  };
+}
+
+/** Lo que ahorra un pack frente a sus módulos sueltos, en %. Nunca negativo. */
+export function pctAhorro(suelto: number, pack: number): number {
+  return suelto > 0 ? Math.max(0, Math.round((1 - pack / suelto) * 100)) : 0;
 }
 
 /* ── Constructor ──────────────────────────────────────────────────────────── */
@@ -82,25 +89,8 @@ export const GRUPOS_CONSTRUCTOR: readonly {
   { titulo: "Desde el móvil", modulos: ["telegram_botones", "asistente_telegram"] },
 ];
 
-/**
- * Módulos que no se llevan juntos: uno ya trae lo del otro. Elegir uno quita
- * el otro. Reservas y pedidos trae todo Menú Pro.
- */
-export const ALTERNATIVOS: readonly (readonly [ClaveModulo, ClaveModulo])[] = [
-  ["facebook", "facebook_3"],
-  ["telegram_botones", "asistente_telegram"],
-  ["menu_pro", "pedidos_reservas"],
-];
-
-function alternativosDe(clave: ClaveModulo): ClaveModulo[] {
-  return ALTERNATIVOS.flatMap(([a, b]) => (a === clave ? [b] : b === clave ? [a] : []));
-}
-
-function dependientesDe(clave: ClaveModulo): ClaveModulo[] {
-  return (Object.keys(PROPUESTA_MODULOS) as ClaveModulo[]).filter(
-    (m) => PROPUESTA_MODULOS[m].requiere === clave,
-  );
-}
+/* Qué módulos no se llevan juntos (`alternativaA`) y cuáles necesitan a otro
+   (`requiere`) lo dice el catálogo: `alternativosDe` y `dependientesDe`. */
 
 export interface CambioSeleccion {
   seleccion: ClaveModulo[];
@@ -116,7 +106,7 @@ export function quitarModulo(
 ): CambioSeleccion {
   const fuera = new Set<ClaveModulo>([clave]);
   const avisos: string[] = [];
-  for (const dep of dependientesDe(clave)) {
+  for (const dep of dependientesDe(clave, cat)) {
     if (!seleccion.includes(dep)) continue;
     fuera.add(dep);
     avisos.push(
@@ -136,7 +126,7 @@ export function anadirModulo(
   let actual = [...seleccion];
   const avisos: string[] = [];
 
-  for (const otro of alternativosDe(clave)) {
+  for (const otro of alternativosDe(clave, cat)) {
     if (!actual.includes(otro)) continue;
     const r = quitarModulo(actual, otro, cat);
     actual = r.seleccion;
@@ -147,10 +137,10 @@ export function anadirModulo(
   }
   actual.push(clave);
 
-  const requiere = PROPUESTA_MODULOS[clave].requiere;
-  if (requiere && !actual.includes(requiere)) {
+  for (const requiere of cat.modulos[clave].requiere) {
+    if (actual.includes(requiere)) continue;
     /* Si estaba su alternativo (Menú Pro frente a Reservas y pedidos), sale. */
-    actual = actual.filter((m) => !alternativosDe(requiere).includes(m));
+    actual = actual.filter((m) => !alternativosDe(requiere, cat).includes(m));
     actual.push(requiere);
     avisos.push(
       `Se añadió ${cat.modulos[requiere].nombre}: ${cat.modulos[clave].nombre} lo necesita.`,

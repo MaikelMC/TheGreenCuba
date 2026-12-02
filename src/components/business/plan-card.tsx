@@ -2,20 +2,21 @@
 
 import { ArrowRight, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { lemaDe, nombreDe, type ClaveModulo, type Plan } from "@/lib/plans";
+import {
+  incluyeDeModulo,
+  incluyeDePack,
+  lemaDe,
+  lineasIncluye,
+  nombreDe,
+  textoFuncion,
+  type ClaveModulo,
+  type Plan,
+} from "@/lib/plans";
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { BotonPrimario } from "@/components/business/ui/botones";
 
 /** Cuántos puntos de la lista se enseñan. Los demás se cuentan. */
 const VISIBLES = 6;
-
-/** Un `texto` del catálogo partido en puntos: una línea por punto, sin vacíos. */
-function lineas(texto: string): string[] {
-  return texto
-    .split("\n")
-    .map((linea) => linea.trim())
-    .filter(Boolean);
-}
 
 /**
  * El plan del negocio, en el dashboard.
@@ -49,9 +50,9 @@ export function PlanCard({
   const dePago = plan !== "gratis" || modulos.length > 0;
   const puntos = [
     ...(plan === "gratis"
-      ? cat.gratis.map((f) => cat.funciones[f].texto)
-      : lineas(cat.packs[plan].texto)),
-    ...modulos.flatMap((m) => lineas(cat.modulos[m].texto)),
+      ? cat.gratis.map((f) => textoFuncion(f, cat))
+      : lineasIncluye(incluyeDePack(plan, cat))),
+    ...modulos.flatMap((m) => lineasIncluye(incluyeDeModulo(m, cat))),
   ];
   /* Se cortan a los primeros: dos módulos sueltos ya suman ocho puntos y la
      lista entera era un catálogo, justo lo que esta tarjeta dejó de hacer. */

@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { BarraProgreso } from "@/components/admin/ui/progreso";
+import { cupDeCentavos } from "@/lib/cup";
 import { BotonAdmin } from "@/components/admin/ui/botones";
 import { ChapitaEstado } from "@/components/admin/ui/chapita";
 import {
@@ -435,7 +436,7 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
                     }`}
                     montoPrincipal={formatoUsd(origen.montoCentavos)}
                     montoSecundario={formatoCup(
-                      Math.round((origen.montoCentavos / 100) * datos.tasaCup),
+                      cupDeCentavos(origen.montoCentavos, datos.tasaCup),
                     )}
                     pct={origen.porcentaje}
                     etiquetaBarra={`${origen.nombre}: ${Math.round(origen.porcentaje)} % del facturado`}
@@ -507,7 +508,7 @@ export function IngresosPanel({ datos }: { datos: DatosIngresosAdmin }) {
                     }`}
                     montoPrincipal={formatoUsd(plan.montoCentavos)}
                     montoSecundario={`${formatoCup(
-                      Math.round((plan.montoCentavos / 100) * datos.tasaCup),
+                      cupDeCentavos(plan.montoCentavos, datos.tasaCup),
                     )} / mes`}
                     pct={
                       datos.recurrenteCentavos > 0

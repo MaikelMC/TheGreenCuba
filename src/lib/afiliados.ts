@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { cupDeCentavos } from "@/lib/cup";
 import {
   afiliadoCobros,
   afiliadoNotas,
@@ -101,7 +102,7 @@ export function mesActual(fecha = new Date()): string {
 
 /** Centavos de USD → CUP enteros con la tasa dada. */
 export function aCup(usdCentavos: number, tasa = tasaUsdCup()): number {
-  return Math.round((usdCentavos / 100) * tasa);
+  return cupDeCentavos(usdCentavos, tasa);
 }
 
 export function formatoCup(cup: number): string {

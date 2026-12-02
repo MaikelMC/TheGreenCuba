@@ -19,8 +19,12 @@ import {
   MODULOS,
   PACKS,
   PACKS_ORDER,
+  incluyeDeModulo,
+  incluyeDePack,
   nombreDe,
   textoCup,
+  textoFuncion,
+  type IncluyePieza,
   type Catalogo,
   type ClaveModulo,
   type Funcion,
@@ -45,10 +49,7 @@ import {
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { PackMedidaCard } from "@/components/business/pack-medida-card";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
-import {
-  DESCUENTO_PACK_CATEGORIA,
-  type PackCategoriaElegido,
-} from "@/lib/constructor-modulos";
+import { pctAhorro, type PackCategoriaElegido } from "@/lib/constructor-modulos";
 
 /**
  * Los planes, los módulos y los packs, explicados.
@@ -483,7 +484,7 @@ export function PlansSection({
               {serviciosPack.length === 0
                 ? "Marca al menos un servicio para pedir el precio."
                 : esElPack && packCategoria
-                  ? `Pack «${packCategoria.nombre}»: ${formatoUsd(packCategoria.pack)} USD al mes (${formatoUsd(packCategoria.suelto)} por separado, −${DESCUENTO_PACK_CATEGORIA} %)`
+                  ? `Pack «${packCategoria.nombre}»: ${formatoUsd(packCategoria.pack)} USD al mes (${formatoUsd(packCategoria.suelto)} por separado, −${pctAhorro(packCategoria.suelto, packCategoria.pack)} %)`
                   : `${serviciosPack.length} ${serviciosPack.length === 1 ? "elegido" : "elegidos"} · por separado suman ${formatoUsd(precioSugeridoPack(serviciosPack, cat).precioUsd)} USD al mes`}
             </p>
             <button
@@ -640,7 +641,7 @@ function ListaFunciones({
       {lista.map((f) => (
         <li key={f} className="flex items-start gap-gap-xs text-small text-ink">
           <CheckCircle />
-          <span className="text-pretty">{cat.funciones[f].texto}</span>
+          <span className="text-pretty">{textoFuncion(f, cat)}</span>
           {!cat.funciones[f].disponible && <Proximamente />}
         </li>
       ))}
@@ -649,21 +650,17 @@ function ListaFunciones({
 }
 
 /**
- * Lo que vende un módulo o un pack, tal cual lo escribió administración: una
- * línea por punto, sacadas de su `texto`.
- *
- * No es la lista de funciones. `funciones` decide los permisos; esto cuenta lo
- * que se compra. Antes la tarjeta pintaba las funciones una a una y salía un
- * volcado técnico —«publicaciones_fb», «fotos_ilimitadas»— en vez de la oferta.
+ * Lo que vende un módulo o un pack, **generado desde sus funciones**: lo que
+ * trae otra pieza entera («Todo el plan Esencial») y el resto, una línea cada
+ * una. Lo que aún no existe va aparte y sin coste, nunca entre lo incluido; y
+ * lo que el módulo necesita es una nota, no una ventaja.
  */
-function ListaLineas({ texto }: { texto: string }) {
+function ListaLineas({ incluye }: { incluye: IncluyePieza }) {
+  const lineas = [...incluye.todoDe, ...incluye.lineas.map((l) => l.texto)];
   return (
-    <ul className="flex flex-col gap-gap-xs">
-      {texto
-        .split("\n")
-        .map((linea) => linea.trim())
-        .filter(Boolean)
-        .map((linea) => (
+    <>
+      <ul className="flex flex-col gap-gap-xs">
+        {lineas.map((linea) => (
           <li
             key={linea}
             className="flex items-start gap-gap-xs text-small text-ink"
@@ -672,7 +669,18 @@ function ListaLineas({ texto }: { texto: string }) {
             <span className="text-pretty">{linea}</span>
           </li>
         ))}
-    </ul>
+      </ul>
+      {incluye.proximamente.length > 0 && (
+        <p className="mt-gap-sm text-meta leading-relaxed text-ink-soft/70">
+          Próximamente, sin coste extra: {incluye.proximamente.join(", ")}.
+        </p>
+      )}
+      {incluye.requiere.length > 0 && (
+        <p className="mt-gap-sm text-meta leading-relaxed text-ink-soft/70">
+          Necesita {incluye.requiere.join(" y ")}.
+        </p>
+      )}
+    </>
   );
 }
 
@@ -750,7 +758,7 @@ function ModuloTile({
 
       <div className="my-gap-md h-px bg-ink/5" />
 
-      <ListaLineas texto={modulo.texto} />
+      <ListaLineas incluye={incluyeDeModulo(clave, cat)} />
 
       {clave === MENU_PRO && (
         <p className="mt-gap-md rounded-xl border border-verde-200 bg-verde-50/60 p-gap-xs text-meta leading-relaxed text-verde-900">
@@ -881,7 +889,7 @@ function PackTile({
 
       <div className="my-gap-md h-px bg-ink/5" />
 
-      <ListaLineas texto={datos.texto} />
+      <ListaLineas incluye={incluyeDePack(pack, cat)} />
 
       {/* `mt-auto` para que los tres botones caigan a la misma altura aunque las
           listas midan distinto. */}

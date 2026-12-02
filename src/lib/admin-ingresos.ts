@@ -12,6 +12,7 @@ import {
 import { listarAfiliados } from "@/lib/afiliados";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import { whatsappHref } from "@/lib/contact-links";
+import { cupDeCentavos } from "@/lib/cup";
 import { db } from "@/lib/db";
 import {
   businessOwners,
@@ -208,7 +209,7 @@ function centavosDeUsd(usd: number): number {
 }
 
 function cupDe(centavos: number, tasa: number): number {
-  return Math.round((centavos / 100) * tasa);
+  return cupDeCentavos(centavos, tasa);
 }
 
 function planCentavos(

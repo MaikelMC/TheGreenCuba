@@ -34,8 +34,8 @@ import { PrecioServicio } from "@/components/servicios/precio-servicio";
 import { ConstructorServicios } from "@/components/servicios/constructor-servicios";
 import { EnlaceRastreado } from "@/components/servicios/enlace-rastreado";
 import {
-  DESCUENTO_PACK_CATEGORIA,
   GRUPOS_CONSTRUCTOR,
+  pctAhorro,
   hrefContratar,
   hrefServicios,
   precioPackCategoria,
@@ -45,11 +45,19 @@ import {
 import { METODO_PAGO } from "@/lib/facturas";
 import { SUPPORT_WHATSAPP } from "@/lib/legal";
 import { metodosDisponibles } from "@/lib/pagos-config";
-import { PACKS_ORDER, textoCup, type Catalogo, type ClaveModulo } from "@/lib/plans";
+import {
+  PACKS_ORDER,
+  incluyeDePack,
+  lineasIncluye,
+  textoCup,
+  type Catalogo,
+  type ClaveModulo,
+} from "@/lib/plans";
 import {
   contarDisponibles,
   fichaDeModulo,
   funcionesDeCategoria,
+  packDeCategoria,
   incluyeDeModulos,
   serviciosJsonLd,
   teConvieneSi,
@@ -133,7 +141,8 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
   const conFicha = new Set(filas.map((f) => f.ficha));
   const fichasCategoria = SERVICIOS.filter((s) => conFicha.has(s.slug));
   const disponibles = contarDisponibles(categoria, catalogo);
-  const precio = precioPackCategoria(categoria.pack.modulos, catalogo);
+  const precio = precioPackCategoria(categoria.slug, catalogo);
+  const packCat = packDeCategoria(categoria, catalogo);
   const incluye = incluyeDeModulos(MODULOS_CONSTRUCTOR, filas, catalogo);
   const fichas: Partial<Record<ClaveModulo, string>> = {};
   for (const m of MODULOS_CONSTRUCTOR) {
@@ -211,11 +220,11 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
         <article className="mt-gap-sm grid gap-gap-md rounded-2xl border border-verde-300 bg-verde-50 p-gap-md md:grid-cols-[1.4fr_1fr]">
           <div>
             <h3 className="font-lv-display text-h3 font-bold tracking-[-0.02em] text-ink">
-              {categoria.pack.nombre}
+              {packCat.nombre}
             </h3>
-            <p className="mt-1 text-small text-ink-soft/80">{categoria.pack.lema}</p>
+            <p className="mt-1 text-small text-ink-soft/80">{packCat.lema}</p>
             <ul className="mt-gap-sm space-y-2">
-              {categoria.pack.completa.map((punto) => (
+              {packCat.completa.map((punto) => (
                 <li key={punto} className="flex gap-2 text-small leading-snug text-ink">
                   <Check
                     size={15}
@@ -228,7 +237,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               ))}
             </ul>
             <p className="mt-gap-sm text-meta text-ink-soft/75">
-              Lleva {categoria.pack.modulos.map((m) => catalogo.modulos[m].nombre).join(" + ")}.
+              Lleva {packCat.modulos.map((m) => catalogo.modulos[m].nombre).join(" + ")}.
             </p>
           </div>
 
@@ -244,7 +253,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               {precio.ahorro > 0 && (
                 <p className="mt-gap-xs text-small text-ink-soft/80">
                   Por separado: <s>{textoUsd(precio.suelto)} USD</s> · ahorras{" "}
-                  {DESCUENTO_PACK_CATEGORIA} %
+                  {pctAhorro(precio.suelto, precio.pack)} %
                 </p>
               )}
               {OFERTA_2X1_VIGENTE && (
@@ -268,7 +277,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               <EnlaceRastreado
                 evento="servicios_personalizar"
                 datos={{ categoria: categoria.slug }}
-                href={`${hrefServicios(tipo, categoria.pack.modulos)}#arma`}
+                href={`${hrefServicios(tipo, packCat.modulos)}#arma`}
                 scroll={false}
                 className={BOTON_SECUNDARIO}
               >
@@ -388,7 +397,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                 </p>
                 <p className="text-meta text-ink-soft/70">≈ {textoCup(pack.usd, catalogo)}</p>
                 <ul className="mt-gap-sm space-y-1">
-                  {pack.texto.split("\n").map((linea) => (
+                  {lineasIncluye(incluyeDePack(clave, catalogo)).map((linea) => (
                     <li key={linea} className="flex gap-2 text-small leading-snug text-ink-soft/85">
                       <Check
                         size={14}

@@ -21,6 +21,7 @@ import {
   moduloDe,
   PROPUESTA_MODULOS,
   type Catalogo,
+  type PackCategoriaCatalogo,
   type ClaveModulo,
   type Funcion,
   type Pack,
@@ -239,6 +240,17 @@ export function incluyeDeModulos(
 
 /* ── Pack de categoría como propuesta ─────────────────────────────────────── */
 
+/**
+ * El pack de una categoría: lo del catálogo (nombre, lema, módulos y precio,
+ * que edita administración) y el «Completa» de su rubro.
+ */
+export function packDeCategoria(
+  categoria: CategoriaServicios,
+  cat: Catalogo = CATALOGO,
+): PackCategoriaCatalogo & { completa: readonly string[] } {
+  return { ...cat.packsCategoria[categoria.slug]!, completa: categoria.pack.completa };
+}
+
 /** El pack de una categoría, con su precio, o `null` si el slug no existe. */
 export function packCategoriaElegido(
   slug: string | null | undefined,
@@ -246,11 +258,12 @@ export function packCategoriaElegido(
 ): PackCategoriaElegido | null {
   const categoria = slug ? categoriaPorSlug(slug) : null;
   if (!categoria) return null;
-  const { suelto, pack } = precioPackCategoria(categoria.pack.modulos, cat);
+  const { suelto, pack } = precioPackCategoria(categoria.slug, cat);
+  const datos = cat.packsCategoria[categoria.slug]!;
   return {
     slug: categoria.slug,
-    nombre: categoria.pack.nombre,
-    modulos: [...categoria.pack.modulos],
+    nombre: datos.nombre,
+    modulos: [...datos.modulos],
     suelto,
     pack,
   };
@@ -302,7 +315,8 @@ export function serviciosJsonLd(
   const ruta = esGeneral ? "/servicios" : `/servicios/${categoria.slug}`;
   const url = absoluteUrl(ruta);
   const proveedor = { "@id": LA_VERDE_ID };
-  const pack = precioPackCategoria(categoria.pack.modulos, cat);
+  const pack = precioPackCategoria(categoria.slug, cat);
+  const datosPack = cat.packsCategoria[categoria.slug]!;
 
   return [
     breadcrumbJsonLd([
@@ -313,8 +327,8 @@ export function serviciosJsonLd(
     {
       "@context": "https://schema.org",
       "@type": "Service",
-      name: categoria.pack.nombre,
-      description: categoria.pack.lema,
+      name: datosPack.nombre,
+      description: datosPack.lema,
       serviceType: `Pack para ${categoria.nombre.toLowerCase()}`,
       provider: proveedor,
       areaServed: { "@type": "Country", name: "Cuba" },

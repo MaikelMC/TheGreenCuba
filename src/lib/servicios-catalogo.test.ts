@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { CATEGORIAS, SLUG_GENERAL } from "../content/servicios-categorias";
 import { SERVICIOS } from "../content/servicios";
 import {
+  CATALOGO,
   DIAS_PRIMER_PAGO,
   DIAS_RENOVACION,
   FUNCIONES,
@@ -101,18 +102,25 @@ test("los contadores cuentan funciones, no filas", () => {
 
 /* ── Packs por categoría ──────────────────────────────────────────────────── */
 
-test("el pack de una categoría lleva el 20 % sobre sus módulos", () => {
-  const p = precioPackCategoria(categoriaPorSlug(SLUG_GENERAL)!.pack.modulos);
+test("el pack de una categoría de fábrica lleva el 20 % sobre sus módulos", () => {
+  const p = precioPackCategoria(SLUG_GENERAL);
   assert.deepEqual(p, { suelto: 5.5, pack: 4.4, ahorro: 1.1 });
   for (const c of CATEGORIAS) {
-    const { suelto, pack, ahorro } = precioPackCategoria(c.pack.modulos);
+    const { suelto, pack, ahorro } = precioPackCategoria(c.slug);
     assert.ok(pack < suelto && ahorro > 0, `${c.slug} sin ahorro`);
   }
 });
 
+test("las categorías y los packs del catálogo son los mismos", () => {
+  assert.deepEqual(
+    CATEGORIAS.map((c) => c.slug).sort(),
+    Object.keys(CATALOGO.packsCategoria).sort(),
+  );
+});
+
 test("ningún pack por categoría lleva módulos que se incluyan entre sí", () => {
   for (const c of CATEGORIAS) {
-    const m = c.pack.modulos;
+    const m = CATALOGO.packsCategoria[c.slug]!.modulos;
     assert.ok(!(m.includes("menu_pro") && m.includes("pedidos_reservas")), c.slug);
     assert.ok(!(m.includes("facebook") && m.includes("facebook_3")), c.slug);
     assert.ok(
