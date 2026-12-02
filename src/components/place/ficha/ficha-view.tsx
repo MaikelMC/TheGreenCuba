@@ -46,6 +46,7 @@ import { etiquetaEnergia } from "@/lib/energia";
 import type { CostoEntrega } from "@/lib/ficha/entrega";
 import { unirPartes } from "@/lib/texto-lugar";
 import { estaAgotado } from "@/lib/disponibilidad";
+import { cartaConAgregos, opcionesDeAgregos, sinAgregosSueltos } from "@/lib/agregos";
 import { estadoCocina } from "@/lib/ficha/cocina";
 import { OfferBanner } from "../offer-banner";
 import { ReviewDialog } from "../review-dialog";
@@ -185,9 +186,12 @@ function FichaContenido({
      al confirmar —entrega, dirección, hora, tarjeta— y el pedido queda en el
      panel. `null` cuando el negocio no recibe pedidos. */
   const pedido = useCarritoPedido();
-  const carrito: Record<string, number> = Object.fromEntries(
-    (pedido?.lineas ?? []).map((linea) => [linea.id, linea.qty]),
-  );
+  /* Varias líneas pueden ser del mismo producto (con agregos distintos): el
+     número que ve el cliente es el total de unidades. */
+  const carrito: Record<string, number> = {};
+  for (const linea of pedido?.lineas ?? []) {
+    carrito[linea.id] = (carrito[linea.id] ?? 0) + linea.qty;
+  }
   const [monedaVista, setMonedaVista] = useState<MonedaVista | null>(null);
 
   useEffect(() => {
@@ -225,14 +229,23 @@ function FichaContenido({
 
   const isClosed = state === "closed" || (!place.isOpen && state !== "oferta");
 
+  /* La carta que se enseña. Con agregos de por medio, los agregos no salen como
+     productos sueltos —se eligen dentro del modal del producto— y solo los
+     productos marcados llevan la marca; sin agregos que ofrecer, la marca no
+     tiene a qué apuntar y se quita. */
+  const conAgregos = cartaConAgregos(place.menu);
+  const menuLista = sinAgregosSueltos(place.menu).map((item) =>
+    conAgregos || !item.admiteAgregos ? item : { ...item, admiteAgregos: undefined },
+  );
+
   /* Moneda elegida en el selector del menú: la carta se pinta convertida con
      la tasa del dueño. Solo afecta a lo que se ve; el carrito y el pedido por
      WhatsApp siguen con los precios originales, que son los que cobra. */
-  const base = monedaBase(place.menu);
+  const base = monedaBase(menuLista);
   const convertibles = monedasVista(place.payments, configTasa).filter((m) => m !== base);
   const menuVista =
     monedaVista && configTasa
-      ? place.menu.map((item) => {
+      ? menuLista.map((item) => {
           const conv = (p: string) =>
             convertirPrecio(p, item.currency, monedaVista, configTasa);
           const price = conv(item.price);
@@ -248,7 +261,7 @@ function FichaContenido({
             oferta: oferta ? { de: oferta.de!, por: oferta.por! } : undefined,
           };
         })
-      : place.menu;
+      : menuLista;
   /* Con la carta convertida, la línea secundaria (USD↔CUP) sobraría. */
   const tasaCatalogo = monedaVista ? null : configTasa;
 
@@ -276,11 +289,15 @@ function FichaContenido({
     if (!item || !pedido) return;
     /* El precio de la oferta viva, igual que el botón de la carta: es el que
        viaja al mensaje y el que el servidor comprueba. */
-    pedido.agregar({
+    /* `elegir`: con agregos abre el modal; sin ellos, lo añade directo. */
+    pedido.elegir({
       id,
       name: item.name,
       price: item.oferta?.por ?? item.price,
       currency: item.currency,
+      admiteAgregos: conAgregos && item.admiteAgregos,
+      description: item.description,
+      image: item.image,
     });
   }
 
@@ -342,7 +359,7 @@ function FichaContenido({
 
   const pestanas: [Pestana, string][] = [
     ["todo", "Todo"],
-    ...(place.menu.length > 0 ? [["menu", titulo] as [Pestana, string]] : []),
+    ...(menuLista.length > 0 ? [["menu", titulo] as [Pestana, string]] : []),
     ...(fotos.length > 0 ? [["fotos", COPY.galeria] as [Pestana, string]] : []),
     ["resenas", "Reseñas"],
     ["info", "Información"],
@@ -363,7 +380,7 @@ function FichaContenido({
       : null;
   const energia = etiquetaEnergia(place.energiaRespaldo);
   /* El rango escrito a mano manda; si no hay, se calcula de la carta. */
-  const presupuesto = place.priceLabel?.trim() || rangoPresupuesto(place.menu, base);
+  const presupuesto = place.priceLabel?.trim() || rangoPresupuesto(menuLista, base);
   const pagos = place.payments.map(etiquetaPago);
   const servicios = [
     reparto && "A domicilio",
@@ -380,7 +397,7 @@ function FichaContenido({
   /* Los tres botones de la demo: la acción principal, WhatsApp (o llamar) y
      «Más», que abre la hoja con el resto. */
   const principal: ReactNode =
-    place.menu.length > 0 ? (
+    menuLista.length > 0 ? (
       <button type="button" onClick={() => irA("menu")} className={cn(BTN_PRI, "h-12 text-[15px]")}>
         <ShoppingBag size={18} strokeWidth={1.8} />
         {carritoActivo ? COPY.pedir : titulo}
@@ -393,7 +410,7 @@ function FichaContenido({
         {COPY.comoLlegar}
       </button>
     );
-  const reservaEnPrincipal = place.menu.length === 0 && Boolean(place.reserva);
+  const reservaEnPrincipal = menuLista.length === 0 && Boolean(place.reserva);
 
   const secundario: ReactNode = place.contact.whatsapp ? (
     <a
@@ -635,7 +652,7 @@ function FichaContenido({
                 )}
               </div>
 
-              {place.menu.length > 0 && (
+              {menuLista.length > 0 && (
                 <DelMenu
                   items={menuVista}
                   titulo={titulo}
@@ -681,7 +698,7 @@ function FichaContenido({
           )}
 
           {/* ═════ MENÚ ═════ */}
-          {pestana === "menu" && place.menu.length > 0 && (
+          {pestana === "menu" && menuLista.length > 0 && (
             <Catalogo
               items={menuVista}
               categorias={place.menuCategorias}
@@ -963,6 +980,7 @@ export function FichaView(props: PlaceDetailProps) {
       name: item.name,
       price: item.oferta?.por ?? item.price,
       currency: item.currency,
+      admiteAgregos: item.admiteAgregos,
     }));
 
   return (
@@ -976,6 +994,7 @@ export function FichaView(props: PlaceDetailProps) {
       tieneProgramados={configPedido.tieneProgramados}
       fidelidad={configPedido.fidelidad}
       pastilla
+      agregos={opcionesDeAgregos(place.menu)}
     >
       <FichaContenido {...props} />
     </PedidoProvider>

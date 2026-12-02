@@ -70,6 +70,8 @@ export interface PlaceMenu {
   duracionMin?: number;
   tipoPrecio?: "fijo" | "desde" | "consultar";
   destacado?: boolean;
+  /** Puede llevar agregos (ver `UserPlaceMenuItem.admiteAgregos`). */
+  admiteAgregos?: boolean;
 }
 
 /** Una oferta flash ya resuelta para pintar: sin fechas crudas ni carta a mano. */
@@ -321,6 +323,7 @@ export function userPlaceToPlaceData(p: UserPlace): PlaceData {
           duracionMin: item.duracionMin,
           tipoPrecio: item.tipoPrecio,
           destacado: item.destacado,
+          admiteAgregos: item.admiteAgregos,
         };
       }),
     /* La oferta de un producto oculto tampoco sale: anunciar una rebaja de algo

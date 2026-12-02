@@ -11,7 +11,8 @@ import { DEV_PLACE_ID } from "@/lib/dev-place";
 import { rateLimit } from "@/lib/rate-limit";
 import { tieneFuncion } from "@/lib/plans-server";
 import { generateId } from "@/lib/utils";
-import type { LineaPedido } from "@/lib/pedido";
+import { precioUnitario, type LineaPedido } from "@/lib/pedido";
+import { MAX_AGREGOS_POR_LINEA, type AgregoPedido } from "@/lib/agregos";
 import { calcularEntrega } from "@/lib/entrega-calculo";
 import type { EntregaConfig } from "@/lib/ficha/entrega";
 import { estadoCocina } from "@/lib/ficha/cocina";
@@ -68,6 +69,32 @@ function texto(valor: unknown, max: number): string | null {
 }
 
 /**
+ * Los agregos de una línea, o `null` si la forma no cuadra. Ausente o vacío =
+ * sin agregos. Aquí solo se normaliza la forma: que existan, que el producto
+ * los admita y su precio lo comprueba `revisarPedido` contra la carta.
+ */
+function leerAgregos(valor: unknown): AgregoPedido[] | null {
+  if (valor === undefined || valor === null) return [];
+  if (!Array.isArray(valor) || valor.length > MAX_AGREGOS_POR_LINEA) return null;
+  const salida: AgregoPedido[] = [];
+  for (const crudo of valor) {
+    if (typeof crudo !== "object" || crudo === null) return null;
+    const agrego = crudo as Record<string, unknown>;
+    const id = texto(agrego.id, 120);
+    const name = texto(agrego.name, 200);
+    if (!id || !name) return null;
+    salida.push({
+      id,
+      name,
+      price: typeof agrego.price === "string" ? agrego.price.trim().slice(0, 40) : "",
+      currency:
+        typeof agrego.currency === "string" ? agrego.currency.trim().slice(0, 8) : "",
+    });
+  }
+  return salida;
+}
+
+/**
  * Las líneas del pedido, ya normalizadas, o `null` si la forma no cuadra.
  *
  * `price` puede quedar vacío —un producto sin cifra—; lo que no puede faltar es
@@ -97,6 +124,9 @@ function leerLineas(valor: unknown): LineaPedido[] | null {
       return null;
     }
 
+    const agregos = leerAgregos(linea.agregos);
+    if (agregos === null) return null;
+
     lineas.push({
       id,
       name,
@@ -106,6 +136,7 @@ function leerLineas(valor: unknown): LineaPedido[] | null {
           ? linea.currency.trim().slice(0, 8)
           : "",
       qty: qty as number,
+      ...(agregos.length > 0 ? { agregos } : {}),
     });
   }
   return lineas;
@@ -283,10 +314,8 @@ export async function POST(req: NextRequest) {
     modoEntrega = modoCliente;
     // La moneda dominante del carrito (primera línea, como en totalDePedido)
     const subtotalMoneda = lineas[0]?.currency ?? "CUP";
-    const subtotal = lineas.reduce((acc, l) => {
-      const p = Number(/(\d+(?:[.,]\d+)?)/.exec(l.price)?.[1]?.replace(",", "."));
-      return acc + (Number.isFinite(p) ? p * l.qty : 0);
-    }, 0);
+    /* Producto más agregos: lo que de verdad se cobra por unidad. */
+    const subtotal = lineas.reduce((acc, l) => acc + (precioUnitario(l) ?? 0) * l.qty, 0);
     const configTasa =
       place.tasaActiva && place.tasaUsdCup
         ? { tasaUsdCup: place.tasaUsdCup, tasaRedondeo: place.tasaRedondeo ?? 5, tasaActualizadaEn: null }

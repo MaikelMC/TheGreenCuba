@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  claveLinea,
   hrefPedido,
   mensajePedido,
   precioDeLinea,
+  precioUnitario,
   totalDePedido,
   type LineaPedido,
 } from "./pedido";
@@ -117,4 +119,71 @@ test("el número cubano se normaliza; lo que no lo es, no", () => {
   assert.equal(normalizarWhatsappCubano("+53"), null);
   assert.equal(normalizarWhatsappCubano("llámame"), null);
   assert.equal(normalizarWhatsappCubano(""), null);
+});
+
+/* ── Agregos ────────────────────────────────────────────────────────────── */
+
+test("el total suma el producto y sus agregos por cada unidad", () => {
+  const taco = linea({
+    id: "t",
+    name: "Taco de queso",
+    price: "2000",
+    currency: "CUP",
+    qty: 2,
+    agregos: [{ id: "j", name: "Jamón", price: "500", currency: "CUP" }],
+  });
+  assert.equal(precioUnitario(taco), 2500);
+  assert.deepEqual(totalDePedido([taco]), { total: 5000, currency: "CUP" });
+});
+
+test("un agrego sin cifra deja el total sin calcular, no a medias", () => {
+  const taco = linea({
+    price: "2000",
+    currency: "CUP",
+    agregos: [{ id: "j", name: "Jamón", price: "A convenir", currency: "CUP" }],
+  });
+  assert.equal(precioUnitario(taco), null);
+  assert.equal(totalDePedido([taco]), null);
+});
+
+test("el mismo producto con otros agregos es otra línea; el orden de los agregos no importa", () => {
+  const a = { id: "a", name: "A", price: "1", currency: "CUP" };
+  const b = { id: "b", name: "B", price: "1", currency: "CUP" };
+  assert.equal(claveLinea({ id: "t" }), "t");
+  assert.notEqual(claveLinea({ id: "t", agregos: [a] }), claveLinea({ id: "t" }));
+  assert.equal(
+    claveLinea({ id: "t", agregos: [a, b] }),
+    claveLinea({ id: "t", agregos: [b, a] }),
+  );
+});
+
+test("el mensaje lleva los agregos como subpuntos y el precio de la unidad completa", () => {
+  const mensaje = mensajePedido({
+    negocio: "Taquería",
+    lineas: [
+      linea({
+        id: "t",
+        name: "Taco de queso",
+        price: "2000",
+        currency: "CUP",
+        qty: 2,
+        agregos: [
+          { id: "j", name: "Jamón", price: "500", currency: "CUP" },
+          { id: "q", name: "Queso extra", price: "300", currency: "CUP" },
+        ],
+      }),
+    ],
+  });
+  const lineas = mensaje.split("\n");
+  const i = lineas.findIndex((l) => l.startsWith("• Taco de queso x2"));
+  assert.ok(i >= 0, "la línea del producto está");
+  assert.match(lineas[i]!, /2,?800/, "el precio es el de una unidad con sus agregos");
+  assert.match(lineas[i + 1]!, /^ {3}\+ Jamón \(\+/);
+  assert.match(lineas[i + 2]!, /^ {3}\+ Queso extra \(\+/);
+  assert.match(mensaje, /Total: 5600\.00/);
+});
+
+test("sin agregos el mensaje no cambia", () => {
+  const mensaje = mensajePedido({ negocio: "X", lineas: [linea({ qty: 1 })] });
+  assert.ok(!mensaje.includes("   + "));
 });

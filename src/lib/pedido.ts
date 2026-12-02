@@ -10,6 +10,7 @@
 import { whatsappHref } from "./contact-links";
 import { currencyLabel, formatMenuPrice } from "./utils";
 import { aplicarTasa, formatCup, type ConfigTasa } from "./precios";
+import { claveDeLinea, type AgregoPedido } from "./agregos";
 
 /** Alfabeto sin 0/O/1/I/L para no confundir en el móvil. 31 caracteres. */
 const ALFA_PEDIDO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -42,6 +43,35 @@ export interface LineaPedido {
   precioCliente?: string;
   /** La moneda de `precioCliente`, si no era la del producto. */
   monedaCliente?: string;
+  /**
+   * Los agregos elegidos para este producto. `price` sigue siendo el del
+   * producto solo: lo que se cobra por unidad es `precioUnitario`.
+   */
+  agregos?: AgregoPedido[];
+}
+
+/**
+ * La clave de la línea en el carrito: el producto y sus agregos. Sin agregos es
+ * el `id`. Dos líneas del mismo producto con distintos agregos conviven.
+ */
+export function claveLinea(linea: Pick<LineaPedido, "id" | "agregos">): string {
+  return claveDeLinea(linea.id, linea.agregos);
+}
+
+/**
+ * Lo que cuesta **una unidad** de la línea: el producto más sus agregos, o
+ * `null` si alguno no tiene cifra (el total no se puede calcular).
+ */
+export function precioUnitario(linea: Pick<LineaPedido, "price" | "agregos">): number | null {
+  const base = precioDeLinea(linea.price);
+  if (base === null) return null;
+  let total = base;
+  for (const agrego of linea.agregos ?? []) {
+    const extra = precioDeLinea(agrego.price);
+    if (extra === null) return null;
+    total += extra;
+  }
+  return total;
 }
 
 /**
@@ -78,7 +108,7 @@ export function totalDePedido(
 
   let total = 0;
   for (const linea of lineas) {
-    const precio = precioDeLinea(linea.price);
+    const precio = precioUnitario(linea);
     if (precio === null) return null;
     total += precio * linea.qty;
   }
@@ -130,9 +160,22 @@ export function mensajePedido({
   tarjetaSellos?: boolean;
 }): string {
   const cuerpo = lineas.map((linea) => {
-    const precio = formatMenuPrice(linea.price, linea.currency);
+    /* Con agregos, el precio de la línea es el de una unidad completa
+       (producto + agregos), que es lo que se cobra; el desglose va debajo. */
+    const unidad = precioUnitario(linea);
+    const precio = formatMenuPrice(
+      linea.agregos?.length && unidad !== null ? String(Math.round(unidad * 100) / 100) : linea.price,
+      linea.currency,
+    );
+    const subpuntos = (linea.agregos ?? [])
+      .map((agrego) => {
+        const extra = formatMenuPrice(agrego.price, agrego.currency);
+        return `   + ${agrego.name}${extra ? ` (+${extra})` : ""}`;
+      })
+      .join("\n");
+    const conSubpuntos = (texto: string) => (subpuntos ? `${texto}\n${subpuntos}` : texto);
     if (configTasa) {
-      const val = precioDeLinea(linea.price);
+      const val = unidad;
       let extra = "";
       if (val !== null) {
         if (linea.currency === "USD" || linea.currency === "MLC") {
@@ -141,9 +184,9 @@ export function mensajePedido({
           extra = ` (${(val / configTasa.tasaUsdCup).toFixed(2)} USD)`;
         }
       }
-      return `• ${linea.name} x${linea.qty}${precio ? ` — ${precio}${extra}` : ""}`;
+      return conSubpuntos(`• ${linea.name} x${linea.qty}${precio ? ` — ${precio}${extra}` : ""}`);
     }
-    return `• ${linea.name} x${linea.qty}${precio ? ` — ${precio}` : ""}`;
+    return conSubpuntos(`• ${linea.name} x${linea.qty}${precio ? ` — ${precio}` : ""}`);
   });
 
   /* ── Cabecera ────────────────────────────────────────────────────────── */

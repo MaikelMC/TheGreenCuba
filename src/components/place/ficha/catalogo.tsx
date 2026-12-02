@@ -20,6 +20,7 @@ import { cn, formatMenuPrice, menuTagFallback, menuTagStyles } from "@/lib/utils
 import { estaAgotado, separarAgotados } from "@/lib/disponibilidad";
 import { preciosDeItem, type ConfigTasa } from "@/lib/precios";
 import { iconoDeProducto } from "@/lib/ficha/iconos-producto";
+import { MarcaAgregos } from "@/components/menu/marca-agregos";
 import type { PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
 import { familiaDe, type EspecialDelDia, type ExistenciasModo, type MenuCategoria, type ModuloFicha, type TipoNegocio } from "@/lib/ficha/tipos";
 import { ordenarCategorias, COPY } from "@/config/ficha";
@@ -147,6 +148,28 @@ export function BtnCarrito({
 }) {
   if (!item.id) return null;
   const qty = carrito[item.id] ?? 0;
+  /* Un producto con agregos no lleva contador: tocarlo abre el modal para
+     elegirlos, y cada elección es una línea distinta del pedido. El número
+     dice cuántas unidades lleva ya, de todas las variantes. */
+  if (item.admiteAgregos) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAgregar(item.id!)}
+        aria-label={`Elegir agregos y añadir ${item.name} al pedido${qty > 0 ? `: llevas ${qty}` : ""}`}
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center gap-[6px] rounded-full font-lv-display font-semibold transition-colors duration-300 active:scale-95",
+          qty > 0
+            ? "border border-verde-400 bg-verde-400 text-verde-950 hover:bg-verde-300"
+            : "bg-verde-400 text-verde-950 hover:bg-verde-300",
+          size === "sm" ? "h-8 px-[10px] text-meta" : "h-11 px-[14px] text-small",
+        )}
+      >
+        <ShoppingCart size={size === "sm" ? 14 : 17} strokeWidth={2} className="shrink-0" />
+        {qty > 0 ? `En tu pedido · ${qty}` : "Añadir"}
+      </button>
+    );
+  }
   /* Carrito y la palabra «Añadir», no un «+» suelto: el «+» no decía a dónde
      iba el producto, y aquí el gesto es meterlo en el pedido. */
   if (qty === 0) {
@@ -288,6 +311,7 @@ function FilaConFoto({
             {item.description}
           </p>
         )}
+        {item.admiteAgregos && !agotado && <MarcaAgregos className="mt-[2px]" />}
         {precio && !agotado && (
           <>
             <p className="mt-[2px] font-lv-display text-small font-semibold text-ink">
@@ -402,6 +426,7 @@ function FilaTexto({
         {item.description && (
           <p className="truncate text-[13px] text-[#5B6660]">{item.description}</p>
         )}
+        {item.admiteAgregos && !agotado && <MarcaAgregos className="mt-[2px]" />}
       </div>
 
       <div className="flex shrink-0 items-center gap-gap-sm">

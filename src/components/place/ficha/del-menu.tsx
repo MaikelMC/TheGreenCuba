@@ -5,6 +5,7 @@ import { ShoppingCart } from "lucide-react";
 import { estaAgotado } from "@/lib/disponibilidad";
 import type { PlaceMenu } from "@/lib/ficha/place-data";
 import { cn } from "@/lib/utils";
+import { MarcaAgregos } from "@/components/menu/marca-agregos";
 import { SinFoto, formatPrecioItem } from "./catalogo";
 
 const BTN_LINK =
@@ -91,6 +92,7 @@ export function DelMenu({
                 {precio && (
                   <p className="text-[13px] text-ink-soft/75">{precio}</p>
                 )}
+                {item.admiteAgregos && <MarcaAgregos />}
                 {puedeAnadir && (
                   <button
                     type="button"

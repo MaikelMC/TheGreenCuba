@@ -48,7 +48,7 @@ function campos(valor: unknown): Partial<UserPlaceMenuItem> | null {
     if (v === null) salida[clave] = null;
     else if (clave === "agotadoHasta") {
       if (typeof v === "number" && Number.isFinite(v)) salida[clave] = v;
-    } else if (clave === "oculto") {
+    } else if (clave === "oculto" || clave === "admiteAgregos") {
       if (typeof v === "boolean") salida[clave] = v;
     } else if (clave === "disponibilidad") {
       if (v === "agotado" || v === "disponible") salida[clave] = v;

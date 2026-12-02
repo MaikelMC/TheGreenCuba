@@ -58,6 +58,8 @@ import {
   type ProductoPedible,
 } from "@/components/menu/pedido-whatsapp";
 import { EventosMenu } from "@/components/menu/eventos-menu";
+import { MarcaAgregos } from "@/components/menu/marca-agregos";
+import { cartaConAgregos, opcionesDeAgregos, sinAgregosSueltos } from "@/lib/agregos";
 import { PildoraTarjeta } from "@/components/menu/pildora-tarjeta";
 import { configFidelidadDe } from "@/lib/fidelidad-server";
 import { CartaMenu, type CartaGrupo } from "@/components/menu/carta-menu";
@@ -239,6 +241,7 @@ const PRECIO_POR = "font-lv-display text-small font-semibold text-verde-600";
 /** Una entrada del menú, resuelta en el servidor. Sin `motion` ni estado. */
 function MenuRow({
   item,
+  conAgregos = false,
   productoId,
   pedible,
   oferta,
@@ -255,7 +258,10 @@ function MenuRow({
     image?: string;
     disponibilidad?: Disponibilidad;
     agotadoHasta?: number | null;
+    admiteAgregos?: boolean;
   };
+  /** La carta tiene agregos que ofrecer: los productos marcados enseñan la marca. */
+  conAgregos?: boolean;
   /** Identificador estable del producto, para el carrito. */
   productoId: string;
   /** `true` si el plan incluye pedidos y el producto se puede pedir hoy. */
@@ -346,6 +352,7 @@ function MenuRow({
               Oferta
             </span>
           )}
+          {conAgregos && item.admiteAgregos && !agotado && <MarcaAgregos />}
           {/* Arena y no el rojo del sistema: `text-destructive` sobre su propio
               tinte a 10 px daba 3,8:1 y no llegaba al 4,5:1 de la letra
               pequeña. «Agotado» es un estado, no una alarma, y el gris lo dice
@@ -439,6 +446,9 @@ function MenuRow({
                          pague de más. */
                       price: enOferta && oferta ? oferta.por : item.price,
                       currency: item.currency,
+                      admiteAgregos: conAgregos && item.admiteAgregos,
+                      description: item.description,
+                      image: item.image,
                     }}
                   />
                 )}
@@ -469,6 +479,12 @@ export default async function MenuPage({
      los grupos, ni en las ofertas, ni en el carrito. Se filtra una vez aquí y
      todo lo de abajo lee de esta lista. */
   const menu = place.menu.filter((item) => !item.oculto);
+
+  /* Agregos: los productos marcados abren un modal para elegirlos, y los
+     agregos dejan de salir como productos sueltos en la lista. */
+  const conAgregos = cartaConAgregos(menu);
+  const opcionesAgregos = opcionesDeAgregos(menu);
+  const menuLista = sinAgregosSueltos(menu);
 
   const categorySlug = await getCategorySlug(place.category);
   const breadcrumbs = breadcrumbJsonLd([
@@ -596,7 +612,7 @@ export default async function MenuPage({
      sin nombre que va donde aparezca la primera. */
   const groups: { name: string | null; items: typeof place.menu }[] = [];
   const groupIndex = new Map<string, number>();
-  for (const item of menu) {
+  for (const item of menuLista) {
     const name = item.category?.trim() || null;
     const key = name ?? "__sin_categoria__";
     let i = groupIndex.get(key);
@@ -662,11 +678,13 @@ export default async function MenuPage({
                 /* El de la oferta, que es el mismo que le llega al botón. */
                 price: precioOferta?.por ?? item.price,
                 currency: item.currency,
+                admiteAgregos: conAgregos && item.admiteAgregos,
               });
               return (
                 <MenuRow
                   key={`${item.name}-${index}`}
                   item={item}
+                  conAgregos={conAgregos}
                   productoId={productoId}
                   pedible={puedePedir && !estaAgotado(item)}
                   oferta={precioOferta}
@@ -1036,6 +1054,7 @@ export default async function MenuPage({
       configEntrega={configEntrega}
       tieneProgramados={tieneProgramados}
       fidelidad={tarjetaPedido}
+      agregos={opcionesAgregos}
     >
       <PildoraTarjeta placeId={place.id} slug={place.slug} />
       {carta}

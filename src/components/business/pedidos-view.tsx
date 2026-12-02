@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn, currencyLabel, formatMenuPrice } from "@/lib/utils";
-import { totalDePedido, type LineaPedido } from "@/lib/pedido";
+import { claveLinea, precioUnitario, totalDePedido, type LineaPedido } from "@/lib/pedido";
 import { bloqueoDe, type Funcion } from "@/lib/plans";
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { BotonPrimario, BotonSecundario } from "@/components/business/ui/botones";
@@ -63,6 +63,8 @@ const MOTIVO_TEXTO: Record<string, string> = {
   agotado: "Un producto está agotado",
   precio_cambio: "El precio no era el de la carta: se guardó el de la carta",
   sin_precio: "Un producto no tiene precio en cifra: el total no se puede comprobar",
+  agrego_invalido:
+    "Un agrego ya no está en la carta, está agotado o no va con ese producto: confírmalo con el cliente",
   sin_funcion: "Los pedidos programados están apagados",
   sin_antelacion: "Sin la antelación mínima",
   fuera_de_dias: "Fuera de los días que aceptas",
@@ -322,7 +324,7 @@ function TarjetaPedido({
         <ul className="mt-gap-sm space-y-[5px] border-t border-ink/5 pt-gap-sm">
           {pedido.lineas.map((linea) => (
             <li
-              key={linea.id}
+              key={claveLinea(linea)}
               className="flex flex-wrap items-baseline justify-between gap-x-gap-sm"
             >
               <span className="min-w-0 text-small text-ink">
@@ -331,9 +333,28 @@ function TarjetaPedido({
                 </span>{" "}
                 {linea.name}
               </span>
+              {/* Con agregos, el precio de la línea es el de una unidad completa
+                  (producto + agregos), que es lo que se cobra. */}
               <span className="shrink-0 tabular-nums text-meta text-ink-soft/75">
-                {formatMenuPrice(linea.price, linea.currency) || "—"}
+                {(linea.agregos?.length
+                  ? formatMenuPrice(
+                      String(Math.round((precioUnitario(linea) ?? 0) * 100) / 100),
+                      linea.currency,
+                    )
+                  : formatMenuPrice(linea.price, linea.currency)) || "—"}
               </span>
+              {/* Los agregos, como subpuntos del producto. */}
+              {linea.agregos?.map((agrego) => (
+                <span
+                  key={agrego.id}
+                  className="basis-full pl-gap-md text-meta text-ink-soft/75"
+                >
+                  + {agrego.name}
+                  {formatMenuPrice(agrego.price, agrego.currency)
+                    ? ` (+${formatMenuPrice(agrego.price, agrego.currency)})`
+                    : ""}
+                </span>
+              ))}
               {/* El precio cambió entre que el cliente vio la carta y pidió: se
                   enseñan los dos y quien atiende decide qué cobrar. */}
               {linea.precioCliente !== undefined && (

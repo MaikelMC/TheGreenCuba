@@ -22,7 +22,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import Image from "next/image";
+import { cn, formatMenuPrice } from "@/lib/utils";
 import { encolar } from "@/lib/offline/cola";
 import {
   Dialog,
@@ -36,11 +37,14 @@ import {
 import {
   generarCodigoPedido,
   hrefPedido,
+  claveLinea,
   mensajePedido,
+  precioUnitario,
   totalDePedido,
   type EntregaPedido,
   type LineaPedido,
 } from "@/lib/pedido";
+import type { AgregoPedido } from "@/lib/agregos";
 import { aplicarTasa, formatCup, type ConfigTasa } from "@/lib/precios";
 import { calcularEntrega } from "@/lib/entrega-calculo";
 import type { EntregaConfig, ZonaEntrega } from "@/lib/ficha/entrega";
@@ -71,13 +75,25 @@ export interface ProductoPedible {
   name: string;
   price: string;
   currency: string;
+  /** Puede llevar agregos: tocarlo abre el modal para elegirlos. */
+  admiteAgregos?: boolean;
+  /** Solo para el modal de agregos. No viaja al pedido. */
+  description?: string;
+  image?: string | null;
 }
 
 interface Carrito {
   lineas: LineaPedido[];
-  agregar: (producto: ProductoPedible) => void;
-  sumar: (id: string, delta: number) => void;
-  quitar: (id: string) => void;
+  /** Añade una unidad del producto, con los agregos elegidos si los hay. */
+  agregar: (producto: ProductoPedible, agregos?: AgregoPedido[]) => void;
+  /**
+   * El gesto de «añadir» de la carta y la ficha: si el producto admite agregos
+   * y hay agregos que ofrecerle, abre el modal para elegirlos; si no, lo añade.
+   */
+  elegir: (producto: ProductoPedible) => void;
+  /** Sube o baja una línea. `clave` es la de `claveLinea` (producto + agregos). */
+  sumar: (clave: string, delta: number) => void;
+  quitar: (clave: string) => void;
   vaciar: () => void;
 }
 
@@ -153,16 +169,30 @@ const carritosVivos = new Set<string>();
 function alDia(
   lineas: LineaPedido[],
   productos: readonly ProductoPedible[],
+  agregos: readonly AgregoPedido[] = [],
 ): LineaPedido[] {
   if (lineas.length === 0 || productos.length === 0) return lineas;
   const hoy = new Map(productos.map((p) => [p.id, p]));
+  const agregosHoy = new Map(agregos.map((a) => [a.id, a]));
   return lineas.map((linea) => {
     const actual = hoy.get(linea.id);
     if (!actual) return linea;
+    /* Los agregos igual: su precio también pudo cambiar desde que se guardó.
+       Uno que ya no se ofrece se deja, el servidor lo marca para revisar. */
+    const agregosAlDia = linea.agregos?.map((a) => agregosHoy.get(a.id) ?? a);
+    const agregosIguales =
+      !linea.agregos ||
+      linea.agregos.every(
+        (a, i) =>
+          agregosAlDia?.[i]?.name === a.name &&
+          agregosAlDia?.[i]?.price === a.price &&
+          agregosAlDia?.[i]?.currency === a.currency,
+      );
     if (
       actual.name === linea.name &&
       actual.price === linea.price &&
-      actual.currency === linea.currency
+      actual.currency === linea.currency &&
+      agregosIguales
     ) {
       return linea;
     }
@@ -171,6 +201,7 @@ function alDia(
       name: actual.name,
       price: actual.price,
       currency: actual.currency,
+      ...(agregosAlDia ? { agregos: agregosAlDia } : {}),
     };
   });
 }
@@ -217,6 +248,7 @@ export function PedidoProvider({
   tieneProgramados = false,
   fidelidad = null,
   pastilla = false,
+  agregos = [],
   children,
 }: {
   placeId: string;
@@ -238,6 +270,8 @@ export function PedidoProvider({
    * siempre, con la lista y «Realizar pedido».
    */
   pastilla?: boolean;
+  /** Los agregos que se pueden elegir hoy (de la categoría «Agregos»), con su precio. */
+  agregos?: readonly AgregoPedido[];
   children: React.ReactNode;
 }) {
   const clave = `la-verde:pedido:${placeId}`;
@@ -303,7 +337,7 @@ export function PedidoProvider({
     /* Solo un refresco conserva la selección. Cualquier otra entrada —cerrar
        la pestaña y volver, o salir del sitio— empieza con el carrito vacío. */
     const recarga = esRecarga();
-    setLineas(alDia(recarga ? leerGuardado(clave) : [], productos));
+    setLineas(alDia(recarga ? leerGuardado(clave) : [], productos, agregos));
     try {
       setDireccion(
         recarga ? (window.localStorage.getItem(claveDir) ?? "") : "",
@@ -378,10 +412,21 @@ export function PedidoProvider({
     return () => window.removeEventListener("pageshow", alVolver);
   }, [clave, claveDir]);
 
-  const agregar = useCallback((producto: ProductoPedible) => {
+  const agregar = useCallback((producto: ProductoPedible, elegidos: AgregoPedido[] = []) => {
+    /* Solo lo que es del pedido: el producto trae también descripción y foto
+       para el modal, y no deben acabar en el carrito guardado ni en el envío. */
+    const nueva: LineaPedido = {
+      id: producto.id,
+      name: producto.name,
+      price: producto.price,
+      currency: producto.currency,
+      qty: 1,
+      ...(elegidos.length > 0 ? { agregos: elegidos } : {}),
+    };
+    const claveNueva = claveLinea(nueva);
     setLineas((prev) => {
-      const i = prev.findIndex((linea) => linea.id === producto.id);
-      if (i === -1) return [...prev, { ...producto, qty: 1 }];
+      const i = prev.findIndex((linea) => claveLinea(linea) === claveNueva);
+      if (i === -1) return [...prev, nueva];
       const copia = [...prev];
       const actual = copia[i]!;
       copia[i] = { ...actual, qty: actual.qty + 1 };
@@ -442,10 +487,10 @@ export function PedidoProvider({
      —modo estricto— y quedarse con la foto equivocada. */
   const sumar = useCallback(
     (id: string, delta: number) => {
-      const linea = lineas.find((l) => l.id === id);
+      const linea = lineas.find((l) => claveLinea(l) === id);
       setLineas((prev) =>
         prev
-          .map((l) => (l.id === id ? { ...l, qty: l.qty + delta } : l))
+          .map((l) => (claveLinea(l) === id ? { ...l, qty: l.qty + delta } : l))
           .filter((l) => l.qty > 0),
       );
       if (linea && linea.qty + delta <= 0) {
@@ -461,9 +506,9 @@ export function PedidoProvider({
 
   const quitar = useCallback(
     (id: string) => {
-      const linea = lineas.find((l) => l.id === id);
+      const linea = lineas.find((l) => claveLinea(l) === id);
       if (!linea) return;
-      setLineas((prev) => prev.filter((l) => l.id !== id));
+      setLineas((prev) => prev.filter((l) => claveLinea(l) !== id));
       setDeshacer({ lineas, texto: `«${linea.name}» fuera del pedido` });
     },
     [lineas],
@@ -475,9 +520,22 @@ export function PedidoProvider({
     setDeshacer({ lineas, texto: "Pedido vaciado" });
   }, [lineas]);
 
+  /* El producto cuyo modal de agregos está abierto. */
+  const [eligiendo, setEligiendo] = useState<ProductoPedible | null>(null);
+  const elegir = useCallback(
+    (producto: ProductoPedible) => {
+      const hay = producto.admiteAgregos
+        ? agregos.some((a) => a.currency === producto.currency)
+        : false;
+      if (hay) setEligiendo(producto);
+      else agregar(producto);
+    },
+    [agregos, agregar],
+  );
+
   const valor = useMemo<Carrito>(
-    () => ({ lineas, agregar, sumar, quitar, vaciar }),
-    [lineas, agregar, sumar, quitar, vaciar],
+    () => ({ lineas, agregar, elegir, sumar, quitar, vaciar }),
+    [lineas, agregar, elegir, sumar, quitar, vaciar],
   );
 
   /** Abre la confirmación con un id y código nuevos. */
@@ -643,6 +701,19 @@ export function PedidoProvider({
     <CarritoCtx.Provider value={valor}>
       {children}
 
+      {eligiendo && (
+        <ModalAgregos
+          key={eligiendo.id}
+          producto={eligiendo}
+          opciones={agregos.filter((a) => a.currency === eligiendo.currency)}
+          onCerrar={() => setEligiendo(null)}
+          onConfirmar={(elegidos) => {
+            agregar(eligiendo, elegidos);
+            setEligiendo(null);
+          }}
+        />
+      )}
+
       {unidades > 0 && (
         <>
           {/* Deja hueco para la barra fija, que si no tapa el final de la carta. */}
@@ -716,17 +787,28 @@ export function PedidoProvider({
                   <ul className="max-h-[45vh] overflow-y-auto">
                     {lineas.map((linea) => (
                       <li
-                        key={linea.id}
+                        key={claveLinea(linea)}
                         className="flex items-center gap-gap-sm py-[6px]"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-lv-display text-small font-semibold text-ink">
                             {linea.name}
                           </div>
+                          {/* Los agregos, como subpuntos del producto. */}
+                          {linea.agregos?.map((agrego) => (
+                            <div
+                              key={agrego.id}
+                              className="truncate text-meta text-ink-soft/75"
+                            >
+                              + {agrego.name}
+                            </div>
+                          ))}
                           <div className="text-meta text-ink-soft/75">
-                            {[linea.price, linea.currency]
-                              .filter(Boolean)
-                              .join(" ")}
+                            {linea.agregos?.length
+                              ? [precioUnitario(linea)?.toFixed(2) ?? linea.price, linea.currency]
+                                  .filter(Boolean)
+                                  .join(" ")
+                              : [linea.price, linea.currency].filter(Boolean).join(" ")}
                           </div>
                         </div>
 
@@ -738,7 +820,7 @@ export function PedidoProvider({
                         <div className="flex items-center gap-[6px]">
                           <BotonCantidad
                             etiqueta={`Quitar uno de ${linea.name}`}
-                            onClick={() => sumar(linea.id, -1)}
+                            onClick={() => sumar(claveLinea(linea), -1)}
                           >
                             <Minus size={16} strokeWidth={2} />
                           </BotonCantidad>
@@ -747,7 +829,7 @@ export function PedidoProvider({
                           </span>
                           <BotonCantidad
                             etiqueta={`Añadir uno de ${linea.name}`}
-                            onClick={() => sumar(linea.id, 1)}
+                            onClick={() => sumar(claveLinea(linea), 1)}
                           >
                             <Plus size={16} strokeWidth={2} />
                           </BotonCantidad>
@@ -756,7 +838,7 @@ export function PedidoProvider({
                         <button
                           type="button"
                           aria-label={`Quitar ${linea.name} del pedido`}
-                          onClick={() => quitar(linea.id)}
+                          onClick={() => quitar(claveLinea(linea))}
                           className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft/75 transition-colors duration-500 ease-outquint hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 size={16} strokeWidth={1.8} />
@@ -1212,7 +1294,11 @@ export function BotonAgregar({ producto }: { producto: ProductoPedible }) {
   const carrito = useContext(CarritoCtx);
   if (!carrito) return null;
 
-  const qty = carrito.lineas.find((linea) => linea.id === producto.id)?.qty ?? 0;
+  /* Con agregos puede haber varias líneas del mismo producto: el número es el
+     total de unidades. */
+  const qty = carrito.lineas
+    .filter((linea) => linea.id === producto.id)
+    .reduce((suma, linea) => suma + linea.qty, 0);
 
   return (
     <button
@@ -1223,7 +1309,7 @@ export function BotonAgregar({ producto }: { producto: ProductoPedible }) {
           ? `Añadir otro ${producto.name} al pedido: llevas ${qty}`
           : `Añadir ${producto.name} al pedido`
       }
-      onClick={() => carrito.agregar(producto)}
+      onClick={() => carrito.elegir(producto)}
       /* Carrito y «Añadir», no un «+» suelto: el «+» no decía a dónde iba el
          producto. Con algo dentro enseña cuántos lleva, con el carrito al lado. */
       className={cn(
@@ -1236,6 +1322,106 @@ export function BotonAgregar({ producto }: { producto: ProductoPedible }) {
       <ShoppingCart size={16} strokeWidth={2} className="shrink-0" />
       {qty > 0 ? qty : "Añadir"}
     </button>
+  );
+}
+
+/**
+ * El modal de un producto con agregos: sus detalles, los agregos que se pueden
+ * elegir y el precio de una unidad con lo elegido. Confirmar lo añade al
+ * pedido como una línea con sus agregos; elegir otros agregos del mismo
+ * producto da otra línea.
+ */
+function ModalAgregos({
+  producto,
+  opciones,
+  onCerrar,
+  onConfirmar,
+}: {
+  producto: ProductoPedible;
+  opciones: readonly AgregoPedido[];
+  onCerrar: () => void;
+  onConfirmar: (agregos: AgregoPedido[]) => void;
+}) {
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  const marcados = opciones.filter((o) => elegidos.has(o.id));
+  const unidad = precioUnitario({ price: producto.price, agregos: marcados });
+  const textoUnidad =
+    unidad !== null
+      ? formatMenuPrice(String(Math.round(unidad * 100) / 100), producto.currency)
+      : formatMenuPrice(producto.price, producto.currency);
+
+  function alternar(id: string) {
+    setElegidos((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(id)) sig.delete(id);
+      else sig.add(id);
+      return sig;
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={(abierto) => !abierto && onCerrar()}>
+      <DialogContent className="flex max-h-[calc(100dvh-32px)] flex-col">
+        <DialogHeader className="shrink-0 pr-gap-lg">
+          <DialogTitle>{producto.name}</DialogTitle>
+          <DialogDescription>
+            {producto.description?.trim() || "Elige los agregos que quieras."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {producto.image && (
+          <div className="relative h-[140px] w-full shrink-0 overflow-hidden rounded-2xl bg-sand-deep">
+            <Image
+              src={producto.image}
+              alt={producto.name}
+              fill
+              sizes="(min-width: 640px) 440px, 100vw"
+              className="object-cover"
+            />
+          </div>
+        )}
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <p className="mb-gap-xs font-lv-display text-meta font-semibold uppercase tracking-[0.08em] text-ink-soft/60">
+            Agregos
+          </p>
+          <ul className="flex flex-col">
+            {opciones.map((opcion) => {
+              const activo = elegidos.has(opcion.id);
+              return (
+                <li key={opcion.id} className="border-b border-ink/5 last:border-b-0">
+                  <label className="flex min-h-12 cursor-pointer items-center gap-gap-sm py-[6px]">
+                    <input
+                      type="checkbox"
+                      checked={activo}
+                      onChange={() => alternar(opcion.id)}
+                      className="size-5 shrink-0 accent-verde-600"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-small text-ink">
+                      {opcion.name}
+                    </span>
+                    <span className="shrink-0 font-lv-display text-small font-semibold text-ink">
+                      +{formatMenuPrice(opcion.price, opcion.currency)}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <DialogFooter className="shrink-0">
+          <button
+            type="button"
+            onClick={() => onConfirmar(marcados)}
+            className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-gap-xs rounded-full bg-verde-400 px-gap-md font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300 active:scale-[0.98]"
+          >
+            <ShoppingCart size={17} strokeWidth={2} className="shrink-0" />
+            Añadir al pedido · {textoUnidad}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

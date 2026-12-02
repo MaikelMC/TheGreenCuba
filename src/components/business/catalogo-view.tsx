@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { clsx } from "clsx";
 import { mensajeDeRed } from "@/lib/errores-red";
+import { esAgrego } from "@/lib/agregos";
 import {
   Ellipsis,
   Eye,
@@ -660,16 +661,25 @@ export function CatalogoView({
 
   /** Una acción sobre los seleccionados: una operación por producto. */
   const aplicarLote = useCallback(
-    async (cambios: Partial<UserPlaceMenuItem>, texto: string) => {
+    async (
+      cambios: Partial<UserPlaceMenuItem>,
+      texto: string,
+      /** Solo a los seleccionados que pasen esto (los agregos no llevan agregos). */
+      admite: (item: UserPlaceMenuItem) => boolean = () => true,
+    ) => {
       if (!seleccion || seleccion.size === 0 || enLote) return;
-      setEnLote(true);
       const actualizar = items
-        .filter((item) => item.id && seleccion.has(item.id))
+        .filter((item) => item.id && seleccion.has(item.id) && admite(item))
         .map((item) => ({
           id: item.id!,
           ...(item.version !== undefined ? { version: item.version } : {}),
           cambios,
         }));
+      if (actualizar.length === 0) {
+        toast.info("Ninguno de los seleccionados admite este cambio.");
+        return;
+      }
+      setEnLote(true);
       const resultado = await enviar({ ...OPS_VACIAS, actualizar });
       setEnLote(false);
       if (!resultado.ok) {
@@ -1053,6 +1063,26 @@ export function CatalogoView({
             >
               Mostrar
             </BotonSecundario>
+            {/* Los agregos mismos (categoría «Agregos») se saltan: un agrego no
+                lleva agregos. */}
+            <BotonSecundario
+              className="shrink-0"
+              disabled={enLote}
+              onClick={() =>
+                void aplicarLote({ admiteAgregos: true }, "pueden llevar agregos", (item) => !esAgrego(item))
+              }
+            >
+              Agregos
+            </BotonSecundario>
+            <BotonSecundario
+              className="shrink-0"
+              disabled={enLote}
+              onClick={() =>
+                void aplicarLote({ admiteAgregos: false }, "ya no llevan agregos", (item) => !esAgrego(item))
+              }
+            >
+              Sin agregos
+            </BotonSecundario>
           </div>
           <div className="flex gap-gap-xs">
             <input
@@ -1352,6 +1382,7 @@ function FilaCarta({
             {item.description ? ` · ${item.description}` : ""}
           </span>
         </span>
+        {item.admiteAgregos && <Chapita tono="neutra">Con agregos</Chapita>}
         {item.oculto && <Chapita tono="neutra">Oculto</Chapita>}
         {estaAgotado(item) && <Chapita tono="ambar">Agotado</Chapita>}
       </button>
@@ -1642,6 +1673,25 @@ function FilaProducto({
                 </details>
               )}
           </div>
+          {/* Los agregos (jamón, queso extra…) son productos de la categoría
+              «Agregos»; esta casilla dice a qué productos principales se les
+              ofrecen. Un agrego no lleva agregos, así que ahí no sale. */}
+          {!esAgrego(item) && (
+            <label className="flex w-full cursor-pointer items-start gap-gap-xs">
+              <input
+                type="checkbox"
+                checked={item.admiteAgregos === true}
+                onChange={(e) => onPatch(id, { admiteAgregos: e.target.checked || undefined })}
+                className="mt-[3px] size-4 shrink-0 accent-verde-600"
+              />
+              <span className="min-w-0 text-small leading-snug text-ink">
+                Puede llevar agregos
+                <span className="block text-meta text-ink-soft/75">
+                  Al pedirlo, el cliente elige entre los productos de tu categoría «Agregos».
+                </span>
+              </span>
+            </label>
+          )}
           {item.tag && (
             <span
               className={cn(

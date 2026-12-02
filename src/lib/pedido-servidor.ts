@@ -27,6 +27,7 @@
 import { estaAgotado } from "./disponibilidad";
 import { ofertaDe, parsePrecio, precioConOferta } from "./ofertas";
 import { precioDeLinea, type LineaPedido } from "./pedido";
+import { esAgrego, type AgregoPedido } from "./agregos";
 import { convertirPrecio } from "./productos";
 import type { UserPlaceMenuItem, UserPlaceOferta } from "./places-store";
 
@@ -35,7 +36,8 @@ export type MotivoRevision =
   | "oculto"
   | "agotado"
   | "precio_cambio"
-  | "sin_precio";
+  | "sin_precio"
+  | "agrego_invalido";
 
 /** Sin acentos y en minúsculas: «Café» y «cafe» son el mismo producto. */
 function normalizar(texto: string): string {
@@ -73,6 +75,54 @@ function textoPrecio(valor: number): string {
 }
 
 /**
+ * Los agregos de una línea contrastados con la carta.
+ *
+ * Cada uno tiene que existir, ser de verdad un agrego (categoría «Agregos»),
+ * estar visible y disponible, ser de la moneda del producto y colgar de un
+ * producto que los admita. Lo que no cuadra no se descarta —el cliente ya
+ * pidió y el dueño decide—: se deja la línea como llegó y se marca
+ * `agrego_invalido`. Lo que sí cuadra se guarda con el precio del servidor, y
+ * si no coincide con el que vio el cliente se marca `precio_cambio`.
+ */
+function revisarAgregos(
+  agregos: readonly AgregoPedido[],
+  producto: UserPlaceMenuItem,
+  porId: Map<string, UserPlaceMenuItem>,
+  ofertas: UserPlaceOferta[],
+  ahora: number,
+  motivos: Set<MotivoRevision>,
+): AgregoPedido[] {
+  return agregos.map((agrego) => {
+    const real = porId.get(agrego.id);
+    const valido =
+      real !== undefined &&
+      producto.admiteAgregos === true &&
+      !esAgrego(producto) &&
+      esAgrego(real) &&
+      !real.oculto &&
+      !estaAgotado(real, ahora) &&
+      real.currency === producto.currency;
+    if (!valido) {
+      motivos.add("agrego_invalido");
+      return agrego;
+    }
+    const servidor = precioDelServidor(real, ofertas, ahora);
+    if (servidor === null) {
+      motivos.add("agrego_invalido");
+      return { ...agrego, name: real.name };
+    }
+    const cliente = precioDeLinea(agrego.price);
+    if (cliente === null || !mismoPrecio(cliente, servidor)) motivos.add("precio_cambio");
+    return {
+      id: agrego.id,
+      name: real.name,
+      price: textoPrecio(servidor),
+      currency: real.currency,
+    };
+  });
+}
+
+/**
  * Las líneas con el precio del servidor y los motivos para revisar el pedido.
  *
  * Cada línea se busca por id y, si no aparece, por nombre (un carrito guardado
@@ -97,10 +147,15 @@ export function revisarPedido(
     if (producto.oculto) motivos.add("oculto");
     if (estaAgotado(producto, ahora)) motivos.add("agotado");
 
+    const agregos = linea.agregos?.length
+      ? revisarAgregos(linea.agregos, producto, porId, ofertas, ahora, motivos)
+      : undefined;
+    const conAgregos = agregos ? { agregos } : {};
+
     const servidor = precioDelServidor(producto, ofertas, ahora);
     if (servidor === null) {
       motivos.add("sin_precio");
-      return { ...linea, id: producto.id ?? linea.id, currency: producto.currency };
+      return { ...linea, ...conAgregos, id: producto.id ?? linea.id, currency: producto.currency };
     }
 
     const cliente = precioDeLinea(linea.price);
@@ -109,6 +164,7 @@ export function revisarPedido(
     if (cambio) motivos.add("precio_cambio");
     return {
       ...linea,
+      ...conAgregos,
       id: producto.id ?? linea.id,
       price: textoPrecio(servidor),
       currency: producto.currency,

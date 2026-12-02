@@ -87,3 +87,59 @@ test("un carrito viejo con ids de antes encuentra el producto por su nombre", ()
   assert.deepEqual(r.motivos, []);
   assert.equal(r.lineas[0]!.id, "estable");
 });
+
+/* ── Agregos ────────────────────────────────────────────────────────────── */
+
+const taco = () =>
+  producto({ id: "t", name: "Taco de queso", price: "2000", category: "Tacos", admiteAgregos: true });
+const jamon = (extra: Partial<UserPlaceMenuItem> = {}) =>
+  producto({ id: "j", name: "Jamón", price: "500", category: "Agregos", ...extra });
+const lineaTaco = (extra: Partial<LineaPedido> = {}) =>
+  linea({
+    id: "t",
+    name: "Taco de queso",
+    price: "2000",
+    agregos: [{ id: "j", name: "Jamón", price: "500", currency: "CUP" }],
+    ...extra,
+  });
+
+test("un agrego bien puesto no deja nada que revisar", () => {
+  const r = revisarPedido([lineaTaco()], [taco(), jamon()], [], AHORA);
+  assert.deepEqual(r.motivos, []);
+  assert.equal(r.lineas[0]!.agregos?.[0]?.price, "500");
+});
+
+test("el precio del agrego es el del servidor y el cambio se marca", () => {
+  const r = revisarPedido(
+    [lineaTaco({ agregos: [{ id: "j", name: "Jamón", price: "100", currency: "CUP" }] })],
+    [taco(), jamon()],
+    [],
+    AHORA,
+  );
+  assert.deepEqual(r.motivos, ["precio_cambio"]);
+  assert.equal(r.lineas[0]!.agregos?.[0]?.price, "500");
+});
+
+test("un agrego que no existe, está agotado o no es un agrego se marca agrego_invalido", () => {
+  const motivos = (carta: UserPlaceMenuItem[]) =>
+    revisarPedido([lineaTaco()], carta, [], AHORA).motivos;
+  assert.deepEqual(motivos([taco()]), ["agrego_invalido"], "ya no existe");
+  assert.deepEqual(motivos([taco(), jamon({ disponibilidad: "agotado" })]), ["agrego_invalido"]);
+  assert.deepEqual(motivos([taco(), jamon({ oculto: true })]), ["agrego_invalido"]);
+  assert.deepEqual(motivos([taco(), jamon({ category: "Tacos" })]), ["agrego_invalido"]);
+});
+
+test("un producto que no admite agregos no los acepta", () => {
+  const r = revisarPedido(
+    [lineaTaco()],
+    [{ ...taco(), admiteAgregos: false }, jamon()],
+    [],
+    AHORA,
+  );
+  assert.deepEqual(r.motivos, ["agrego_invalido"]);
+});
+
+test("el agrego en otra moneda que el producto no vale", () => {
+  const r = revisarPedido([lineaTaco()], [taco(), jamon({ currency: "USD" })], [], AHORA);
+  assert.deepEqual(r.motivos, ["agrego_invalido"]);
+});

@@ -290,6 +290,11 @@ sin sombra. El carrito usa `PedidoProvider pastilla`: barra recogida en
 pastilla flotante «Ver pedido · N productos».
 `DelMenu` (`ficha/del-menu.tsx`): tira deslizable de 8 productos.
 
+### Agregos (modal y marca)
+**Archivos**: `src/components/menu/marca-agregos.tsx`, `ModalAgregos` en `src/components/menu/pedido-whatsapp.tsx`.
+`MarcaAgregos`: «+» en círculo y «con agregos», `text-meta text-ink-soft/75`, sin borde ni relleno (no es un botón). Sale junto al nombre en la carta `/m` y bajo la descripción en la ficha, solo en productos con `admiteAgregos` y cuando la carta tiene agregos.
+`ModalAgregos`: `Dialog` con foto, nombre, descripción, lista de casillas (`accent-verde-600`) con «+precio» y el botón primario «Añadir al pedido · precio de la unidad». Lo abre `useCarritoPedido().elegir(producto)`.
+
 ### FormSection (acordeón de formulario)
 **Archivo**: `src/components/business/form-section.tsx`
 Tarjeta plegable. Abierta: `border-verde-500 ring-verde-200/70`. Cerrada: `border-ink/5`.
