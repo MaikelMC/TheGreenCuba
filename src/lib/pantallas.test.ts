@@ -5,11 +5,13 @@ import {
   COMANDOS,
   plantillaProductos,
   preguntaCampo,
+  paginasCarta,
   preguntaCandidatos,
   textoCarta,
   textoFichaProducto,
   type ItemCarta,
 } from "./asistente";
+import { ICONO } from "./estilo-bot";
 import {
   MAX_LINEAS_PANTALLA,
   revisarPantalla,
@@ -19,7 +21,7 @@ import {
 
 /**
  * Pinta cada tipo de pantalla del bot y lo pasa por las reglas fijas de la fase
- * 4 (`pantallas.ts`).
+ * 4 (`pantallas.ts`), más la del estilo: cada pantalla abre con su emoji.
  *
  * Las de navegación y decisión se montan con los mismos botones y textos que
  * envía `asistente-server.ts`; las que nacen de una función pura —la carta, la
@@ -31,30 +33,38 @@ import {
 
 const MENU: BotonPantalla[][] = [
   [
-    { text: "Ver mi carta", callback_data: "cmd:carta" },
-    { text: "Mis estadísticas", callback_data: "cmd:stats" },
-  ],
-  [{ text: "Editar mi catálogo", callback_data: "cmd:catalogo" }],
-  [{ text: "Añadir productos", callback_data: "cmd:nuevo" }],
-  [
-    { text: "Marcar agotado", callback_data: "cmd:agotado" },
-    { text: "Marcar disponible", callback_data: "cmd:disponible" },
+    { text: `${ICONO.carta} Ver mi carta`, callback_data: "cmd:carta" },
+    { text: `${ICONO.stats} Mis estadísticas`, callback_data: "cmd:stats" },
   ],
   [
-    { text: "Abrir hoy", callback_data: "cmd:abrir" },
-    { text: "Cerrar hoy", callback_data: "cmd:cerrar" },
+    {
+      text: `${ICONO.catalogo} Editar mi catálogo`,
+      callback_data: "cmd:catalogo",
+    },
+  ],
+  [{ text: `${ICONO.nuevo} Añadir productos`, callback_data: "cmd:nuevo" }],
+  [
+    { text: `${ICONO.agotado} Marcar agotado`, callback_data: "cmd:agotado" },
+    {
+      text: `${ICONO.disponible} Marcar disponible`,
+      callback_data: "cmd:disponible",
+    },
+  ],
+  [
+    { text: `${ICONO.abrir} Abrir hoy`, callback_data: "cmd:abrir" },
+    { text: `${ICONO.cerrar} Cerrar hoy`, callback_data: "cmd:cerrar" },
   ],
 ];
 
 const MENU_PRINCIPAL: BotonPantalla = {
-  text: "Menú principal",
+  text: `${ICONO.menu} Menú principal`,
   callback_data: "m",
 };
 
 const ayudaGrupo: BotonPantalla[][] = [
   [
-    { text: "Carta", callback_data: "ayuda:carta" },
-    { text: "Negocio", callback_data: "ayuda:negocio" },
+    { text: `${ICONO.carta} Carta`, callback_data: "ayuda:carta" },
+    { text: `${ICONO.stats} Negocio`, callback_data: "ayuda:negocio" },
   ],
   [MENU_PRINCIPAL],
 ];
@@ -91,25 +101,22 @@ if (!campoPrecio) throw new Error("falta el campo de precio");
 const PANTALLAS: Pantalla[] = [
   {
     nombre: "menú principal",
-    texto: "¿Qué quieres hacer?",
+    texto: `${ICONO.menu} ¿Qué quieres hacer?`,
     botones: MENU,
   },
   {
     nombre: "saludo",
-    texto:
-      "¡Hola! Soy el asistente de Café Vista. Dime qué necesitas o toca un botón:",
+    texto: `${ICONO.saludo} ¡Hola! Soy el asistente de Café Vista.\nDime qué necesitas o toca un botón:`,
     botones: MENU,
   },
   {
     nombre: "sin vínculo",
-    texto:
-      "Este chat no está unido a ningún negocio. Pide el código en el panel y mándame /start CODIGO.",
-    botones: [[{ text: "Ver el menú", callback_data: "m" }]],
+    texto: `${ICONO.enlace} Este chat no está unido a ningún negocio. Pide el código en el panel y mándame /start CODIGO.`,
+    botones: [[{ text: `${ICONO.menu} Ver el menú`, callback_data: "m" }]],
   },
   {
     nombre: "ayuda",
-    texto:
-      "¿Qué puedo hacer? Elige un grupo.\nCasi todo lo que cambies lo puedes deshacer.",
+    texto: `${ICONO.ayuda} ¿Qué puedo hacer?\nElige un grupo. Casi todo se deshace.`,
     botones: ayudaGrupo,
   },
   {
@@ -119,20 +126,23 @@ const PANTALLAS: Pantalla[] = [
       "/agotado — Marca un producto.",
       "/disponible — Lo vuelve a poner.",
       "/nuevo — Añade productos.",
-    ]
-      .map((linea) => linea)
-      .join("\n"),
+    ].join("\n"),
     botones: [
-      [{ text: "Volver a la ayuda", callback_data: "ayuda" }],
+      [{ text: `${ICONO.volver} Volver a la ayuda`, callback_data: "ayuda" }],
       [MENU_PRINCIPAL],
     ],
   },
   {
     nombre: "no te entendí",
-    texto: "No te entendí. Prueba a decírmelo más corto, o toca un botón:",
+    texto: `${ICONO.noEntendi} No te entendí. Prueba «se acabó pan» o «pon café a 30», o toca un botón:`,
     botones: [
-      [{ text: "Ver carta", callback_data: "cmd:carta" }],
-      [{ text: "Marcar agotado", callback_data: "cmd:agotado" }],
+      [{ text: `${ICONO.carta} Ver carta`, callback_data: "cmd:carta" }],
+      [
+        {
+          text: `${ICONO.agotado} Marcar agotado`,
+          callback_data: "cmd:agotado",
+        },
+      ],
       [MENU_PRINCIPAL],
     ],
   },
@@ -142,7 +152,7 @@ const PANTALLAS: Pantalla[] = [
     botones: [
       [{ text: "Café americano", callback_data: "i:p1" }],
       [{ text: "Café con leche", callback_data: "i:p2" }],
-      [{ text: "Cancelar", callback_data: "z:log1" }],
+      [{ text: `${ICONO.volver} Cancelar`, callback_data: "z:log1" }],
       [MENU_PRINCIPAL],
     ],
   },
@@ -150,13 +160,13 @@ const PANTALLAS: Pantalla[] = [
     nombre: "pregunta de un campo",
     texto: preguntaCampo(campoPrecio, "Café americano", "50 CUP"),
     botones: [
-      [{ text: "Volver al producto", callback_data: "i:p1" }],
+      [{ text: `${ICONO.volver} Volver al producto`, callback_data: "i:p1" }],
       [MENU_PRINCIPAL],
     ],
   },
   {
     nombre: "menú de alta",
-    texto: "¿Cómo quieres añadir productos?",
+    texto: `${ICONO.nuevo} ¿Cómo quieres añadir productos?`,
     botones: [
       [{ text: "Uno a paso, con botones", callback_data: "a" }],
       [{ text: "Varios de una vez, pegando una lista", callback_data: "a:p" }],
@@ -165,22 +175,25 @@ const PANTALLAS: Pantalla[] = [
   },
   {
     nombre: "estado de cocina",
-    texto: "Estado cocina: abierta hasta las 22:00.",
+    texto: `${ICONO.cocina} Cocina: abierta hasta las 22:00.`,
     botones: [
       [
-        { text: "Abrir cocina", callback_data: "cocina:abrir" },
-        { text: "Cerrar 1h", callback_data: "cocina:1h" },
+        { text: `${ICONO.abrir} Abrir cocina`, callback_data: "cocina:abrir" },
+        { text: `${ICONO.cerrar} Cerrar 1 hora`, callback_data: "cocina:1h" },
       ],
       [
-        { text: "Cerrar 2h", callback_data: "cocina:2h" },
-        { text: "Cerrar (indefinido)", callback_data: "cocina:cerrar" },
+        { text: `${ICONO.cerrar} Cerrar 2 horas`, callback_data: "cocina:2h" },
+        {
+          text: `${ICONO.cerrar} Sin hora de vuelta`,
+          callback_data: "cocina:cerrar",
+        },
       ],
       [MENU_PRINCIPAL],
     ],
   },
   {
     nombre: "lista de productos por estado",
-    texto: "¿Qué se acabó? Toca el producto (1–5 de 12):",
+    texto: `${ICONO.agotado} ¿Qué se acabó? Toca uno (1–5 de 12):`,
     botones: [
       [{ text: "Café americano", callback_data: "d:agotado:p1" }],
       [
@@ -192,7 +205,7 @@ const PANTALLAS: Pantalla[] = [
   },
   {
     nombre: "confirmación de precio",
-    texto: "«Café americano» cuesta hoy 50 CUP. ¿Lo cambio a 1500 CUP?",
+    texto: `${ICONO.precio} «Café americano» cuesta hoy 50 CUP. ¿Lo cambio a 1500 CUP?`,
     botones: [
       [{ text: "Sí, cambiar a 1500 CUP", callback_data: "y:log1" }],
       [{ text: "No, dejarlo en 50 CUP", callback_data: "n:log1" }],
@@ -201,26 +214,35 @@ const PANTALLAS: Pantalla[] = [
   },
   {
     nombre: "resultado con deshacer",
-    texto: "Listo: «Café americano» ahora cuesta 1500 CUP.",
+    texto: `${ICONO.listo} Listo: «Café americano» ahora cuesta 1500 CUP.`,
     botones: [
-      [{ text: "Deshacer", callback_data: "u:log1" }],
-      [{ text: "Volver al producto", callback_data: "i:p1" }],
+      [{ text: `${ICONO.deshacer} Deshacer`, callback_data: "u:log1" }],
+      [{ text: `${ICONO.volver} Volver al producto`, callback_data: "i:p1" }],
       [MENU_PRINCIPAL],
     ],
   },
   {
     nombre: "límite del pack",
-    texto:
-      "Entender frases libres no está en tu pack. Si lo quieres, te lo añadimos.",
+    texto: `${ICONO.aviso} Entender frases libres no está en tu pack. Si lo quieres, te lo añadimos.`,
     botones: [
       [
         {
-          text: "Pedirlo por WhatsApp",
+          text: `${ICONO.whatsapp} Pedirlo por WhatsApp`,
           url: "https://wa.me/5355336238",
         },
       ],
       [MENU_PRINCIPAL],
     ],
+  },
+  {
+    nombre: "estadísticas",
+    texto: `${ICONO.stats} Tu ficha, hoy\n${ICONO.vistas} 120 visitas · ${ICONO.guardados} 8 guardados\n${ICONO.resenas} 5 reseñas · ${ICONO.fotos} 3 fotos`,
+    botones: [[MENU_PRINCIPAL]],
+  },
+  {
+    nombre: "tarjeta de cliente frecuente",
+    texto: `${ICONO.tarjeta} Tarjeta de 512••••67\n${ICONO.sello} 3 de 10 sellos · ciclo 2\n• 5 · café gratis · faltan 2`,
+    botones: [[MENU_PRINCIPAL]],
   },
 ];
 
@@ -228,9 +250,15 @@ const PANTALLAS: Pantalla[] = [
 const PANTALLAS_DE_DATOS: Pantalla[] = [
   {
     nombre: "carta",
-    texto: textoCarta(productos),
+    texto: paginasCarta(productos, 1_000)[0] ?? "",
     botones: [
-      [{ text: "Abrir mi carta", url: "https://laverde.cu/place/cafe" }],
+      [{ text: `${ICONO.carta} Ver el resto`, callback_data: "ca:1" }],
+      [
+        {
+          text: `${ICONO.enlace} Abrir mi carta`,
+          url: "https://laverde.cu/place/cafe",
+        },
+      ],
       [MENU_PRINCIPAL],
     ],
   },
@@ -238,7 +266,12 @@ const PANTALLAS_DE_DATOS: Pantalla[] = [
     nombre: "ficha de producto",
     texto: textoFichaProducto(productos[0]!, true),
     botones: [
-      [{ text: "Marcar disponible", callback_data: "d:disponible:p1" }],
+      [
+        {
+          text: `${ICONO.disponible} Marcar disponible`,
+          callback_data: "d:disponible:p1",
+        },
+      ],
       [MENU_PRINCIPAL],
     ],
   },
@@ -246,7 +279,7 @@ const PANTALLAS_DE_DATOS: Pantalla[] = [
     nombre: "plantilla de productos",
     texto: plantillaProductos(),
     botones: [
-      [{ text: "Cancelar", callback_data: "z:log1" }],
+      [{ text: `${ICONO.volver} Cancelar`, callback_data: "z:log1" }],
       [MENU_PRINCIPAL],
     ],
   },
@@ -262,6 +295,32 @@ test("las pantallas de datos cumplen las reglas salvo el tope de líneas", () =>
     revisarPantalla(pantalla, { maxLineas: Number.POSITIVE_INFINITY }),
   );
   assert.deepEqual(fallos, []);
+});
+
+test("la carta no repite descripciones ni separa un producto en dos líneas", () => {
+  const texto = textoCarta([
+    {
+      name: "Pan de casa",
+      description: "Masa madre",
+      price: "120",
+      currency: "CUP",
+    },
+    { name: "Café", price: "50", currency: "CUP" },
+  ]);
+  assert.doesNotMatch(texto, /Masa madre/);
+  assert.match(texto, /• Pan de casa — 120 CUP/);
+});
+
+test("un producto agotado se ve en su línea", () => {
+  const texto = textoCarta([
+    {
+      name: "Torta",
+      price: "200",
+      currency: "CUP",
+      disponibilidad: "agotado",
+    },
+  ]);
+  assert.match(texto, /• Torta — 200 CUP · 🚫 agotado/);
 });
 
 test("las listas de ayuda no pasan de cinco líneas", () => {
@@ -288,26 +347,39 @@ test("el revisor detecta cada regla rota", () => {
   assert.ok(
     rota({
       nombre: "larga",
-      texto: "1\n2\n3\n4\n5\n6",
+      texto: `${ICONO.menu} 1\n2\n3\n4\n5\n6`,
       botones: [[MENU_PRINCIPAL]],
     }),
   );
-  assert.ok(rota({ nombre: "sin salida", texto: "Hola.", botones: [] }));
+  assert.ok(
+    rota({ nombre: "sin salida", texto: `${ICONO.menu} Hola.`, botones: [] }),
+  );
   assert.ok(
     rota({
       nombre: "flecha",
-      texto: "Hola.",
+      texto: `${ICONO.menu} Hola.`,
       botones: [[{ text: "← Menú", callback_data: "m" }]],
     }),
   );
   assert.ok(
     rota({
       nombre: "seco",
-      texto: "Hola.",
+      texto: `${ICONO.menu} Hola.`,
       botones: [[{ text: "Sí", callback_data: "y:1" }]],
     }),
   );
   assert.ok(
-    rota({ nombre: "formato", texto: "*Hola.*", botones: [[MENU_PRINCIPAL]] }),
+    rota({
+      nombre: "formato",
+      texto: "*Hola.*",
+      botones: [[MENU_PRINCIPAL]],
+    }),
+  );
+  assert.ok(
+    rota({
+      nombre: "sin emoji",
+      texto: "Hola.",
+      botones: [[MENU_PRINCIPAL]],
+    }),
   );
 });

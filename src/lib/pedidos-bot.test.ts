@@ -32,7 +32,7 @@ test("el aviso lleva código, entrega, líneas y total", () => {
   const texto = textoAvisoPedido(pedido("A1B2", [linea("Pan de casa", 2)]));
   assert.equal(
     texto,
-    "🛵 Pedido nuevo #A1B2 · Domicilio a Vista Alegre\n• Pan de casa ×2\nTotal: 200 CUP",
+    "🛵 Pedido nuevo #A1B2 · Domicilio a Vista Alegre\n• Pan de casa ×2\n💰 Total: 200 CUP",
   );
 });
 
@@ -69,7 +69,9 @@ test("la ráfaga va en una línea por pedido, con tope", () => {
   assert.equal(lineas[0], "🛵 6 pedidos nuevos");
   assert.equal(lineas.length, 5);
   assert.equal(lineas.at(-1), "y 3 más");
-  assert.ok(lineas[1]?.startsWith("#A1 · Domicilio a Vista Alegre — 100 CUP"));
+  assert.ok(
+    lineas[1]?.startsWith("• #A1 · Domicilio a Vista Alegre · 100 CUP"),
+  );
 });
 
 test("los enlaces del panel llevan negocio y sección", () => {

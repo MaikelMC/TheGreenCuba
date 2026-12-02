@@ -22,7 +22,10 @@ import {
   similitudJaccard,
   similitudProducto,
   sinArticulo,
+  paginasCarta,
+  PRODUCTOS_POR_PAGINA,
   textoCarta,
+  type ItemCarta,
   recortarEtiqueta,
   CARTA_MAX_CHARS,
   HERRAMIENTAS_IA,
@@ -367,8 +370,11 @@ test("reconoce pedir el alta de productos y el borrado por nombre", () => {
 
 test("la plantilla enseña los campos y el aviso de la foto", () => {
   const texto = plantillaProductos();
-  assert.match(texto, /Nombre \| Descripción \| Precio \| Moneda \| Categoría \| Etiqueta/);
-  assert.match(texto, /panel de tu negocio/);
+  assert.match(
+    texto,
+    /Nombre \| Descripción \| Precio \| Moneda \| Categoría \| Etiqueta/,
+  );
+  assert.match(texto, /fotos van desde el panel/);
 });
 
 test("parsearProductos lee varias líneas y salta la cabecera", () => {
@@ -402,9 +408,7 @@ test("parsearProductos rechaza lo que no es una lista", () => {
   assert.equal(parsearProductos("se acabó el pan"), null);
   assert.equal(parsearProductos(""), null);
   assert.equal(
-    parsearProductos(
-      "Mira:\nPan | 25 CUP\nEso es todo, gracias",
-    ),
+    parsearProductos("Mira:\nPan | 25 CUP\nEso es todo, gracias"),
     null,
   );
 });
@@ -521,7 +525,10 @@ test("pide confirmación si afecta a muchos productos o a precio/horario", () =>
 /* ── cambioDePrecioRaro ─────────────────────────────────────────── */
 
 test("un precio que cambia poco se aplica sin preguntar", () => {
-  assert.equal(cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "55"), false);
+  assert.equal(
+    cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "55"),
+    false,
+  );
   assert.equal(
     cambioDePrecioRaro({ precio: "50", moneda: "CUP" }, "55 CUP"),
     false,
@@ -574,7 +581,7 @@ test("recortarEtiqueta corta y avisa con puntos suspensivos", () => {
 test("la pregunta de los candidatos repite lo escrito, recortado", () => {
   assert.equal(
     preguntaCandidatos("café"),
-    "No sé a cuál te refieres con «café». Toca el que sea:",
+    "🤔 No sé a cuál te refieres con «café». Toca el que sea:",
   );
   const larga = preguntaCandidatos("x".repeat(200));
   assert.ok(larga.includes("…"));
@@ -644,9 +651,12 @@ test("textoCarta lista nombre, precio y estado, uno por línea", () => {
     ],
     1_000,
   );
-  assert.match(texto, /1\. Pan de queso — 25 CUP/);
-  assert.match(texto, /2\. Café de especialidad — 150 CUP · agotado/);
-  assert.match(texto, /3\. Sin precio/);
+  assert.match(texto, /• Pan de queso — 25 CUP/);
+  assert.match(texto, /• Café de especialidad — 150 CUP · 🚫 agotado/);
+  assert.match(texto, /• Sin precio/);
+  /* Una línea por producto, sin la descripción: es lo que hace escaneable la
+     carta. La descripción vive en la ficha. */
+  assert.equal(texto.split("\n").length, 5);
 });
 
 test("textoCarta respeta el fin del agotado", () => {
@@ -668,7 +678,7 @@ test("textoCarta respeta el fin del agotado", () => {
 });
 
 test("textoCarta dice cuándo la carta está vacía", () => {
-  assert.match(textoCarta([]), /todavía no tiene productos/i);
+  assert.match(textoCarta([]), /Tu carta está vacía/);
 });
 
 test("textoCarta nunca se pasa del tope de Telegram", () => {
@@ -684,6 +694,84 @@ test("textoCarta nunca se pasa del tope de Telegram", () => {
     `demasiado largo: ${texto.length}`,
   );
   assert.match(texto, /más\./);
+});
+
+/* ── la carta por páginas (2.7) ─────────────────────────────────── */
+
+/** 42 productos en cuatro categorías, repartidos como una carta de verdad. */
+function cartaLarga(): ItemCarta[] {
+  const tamanos = [10, 11, 11, 10];
+  const nombres = ["Panadería", "Bebidas", "Postres", "Comida"];
+  return tamanos.flatMap((cuantos, c) =>
+    Array.from({ length: cuantos }, (_, i) => ({
+      name: `${nombres[c]} ${i + 1}`,
+      price: "100",
+      currency: "CUP",
+      category: nombres[c],
+    })),
+  );
+}
+
+test("con 42 productos la carta se ve entera sin escribir y sin /agotado", () => {
+  const paginas = paginasCarta(cartaLarga(), 1_000);
+  assert.ok(paginas.length > 1, "debería paginarse");
+
+  for (const pagina of paginas) {
+    assert.doesNotMatch(pagina, /\/agotado/);
+  }
+
+  /* Todos los productos, una vez cada uno, y el total en el titular. */
+  const lineas = paginas.flatMap((pagina) =>
+    pagina.split("\n").filter((linea) => linea.startsWith("• ")),
+  );
+  assert.equal(lineas.length, 42);
+  assert.equal(new Set(lineas).size, 42);
+  for (const pagina of paginas) {
+    assert.match(pagina, /^🍽 Tu carta · 42 productos/);
+  }
+});
+
+test("ninguna categoría se parte si cabe entera en una página", () => {
+  const paginas = paginasCarta(cartaLarga(), 1_000);
+  /* Las cuatro categorías son menores que una página: cada una empieza en una
+     página y no continúa en la siguiente. */
+  for (const pagina of paginas) {
+    assert.doesNotMatch(pagina, /\(cont\.\)/);
+    assert.equal(pagina.split("\n").filter((l) => l.startsWith("🗂")).length, 1);
+  }
+  assert.equal(paginas.length, 4);
+});
+
+test("una categoría que no cabe sola se parte diciéndolo", () => {
+  const items = Array.from({ length: 30 }, (_, i) => ({
+    name: `Producto ${i + 1}`,
+    price: "10",
+    currency: "CUP",
+    category: "Bebidas",
+  }));
+  const paginas = paginasCarta(items, 1_000);
+  assert.ok(paginas.length > 1);
+  assert.match(paginas[1] ?? "", /Bebidas \(cont\.\)/);
+
+  const lineas = paginas.flatMap((p) =>
+    p.split("\n").filter((l) => l.startsWith("• ")),
+  );
+  assert.equal(lineas.length, 30);
+});
+
+test("con pocos productos hay una sola página y sin pie de página", () => {
+  const paginas = paginasCarta([
+    { name: "Pan", price: "25", currency: "CUP", category: "Panadería" },
+  ]);
+  assert.equal(paginas.length, 1);
+  assert.doesNotMatch(paginas[0] ?? "", /Página 1 de/);
+});
+
+test("una página nunca pasa de los productos que caben", () => {
+  for (const pagina of paginasCarta(cartaLarga(), 1_000)) {
+    const productos = pagina.split("\n").filter((l) => l.startsWith("• "));
+    assert.ok(productos.length <= PRODUCTOS_POR_PAGINA);
+  }
 });
 
 /* ── categorías ─────────────────────────────────────────────────── */
@@ -777,18 +865,17 @@ test("la ficha enseña todos los datos y marca los vacíos", () => {
     },
     true,
   );
-  assert.match(texto, /Pan de queso/);
-  assert.match(texto, /Estado: agotado/);
-  assert.match(texto, /Descripción: —/);
-  assert.match(texto, /Precio: 25 CUP/);
-  assert.match(texto, /Categoría: —/);
+  assert.match(texto, /🍽 Pan de queso/);
+  assert.match(texto, /🚫 Agotado/);
+  assert.match(texto, /📝 —/);
+  assert.match(texto, /💵 25 CUP/);
+  assert.match(texto, /🗂 —/);
+  /* Cuatro líneas: titular, precio con categoría, estado y descripción. */
+  assert.equal(texto.split("\n").length, 4);
 });
 
 test("valorDeCampo devuelve lo que hay hoy en el campo", () => {
-  assert.equal(
-    valorDeCampo({ name: "Pan", price: "25" }, "price"),
-    "25",
-  );
+  assert.equal(valorDeCampo({ name: "Pan", price: "25" }, "price"), "25");
   assert.equal(valorDeCampo({ name: "Pan" }, "tag"), "");
 });
 

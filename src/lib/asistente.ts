@@ -8,6 +8,7 @@
  */
 
 import { estaAgotado } from "@/lib/disponibilidad";
+import { ICONO } from "@/lib/estilo-bot";
 import { convertirPrecio } from "@/lib/productos";
 
 /* ── constantes ─────────────────────────────────────────────────────────── */
@@ -369,7 +370,7 @@ export function comandosTelegram(): Array<{
  * Recorta lo que escribió el dueño: si venía en una frase larga, devolverla
  * entera convertiría el mensaje en un eco. */
 export function preguntaCandidatos(escrito: string): string {
-  return `No sé a cuál te refieres con «${recortarEtiqueta(escrito.trim(), 40)}». Toca el que sea:`;
+  return `${ICONO.noEntendi} No sé a cuál te refieres con «${recortarEtiqueta(escrito.trim(), 40)}». Toca el que sea:`;
 }
 
 /* ── índice de intención (regex) ─────────────────────────────────── */
@@ -499,7 +500,8 @@ export function intencionDeTexto(texto: string): Intencion | null {
 
   /* Los dos verbos de carta van primero: «agregar un producto» y «elimina el
      pan» no comparten forma con las frases de disponibilidad o precio. */
-  if (PATRONES_NUEVO.some((rx) => rx.test(t))) return { tipo: "nuevo_producto" };
+  if (PATRONES_NUEVO.some((rx) => rx.test(t)))
+    return { tipo: "nuevo_producto" };
 
   const eliminar = primerTexto(PATRONES_ELIMINAR, t);
   if (eliminar) return { tipo: "eliminar_producto", producto: eliminar };
@@ -751,84 +753,190 @@ export interface ItemCarta {
 /** Con margen bajo los 4096 de Telegram, que cuentan bytes y no caracteres. */
 export const CARTA_MAX_CHARS: number = 3500;
 
-/** Una entrada de la carta: `3. Torta de chocolate — 200 CUP · agotado`, con la
- * descripción debajo y sangrada. La descripción se recorta a una línea: es un
- * adorno en este mensaje, no el mensaje. */
-function lineaCarta(
-  item: ItemCarta,
-  n: number,
-  ahora: number,
-  conDescripcion: boolean,
-): string {
+/** Una entrada de la carta: `• Torta de chocolate — 200 CUP · 🚫 agotado`.
+ *
+ * Sin número y sin descripción. El número no se usa para nada —no hay ningún
+ * `/1`— y la descripción era el renglón que convertía una carta de doce
+ * productos en una pared: está en la ficha, que es donde se va a mirarla. Lo que
+ * queda es nombre, precio y estado, que es lo que se viene a ver aquí. */
+function lineaCarta(item: ItemCarta, ahora: number): string {
   const precio = [item.price?.trim(), item.currency?.trim()]
     .filter(Boolean)
     .join(" ");
   const marcas = [
-    estaAgotado(item, ahora) ? "agotado" : "",
-    item.tag?.trim() ?? "",
+    estaAgotado(item, ahora) ? `${ICONO.agotado} agotado` : "",
+    item.tag?.trim() ? `${ICONO.etiqueta} ${item.tag.trim()}` : "",
   ].filter(Boolean);
 
-  let linea = `${n}. ${item.name.trim()}`;
+  let linea = `• ${item.name.trim()}`;
   if (precio) linea += ` — ${precio}`;
   if (marcas.length > 0) linea += ` · ${marcas.join(" · ")}`;
-
-  if (!conDescripcion) return linea;
-  const suelta = (item.description ?? "").trim().replace(LIMPIAR_SPACIO, " ");
-  if (!suelta) return linea;
-  return `${linea}\n   ${recortarEtiqueta(suelta, 120)}`;
+  return linea;
 }
 
 /**
- * La carta entera en un mensaje.
+ * La carta en un mensaje: un titular de una línea y una línea por producto.
  *
- * Si no cabe se sacrifica por este orden: primero las descripciones —el precio y
- * el «agotado» importan más—, y solo si aun así no cabe se corta la lista y se
- * dice cuántos quedaron fuera. Nunca se manda un mensaje que Telegram vaya a
- * rechazar por largo.
+ * Antes cada producto podía llevar su descripción debajo, así que la misma carta
+ * se leía como un párrafo. Ahora es una lista escaneable: se busca el producto
+ * con el ojo y se ve el precio y el «agotado» en la misma línea.
+ *
+ * El tope sigue siendo el de Telegram —rechaza el mensaje entero, no lo corta—:
+ * si la carta es enorme se dice cuántos quedaron fuera y se manda a `/agotado`,
+ * que la enseña con botones.
  */
 export function textoCarta(
   items: readonly ItemCarta[],
   ahora: number = Date.now(),
 ): string {
   if (items.length === 0) {
-    return "Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos desde aquí y luego /carta otra vez.";
+    return [
+      `${ICONO.carta} Tu carta está vacía`,
+      "Mándame /nuevo y la llenamos con botones.",
+    ].join("\n");
   }
 
   const cuantos =
     items.length === 1 ? "1 producto" : `${items.length} productos`;
-  const cabecera = `Esta es tu carta, con ${cuantos}:`;
-  const arma = (conDescripcion: boolean) =>
-    [
-      cabecera,
-      "",
-      items
-        .map((it, i) => lineaCarta(it, i + 1, ahora, conDescripcion))
-        .join("\n"),
-    ].join("\n");
-
-  const completa = arma(true);
-  if (completa.length <= CARTA_MAX_CHARS) return completa;
-
-  const sinDescripcion = arma(false);
-  if (sinDescripcion.length <= CARTA_MAX_CHARS) return sinDescripcion;
+  const cabecera = `${ICONO.carta} Tu carta · ${cuantos}`;
 
   /* El pie va aparte para poder reservarle sitio antes de cortar. */
   const dentro: string[] = [];
   let largo = cabecera.length + 2;
-  for (const [i, item] of items.entries()) {
-    const linea = lineaCarta(item, i + 1, ahora, false);
-    if (largo + linea.length + 1 > CARTA_MAX_CHARS - 60) break;
+  for (const item of items) {
+    const linea = lineaCarta(item, ahora);
+    if (largo + linea.length + 1 > CARTA_MAX_CHARS - 70) break;
     dentro.push(linea);
     largo += linea.length + 1;
   }
+  const fuera = items.length - dentro.length;
 
   return [
     cabecera,
     "",
     dentro.join("\n"),
-    "",
-    `…y ${items.length - dentro.length} más. Mándame /agotado para ver el resto con botones.`,
+    ...(fuera > 0
+      ? ["", `…y ${fuera} más. Pídeme la carta y te la paso por páginas.`]
+      : []),
   ].join("\n");
+}
+
+/** Productos por página de `/carta`.
+ *
+ * Doce llenan una pantalla de móvil sin obligar a bajar, y dejan sitio a las
+ * cabeceras de categoría y al pie. Menos páginas serían más toques; más, una
+ * lista otra vez interminable. */
+export const PRODUCTOS_POR_PAGINA = 12;
+
+/** Un bloque de la carta: el nombre de una categoría y sus líneas. */
+interface BloqueCarta {
+  nombre: string;
+  lineas: string[];
+}
+
+function bloquesDeCarta(
+  items: readonly ItemCarta[],
+  ahora: number,
+): BloqueCarta[] {
+  return categoriasDe(items).map((categoria) => ({
+    nombre: categoria.nombre,
+    lineas: categoria.indices
+      .map((indice) => items[indice])
+      .filter((item): item is ItemCarta => item !== undefined)
+      .map((item) => lineaCarta(item, ahora)),
+  }));
+}
+
+/**
+ * La carta partida en páginas, por **categorías completas**.
+ *
+ * Una categoría no se corta por la mitad salvo que ella sola no quepa en una
+ * página; entonces sí se parte, y la segunda mitad repite su cabecera con
+ * «(cont.)» para que se sepa que sigue la misma. Cortar por número de productos
+ * dejaría «Bebidas» empezando al final de una página y siguiendo en la
+ * siguiente, que es justo lo que hacen las listas que no se pueden leer.
+ *
+ * El tope de caracteres sigue ahí por Telegram, que rechaza el mensaje entero
+ * —no lo recorta— a partir de 4096.
+ */
+export function paginasCarta(
+  items: readonly ItemCarta[],
+  ahora: number = Date.now(),
+): string[] {
+  if (items.length === 0) return [textoCarta([], ahora)];
+
+  const cuantos =
+    items.length === 1 ? "1 producto" : `${items.length} productos`;
+  const cabecera = `${ICONO.carta} Tu carta · ${cuantos}`;
+  const limite = CARTA_MAX_CHARS - 200;
+
+  const paginas: string[][] = [];
+  let actual: string[] = [];
+  let productos = 0;
+  let largo = cabecera.length + 2;
+
+  const cerrar = () => {
+    if (actual.length > 0) paginas.push(actual);
+    actual = [];
+    productos = 0;
+    largo = cabecera.length + 2;
+  };
+
+  for (const bloque of bloquesDeCarta(items, ahora)) {
+    /* ¿Cabe la categoría **entera** en lo que queda de página? Se mira el bloque
+       completo, no su primera línea: si solo se mirara la primera, una categoría
+       de once podía empezar con dos huecos y seguir en la página siguiente.
+       Cuando no cabe y hay algo escrito, la categoría empieza página nueva; solo
+       se parte si ella sola no cabe en una página entera. */
+    const tamañoBloque =
+      `${ICONO.categoria} ${bloque.nombre}`.length +
+      1 +
+      bloque.lineas.reduce((total, linea) => total + linea.length + 1, 0);
+    const cabeEntera =
+      productos + bloque.lineas.length <= PRODUCTOS_POR_PAGINA &&
+      largo + tamañoBloque <= limite;
+    if (!cabeEntera && actual.length > 0) cerrar();
+
+    let pendientes = bloque.lineas;
+    let continuacion = false;
+
+    while (pendientes.length > 0) {
+      const titulo = `${ICONO.categoria} ${bloque.nombre}${continuacion ? " (cont.)" : ""}`;
+      const primera = pendientes[0] ?? "";
+      const cabe = largo + titulo.length + 1 + primera.length + 1 <= limite;
+
+      if (!cabe || productos >= PRODUCTOS_POR_PAGINA) cerrar();
+
+      actual.push(titulo);
+      largo += titulo.length + 1;
+
+      while (pendientes.length > 0) {
+        const linea = pendientes[0]!;
+        const haySitio =
+          productos < PRODUCTOS_POR_PAGINA &&
+          largo + linea.length + 1 <= limite;
+        /* Una sola línea que no cabe se manda igual: partirla es peor que
+           pasarse del presupuesto, que ya lleva margen. */
+        if (!haySitio && actual.length > 1) break;
+        actual.push(linea);
+        largo += linea.length + 1;
+        productos += 1;
+        pendientes = pendientes.slice(1);
+      }
+
+      if (pendientes.length > 0) {
+        cerrar();
+        continuacion = true;
+      }
+    }
+  }
+  cerrar();
+
+  return paginas.map((lineas, i) => {
+    const pie =
+      paginas.length > 1 ? `Página ${i + 1} de ${paginas.length}` : "";
+    return [cabecera, "", ...lineas, ...(pie ? ["", pie] : [])].join("\n");
+  });
 }
 
 /* ── categorías ───────────────────────────────────────────────────
@@ -885,12 +993,7 @@ export function categoriasDe(items: readonly ItemCarta[]): CategoriaCarta[] {
    ficha; el servidor solo pinta botones y aplica lo que llega. */
 
 export type ClaveCampo =
-  | "name"
-  | "description"
-  | "price"
-  | "currency"
-  | "category"
-  | "tag";
+  "name" | "description" | "price" | "currency" | "category" | "tag";
 
 export interface CampoCatalogo {
   /** El código que viaja en el callback (`f:<id>:p`): corto por el tope de 64. */
@@ -933,22 +1036,31 @@ export function limpiarCampo(clave: ClaveCampo, texto: string): string {
   return Array.from(limpio).slice(0, campo.max).join("");
 }
 
-/** La ficha completa del producto: todo lo que se puede cambiar, con su valor
- * de ahora. Un campo vacío se enseña como «—» para que se vea que existe. */
+/** La ficha del producto: cuatro líneas y los datos en su sitio.
+ *
+ * Antes era una lista de «Campo: valor» de ocho líneas, con el nombre y el
+ * estado en renglones distintos. Ahora el nombre es el titular, el precio va con
+ * la categoría y el estado con la etiqueta: se compara de un vistazo con el
+ * producto de al lado. Un campo vacío se enseña como «—» para que se vea que
+ * existe. */
 export function textoFichaProducto(item: ItemCarta, agotado: boolean): string {
   const valor = (v?: string) => v?.trim() || "—";
   const precio = [item.price?.trim(), item.currency?.trim()]
     .filter(Boolean)
     .join(" ");
+  const estado = agotado
+    ? `${ICONO.agotado} Agotado`
+    : `${ICONO.disponible} Disponible`;
+  const marcas = [
+    item.tag?.trim() ? `${ICONO.etiqueta} ${item.tag.trim()}` : "",
+    item.admiteAgregos ? "con agregos" : "",
+  ].filter(Boolean);
+
   return [
-    item.name.trim(),
-    "",
-    `Estado: ${agotado ? "agotado" : "disponible"}`,
-    `Descripción: ${valor(item.description)}`,
-    `Precio: ${precio || "—"}`,
-    `Categoría: ${valor(item.category)}`,
-    `Etiqueta: ${valor(item.tag)}`,
-    ...(item.admiteAgregos ? ["Agregos: puede llevar"] : []),
+    `${ICONO.carta} ${item.name.trim()}`,
+    `${ICONO.precio} ${precio || "sin precio"} · ${ICONO.categoria} ${valor(item.category)}`,
+    `${estado}${marcas.length > 0 ? ` · ${marcas.join(" · ")}` : ""}`,
+    `${ICONO.descripcion} ${valor(item.description)}`,
   ].join("\n");
 }
 
@@ -959,13 +1071,13 @@ export function preguntaCampo(
   actual: string,
 ): string {
   const lineas = [
-    `Escribe el nuevo valor de «${campo.label}» para «${producto}».`,
+    `${ICONO.catalogo} Escribe el nuevo valor de «${campo.label}» para «${producto}».`,
     actual
       ? `Ahora mismo: ${recortarEtiqueta(actual, 200)}`
       : "Ahora mismo: vacío.",
   ];
   if (campo.clave !== "name") {
-    lineas.push("", "Envía un guion «-» para dejarlo vacío.");
+    lineas.push("Un guion «-» lo deja vacío.");
   }
   return lineas.join("\n");
 }
@@ -995,21 +1107,11 @@ export interface ProductoNuevo {
  * imagen todavía no se puede subir desde Telegram. */
 export function plantillaProductos(): string {
   return [
-    "Para añadir productos a tu carta, mándamelos todos en un solo mensaje, uno por línea y con los datos separados por «|»:",
-    "",
+    `${ICONO.nuevo} Añadir varios productos`,
+    "Mándalos en un mensaje, uno por línea:",
     "Nombre | Descripción | Precio | Moneda | Categoría | Etiqueta",
-    "",
-    "Por ejemplo:",
-    "Torta de chocolate | Chocolate con crema | 200 | CUP | Postres | Popular",
-    "Café americano | Café negro recién hecho | 50 | CUP | Bebidas |",
-    "",
-    "• Nombre: obligatorio. Es lo único que no puede faltar.",
-    "• Descripción, precio, moneda, categoría y etiqueta: opcionales.",
-    "• La categoría agrupa el producto en la carta («Entrantes», «Bebidas»).",
-    "• La etiqueta es la chapita del producto («Popular», «2x1»).",
-    "",
-    "Puedes mandar varios productos a la vez: una línea por producto.",
-    "Por ahora las fotos de los productos se suben desde el panel de tu negocio, no por aquí.",
+    "Ej: Pan de casa | Masa madre | 120 | CUP | Panadería | Popular",
+    "Solo el nombre es obligatorio. Las fotos van desde el panel.",
   ].join("\n");
 }
 
@@ -1082,7 +1184,9 @@ export function cambioDePrecioRaro(
   antes: { precio?: string | null; moneda: string },
   despues: string,
 ): boolean {
-  const escrita = /\b(usd|cup|mlc|eur)\b|€|\$/i.exec(despues)?.[0]?.toLowerCase();
+  const escrita = /\b(usd|cup|mlc|eur)\b|€|\$/i
+    .exec(despues)?.[0]
+    ?.toLowerCase();
   if (escrita) {
     const codigo =
       escrita === "€" ? "EUR" : escrita === "$" ? null : escrita.toUpperCase();

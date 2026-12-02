@@ -30,6 +30,7 @@ export const MAX_LINEAS_PANTALLA = 5;
 const FLECHA = /[←↑→↓⟵⟶]/;
 const SUELTO = /^(s[ií]|no)$/i;
 const FORMATO = /[*`_]/;
+const EMOJI = /^\p{Extended_Pictographic}/u;
 
 /**
  * Las reglas que esta pantalla rompe, en frases cortas. Lista vacía = cumple.
@@ -41,6 +42,9 @@ const FORMATO = /[*`_]/;
  * `maxLineas` existe para las pantallas de datos —la carta, la ficha, la
  * plantilla—, que hoy pasan del tope y lo van a dejar de hacer con la 2.7 y la
  * 4.7; sus demás reglas sí se comprueban.
+ *
+ * El emoji del titular no es adorno: es lo que distingue de un vistazo «te
+ * entendí» de «no te entendí» sin leer la frase. Va delante y uno solo.
  */
 export function revisarPantalla(
   pantalla: Pantalla,
@@ -58,6 +62,15 @@ export function revisarPantalla(
   if (FORMATO.test(texto)) {
     fallos.push(
       `«${pantalla.nombre}» lleva un símbolo de formato en el texto.`,
+    );
+  }
+
+  /* La cara del bot: cada pantalla abre con el emoji de su tipo. La lista de
+     comandos de un grupo de ayuda es la única que abre con `/`, porque cada
+     línea empieza por el comando y un emoji delante lo escondería. */
+  if (!EMOJI.test(texto) && !texto.startsWith("/")) {
+    fallos.push(
+      `«${pantalla.nombre}» no abre con un emoji ni es una lista de comandos.`,
     );
   }
 

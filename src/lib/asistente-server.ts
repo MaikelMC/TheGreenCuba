@@ -44,6 +44,7 @@ import { enmascararTelefono } from "@/lib/telefono";
 import { rateLimitKey } from "@/lib/rate-limit";
 import { fechaHoraCuba, horaCuba, inicioDelDiaCuba } from "@/lib/hora-cuba";
 import { crearAvisoDiario } from "@/lib/aviso-diario";
+import { ICONO } from "@/lib/estilo-bot";
 import { crearContadorIntentos } from "@/lib/vinculacion-limite";
 import {
   registrarSeguidor,
@@ -308,8 +309,8 @@ function permite(negocio: Negocio, permiso: PermisoNegocio | null): boolean {
 function negado(accion: string, permiso: PermisoNegocio): Resultado {
   const motivo =
     permiso === "catalogo"
-      ? "El dueño no te dio permiso para cambiar el catálogo."
-      : "El dueño no te dio permiso para cambiar la ficha del negocio.";
+      ? `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`
+      : `${ICONO.aviso} El dueño no te dio permiso para cambiar la ficha del negocio.`;
   return { ok: false, accion, antes: null, despues: null, texto: motivo };
 }
 
@@ -450,7 +451,7 @@ async function ejecutarDisponibilidad(
       accion: "set_disponibilidad",
       antes,
       despues: antes,
-      texto: "Ese producto ya no está en tu carta.",
+      texto: `${ICONO.aviso} Ese producto ya no está en tu carta.`,
     };
   }
 
@@ -505,7 +506,7 @@ async function ejecutarPrecio(
       accion: "set_precio",
       antes,
       despues: antes,
-      texto: "Ese producto ya no está en tu carta.",
+      texto: `${ICONO.aviso} Ese producto ya no está en tu carta.`,
     };
   }
 
@@ -519,7 +520,7 @@ async function ejecutarPrecio(
     accion: "set_precio",
     antes,
     despues: { productoId: producto.id, precio },
-    texto: `Listo: «${producto.name}» queda en ${precio}.`,
+    texto: `${ICONO.listo} Listo: «${producto.name}» queda en ${precio}.`,
   };
 }
 
@@ -654,7 +655,7 @@ async function ejecutarEditarProducto(
       accion: "editar_producto",
       antes,
       despues: antes,
-      texto: `No me dijiste qué cambiar de «${item.name}».`,
+      texto: `${ICONO.noEntendi} No me dijiste qué cambiar de «${item.name}».`,
     };
   }
 
@@ -668,7 +669,7 @@ async function ejecutarEditarProducto(
     accion: "editar_producto",
     antes,
     despues,
-    texto: `Listo: actualicé «${despuesItem.name}» en tu carta.`,
+    texto: `${ICONO.listo} Listo: actualicé «${despuesItem.name}» en tu carta.`,
   };
 }
 
@@ -697,7 +698,7 @@ async function ejecutarEliminarProducto(
     accion: "eliminar_producto",
     antes,
     despues,
-    texto: `Listo: quité «${item.name}» de tu carta.`,
+    texto: `${ICONO.listo} Listo: quité «${item.name}» de tu carta.`,
   };
 }
 
@@ -718,7 +719,7 @@ async function ejecutarHorario(
     accion: "set_horario",
     antes: { schedule: horarioAntes },
     despues: { schedule: texto },
-    texto: `Listo: tu horario dice ahora «${texto}».`,
+    texto: `${ICONO.listo} Listo: tu horario dice ahora «${texto}».`,
   };
 }
 
@@ -780,8 +781,8 @@ async function deshacer(logId: string, negocio: Negocio): Promise<string> {
   const exigido = permisoDeAccion(fila.accion);
   if (!permite(negocio, exigido)) {
     return exigido === "catalogo"
-      ? "El dueño no te dio permiso para cambiar el catálogo."
-      : "El dueño no te dio permiso para cambiar la ficha del negocio.";
+      ? `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`
+      : `${ICONO.aviso} El dueño no te dio permiso para cambiar la ficha del negocio.`;
   }
 
   const antes = fila.antes as Record<string, unknown> | null;
@@ -879,11 +880,9 @@ async function textoStats(negocioId: string): Promise<string> {
 
   const vistas = fila[0]?.views ?? 0;
   return [
-    "Así va tu ficha hoy:",
-    `• ${vistas} visitas en total`,
-    `• ${stats.saved} veces guardada`,
-    `• ${stats.reviews} reseñas`,
-    `• ${stats.photos} fotos`,
+    `${ICONO.stats} Tu ficha, hoy`,
+    `${ICONO.vistas} ${vistas} visitas · ${ICONO.guardados} ${stats.saved} guardados`,
+    `${ICONO.resenas} ${stats.reviews} reseñas · ${ICONO.fotos} ${stats.photos} fotos`,
   ].join("\n");
 }
 
@@ -891,8 +890,7 @@ async function textoStats(negocioId: string): Promise<string> {
    Los textos que no dependen de nada. En constantes y no repartidos por las
    funciones para que se puedan corregir de una vez. */
 
-const SIN_VINCULO =
-  "Este chat todavía no está unido a ningún negocio. Abre el panel de tu negocio en La Verde, pulsa «Asistente de Telegram» y mándame el código así: /start CODIGO";
+const SIN_VINCULO = `${ICONO.enlace} Este chat todavía no está unido a ningún negocio. Abre el panel de tu negocio en La Verde, pulsa «Asistente de Telegram» y mándame el código así: /start CODIGO`;
 
 /** La ayuda, en tres grupos de cinco líneas como mucho.
  *
@@ -906,17 +904,17 @@ const GRUPOS_AYUDA: Array<{
 }> = [
   {
     clave: "carta",
-    label: "Carta",
+    label: `${ICONO.carta} Carta`,
     comandos: ["carta", "catalogo", "nuevo", "agotado", "disponible"],
   },
   {
     clave: "negocio",
-    label: "Negocio",
+    label: `${ICONO.stats} Negocio`,
     comandos: ["abrir", "cerrar", "stats", "tasa", "start"],
   },
   {
     clave: "pedidos",
-    label: "Pedidos",
+    label: `${ICONO.pedido} Pedidos`,
     comandos: ["cocina", "programados", "tarjeta", "sello"],
   },
 ];
@@ -952,7 +950,7 @@ async function enviarAyuda(
 
   await pintarPantalla(
     chatId,
-    "¿Qué puedo hacer? Elige un grupo.\nCasi todo lo que cambies lo puedes deshacer.",
+    `${ICONO.ayuda} ¿Qué puedo hacer?\nElige un grupo. Casi todo se deshace.`,
     filas,
     mensajeId,
   );
@@ -971,7 +969,7 @@ async function enviarAyudaDe(
   if (!grupo || comandos.length === 0) {
     await pintarPantalla(
       chatId,
-      "Ese grupo ya no tiene nada que enseñarte.",
+      `${ICONO.aviso} Ese grupo ya no tiene nada que enseñarte.`,
       soloMenu(),
       mensajeId,
     );
@@ -984,7 +982,10 @@ async function enviarAyudaDe(
   await pintarPantalla(
     chatId,
     lineas.join("\n"),
-    [[{ text: "Volver a la ayuda", callback_data: "ayuda" }], [BTN_MENU]],
+    [
+      [{ text: `${ICONO.volver} Volver a la ayuda`, callback_data: "ayuda" }],
+      [BTN_MENU],
+    ],
     mensajeId,
   );
 }
@@ -995,25 +996,36 @@ async function enviarAyudaDe(
  * que no haya dos caminos que hagan lo mismo por separado. */
 const MENU: Boton[][] = [
   [
-    { text: "Ver mi carta", callback_data: "cmd:carta" },
-    { text: "Mis estadísticas", callback_data: "cmd:stats" },
-  ],
-  [{ text: "Editar mi catálogo", callback_data: "cmd:catalogo" }],
-  [{ text: "Añadir productos", callback_data: "cmd:nuevo" }],
-  [
-    { text: "Marcar agotado", callback_data: "cmd:agotado" },
-    { text: "Marcar disponible", callback_data: "cmd:disponible" },
+    { text: `${ICONO.carta} Ver mi carta`, callback_data: "cmd:carta" },
+    { text: `${ICONO.stats} Mis estadísticas`, callback_data: "cmd:stats" },
   ],
   [
-    { text: "Abrir hoy", callback_data: "cmd:abrir" },
-    { text: "Cerrar hoy", callback_data: "cmd:cerrar" },
+    {
+      text: `${ICONO.catalogo} Editar mi catálogo`,
+      callback_data: "cmd:catalogo",
+    },
+  ],
+  [{ text: `${ICONO.nuevo} Añadir productos`, callback_data: "cmd:nuevo" }],
+  [
+    { text: `${ICONO.agotado} Marcar agotado`, callback_data: "cmd:agotado" },
+    {
+      text: `${ICONO.disponible} Marcar disponible`,
+      callback_data: "cmd:disponible",
+    },
+  ],
+  [
+    { text: `${ICONO.abrir} Abrir hoy`, callback_data: "cmd:abrir" },
+    { text: `${ICONO.cerrar} Cerrar hoy`, callback_data: "cmd:cerrar" },
   ],
 ];
 
 /** Volver al menú. **Todo** mensaje que termina lo lleva: una pantalla sin
  * botones obliga a subir a buscar el mensaje anterior o a mandar /start otra
  * vez. */
-const BTN_MENU: Boton = { text: "Menú principal", callback_data: "m" };
+const BTN_MENU: Boton = {
+  text: `${ICONO.menu} Menú principal`,
+  callback_data: "m",
+};
 
 /** La fila mínima de salida para un mensaje suelto. */
 function soloMenu(): Boton[][] {
@@ -1034,11 +1046,11 @@ function pedirPack(
 ): { texto: string; botones: Boton[][] } {
   const mensaje = `Hola, soy de ${nombre} (La Verde). Quiero añadir a mi pack: ${funcion}.`;
   return {
-    texto: `${funcion} no está en tu pack. Si lo quieres, te lo añadimos.`,
+    texto: `${ICONO.aviso} ${funcion} no está en tu pack. Si lo quieres, te lo añadimos.`,
     botones: [
       [
         {
-          text: "Pedirlo por WhatsApp",
+          text: `${ICONO.whatsapp} Pedirlo por WhatsApp`,
           url: `${whatsappHref(SUPPORT_WHATSAPP)}?text=${encodeURIComponent(mensaje)}`,
         },
       ],
@@ -1060,10 +1072,10 @@ function textoNoEntendi(negocio: Negocio): string {
   const primero = nombres[0];
   const segundo = nombres[1] ?? primero;
   if (!primero || !segundo) {
-    return "No te entendí. Prueba a decírmelo más corto o toca un botón:";
+    return `${ICONO.noEntendi} No te entendí. Prueba a decírmelo más corto o toca un botón:`;
   }
 
-  return `No te entendí. Prueba a decírmelo más corto —«se acabó ${primero}», «pon ${segundo} a 30»— o toca un botón:`;
+  return `${ICONO.noEntendi} No te entendí. Prueba «se acabó ${primero}» o «pon ${segundo} a 30», o toca un botón:`;
 }
 
 /** Los atajos de «No te entendí»: lo que más se hace, a un toque.
@@ -1073,9 +1085,9 @@ function textoNoEntendi(negocio: Negocio): string {
  * `catalogo` no piden permiso, así que sus botones salen siempre. */
 function botonesNoEntendi(negocio: Negocio): Boton[][] {
   const atajos = [
-    { text: "Ver carta", comando: "carta" },
-    { text: "Marcar agotado", comando: "agotado" },
-    { text: "Cambiar un precio", comando: "catalogo" },
+    { text: `${ICONO.carta} Ver carta`, comando: "carta" },
+    { text: `${ICONO.agotado} Marcar agotado`, comando: "agotado" },
+    { text: `${ICONO.precio} Cambiar un precio`, comando: "catalogo" },
   ].filter((atajo) => permite(negocio, permisoDeComando(atajo.comando)));
 
   /* De dos en dos: con los tres, dos filas y la última con uno solo. */
@@ -1096,7 +1108,7 @@ function botonesNoEntendi(negocio: Negocio): Boton[][] {
  * primero que ve quien acaba de vincular el chat, y ahí conviene saber que el
  * bot ya sabe con quién habla. No gasta modelo: un «hola» no pide nada. */
 function saludoDe(nombre: string): string {
-  return `¡Hola! Soy el asistente de ${nombre}. Dime qué necesitas o toca un botón:`;
+  return `${ICONO.saludo} ¡Hola! Soy el asistente de ${nombre}.\nDime qué necesitas o toca un botón:`;
 }
 
 /* ── el update ──────────────────────────────────────────────────────────── */
@@ -1152,7 +1164,7 @@ export async function procesarUpdate(raw: unknown): Promise<void> {
     );
     await enviarBotones(
       update.chat_id,
-      "No pude hacerlo y no cambié nada. Prueba otra vez o usa un botón.",
+      `${ICONO.aviso} No pude hacerlo y no cambié nada. Prueba otra vez o usa un botón.`,
       soloMenu(),
     );
   }
@@ -1401,7 +1413,7 @@ async function manejarBaja(chatId: string, negocioId?: string): Promise<void> {
   filas.push([{ text: "De todos", callback_data: "s:bajatodo" }]);
   await enviarBotones(
     chatId,
-    "Sigues a varios negocios. ¿De cuál quieres dejar de recibir avisos?",
+    `${ICONO.avisos} Sigues a varios negocios. ¿De cuál quieres dejar de recibir avisos?`,
     filas,
   );
 }
@@ -1437,7 +1449,7 @@ async function responderSinVinculo(chatId: string): Promise<void> {
 
   await enviarBotones(
     chatId,
-    `Por aquí te avisamos de lo que publique ${deQuien}. No hace falta que escribas nada.`,
+    `${ICONO.avisos} Por aquí te avisamos de lo que publique ${deQuien}. No hace falta que escribas nada.`,
     filas,
   );
 }
@@ -1623,8 +1635,8 @@ async function manejarComando(
     await enviarTexto(
       chatId,
       exigido === "catalogo"
-        ? "El dueño no te dio permiso para cambiar el catálogo."
-        : "El dueño no te dio permiso para cambiar la ficha del negocio.",
+        ? `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`
+        : `${ICONO.aviso} El dueño no te dio permiso para cambiar la ficha del negocio.`,
     );
     return;
   }
@@ -1645,12 +1657,7 @@ async function manejarComando(
       return;
 
     case "carta":
-      await pintarPantalla(
-        chatId,
-        A.textoCarta(negocio.menu ?? []),
-        MENU,
-        mensajeId,
-      );
+      await enviarPaginaCarta(negocio, chatId, 0, mensajeId);
       return;
 
     case "catalogo":
@@ -1790,7 +1797,7 @@ async function manejarComando(
 
         await pintarPantalla(
           chatId,
-          `Sello sumado.\n${textoTarjeta(res.cliente.telefono, res.tarjeta)}`,
+          `${ICONO.sello} Sello sumado.\n${textoTarjeta(res.cliente.telefono, res.tarjeta)}`,
           soloMenu(),
           mensajeId,
         );
@@ -1834,20 +1841,24 @@ async function manejarComando(
  */
 function textoTarjeta(telefono: string, tarjeta: EstadoTarjeta): string {
   const lineas = [
-    `Tarjeta de ${enmascararTelefono(telefono) ?? telefono}`,
-    `${tarjeta.sellos} de ${tarjeta.metaFinal.sellos} sellos · ciclo ${tarjeta.ciclo}`,
-    "",
+    `${ICONO.tarjeta} Tarjeta de ${enmascararTelefono(telefono) ?? telefono}`,
+    `${ICONO.sello} ${tarjeta.sellos} de ${tarjeta.metaFinal.sellos} sellos · ciclo ${tarjeta.ciclo}`,
   ];
-  for (const meta of tarjeta.metas) {
+  /* Tres metas como mucho: por debajo de eso la tarjeta deja de ser una tarjeta
+     y pasa a ser una tabla, y el premio que importa es el siguiente. */
+  for (const meta of tarjeta.metas.slice(0, 3)) {
     const estado = meta.canjeada
       ? " · canjeado"
       : meta.alcanzada
-        ? " · listo"
+        ? ` · ${ICONO.premio} listo`
         : ` · faltan ${meta.faltan}`;
-    lineas.push(`${meta.sellos} → ${meta.premio}${estado}`);
+    lineas.push(`• ${meta.sellos} · ${meta.premio}${estado}`);
   }
   if (tarjeta.listas[0]) {
-    lineas.push("", `Ya puede canjear: ${tarjeta.listas[0].premio}.`);
+    lineas.push(
+      "",
+      `${ICONO.premio} Ya puede canjear: ${tarjeta.listas[0].premio}.`,
+    );
   } else if (tarjeta.siguiente) {
     lineas.push(
       "",
@@ -1855,6 +1866,47 @@ function textoTarjeta(telefono: string, tarjeta: EstadoTarjeta): string {
     );
   }
   return lineas.join("\n");
+}
+
+/**
+ * Una página de la carta.
+ *
+ * Antes se mandaba la carta entera y, si no cabía, se cortaba con «…y N más.
+ * Mándame /agotado»: un comando para marcar productos como salida de una lista
+ * que solo se quería leer. Ahora son páginas de categorías completas, con «Ver
+ * el resto» debajo y un enlace a la carta pública para verla de una vez.
+ *
+ * La página la decide el dueño con un botón, así que se pinta reemplazando el
+ * mensaje: navegar la carta no deja cinco cartas sueltas en el chat.
+ */
+async function enviarPaginaCarta(
+  negocio: Negocio,
+  chatId: string,
+  indice: number,
+  mensajeId?: number,
+): Promise<void> {
+  const paginas = A.paginasCarta(negocio.menu ?? []);
+  const pagina = Math.min(Math.max(indice, 0), paginas.length - 1);
+  const texto = paginas[pagina] ?? paginas[0] ?? "";
+
+  const filas: Boton[][] = [];
+  if (pagina + 1 < paginas.length) {
+    filas.push([
+      {
+        text: `${ICONO.carta} Ver el resto`,
+        callback_data: `ca:${pagina + 1}`,
+      },
+    ]);
+  }
+  filas.push([
+    {
+      text: `${ICONO.enlace} Abrir mi carta`,
+      url: enlacePerfilDe(negocio.negocioId),
+    },
+  ]);
+  filas.push([BTN_MENU]);
+
+  await pintarPantalla(chatId, texto, filas, mensajeId);
 }
 
 /** La lista paginada de productos, con un botón por producto.
@@ -1873,7 +1925,7 @@ async function enviarPaginaProductos(
   if (productos.length === 0) {
     await pintarPantalla(
       chatId,
-      "Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos desde aquí y luego /carta para verla.",
+      `${ICONO.carta} Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos desde aquí y luego /carta para verla.`,
       [[{ text: "Añadir productos", callback_data: "cmd:nuevo" }], [BTN_MENU]],
       mensajeId,
     );
@@ -1908,7 +1960,7 @@ async function enviarPaginaProductos(
   const verbo = estado === "agotado" ? "se acabó" : "ya hay";
   await pintarPantalla(
     chatId,
-    `¿Qué ${verbo}? Toca el producto (${desde + 1}–${desde + pagina.length} de ${productos.length}):`,
+    `${estado === "agotado" ? ICONO.agotado : ICONO.disponible} ¿Qué ${verbo}? Toca uno (${desde + 1}–${desde + pagina.length} de ${productos.length}):`,
     filas,
     mensajeId,
   );
@@ -1955,8 +2007,7 @@ async function enviarCategoriasCatalogo(
 ): Promise<void> {
   const productos = productosDe(negocio.menu);
   if (productos.length === 0) {
-    const texto =
-      "Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos y luego /catalogo para editarlos.";
+    const texto = `${ICONO.carta} Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos y luego /catalogo para editarlos.`;
     const filas: Boton[][] = [
       [{ text: "Añadir productos", callback_data: "cmd:nuevo" }],
       [BTN_MENU],
@@ -1970,7 +2021,7 @@ async function enviarCategoriasCatalogo(
   const pagina = categorias.slice(desde, desde + A.TAMANO_PAGINA);
   const filas: Boton[][] = pagina.map((categoria, i) => [
     {
-      text: `${A.recortarEtiqueta(categoria.nombre, 50)} (${categoria.indices.length})`,
+      text: `${ICONO.categoria} ${A.recortarEtiqueta(categoria.nombre, 50)} (${categoria.indices.length})`,
       callback_data: `g:${desde + i}`,
     },
   ]);
@@ -1991,7 +2042,7 @@ async function enviarCategoriasCatalogo(
   if (nav.length > 0) filas.push(nav);
   filas.push([BTN_MENU]);
 
-  const texto = `Tu catálogo por categorías (${desde + 1}–${desde + pagina.length} de ${categorias.length}). Elige una:`;
+  const texto = `${ICONO.catalogo} Tu catálogo (${desde + 1}–${desde + pagina.length} de ${categorias.length}). Elige una categoría:`;
   if (mensajeId) await editarTexto(chatId, mensajeId, texto, filas);
   else await enviarBotones(chatId, texto, filas);
 }
@@ -2020,7 +2071,7 @@ async function enviarProductosCategoria(
   const pagina = dentro.slice(desde, desde + A.TAMANO_PAGINA);
   const filas: Boton[][] = pagina.map((p) => [
     {
-      text: `${productoAgotado(negocio, p.indice) ? "⛔" : "✅"} ${A.recortarEtiqueta(p.name, 52)}`,
+      text: `${productoAgotado(negocio, p.indice) ? ICONO.agotado : ICONO.disponible} ${A.recortarEtiqueta(p.name, 52)}`,
       callback_data: `i:${p.id}`,
     },
   ]);
@@ -2043,7 +2094,7 @@ async function enviarProductosCategoria(
   filas.push([{ text: "Volver a las categorías", callback_data: "l" }]);
 
   const rango = `${desde + 1}–${desde + pagina.length} de ${dentro.length}`;
-  const texto = `«${A.recortarEtiqueta(categoria.nombre, 30)}» (${rango}). Toca un producto para ver sus datos y editarlo:`;
+  const texto = `${ICONO.catalogo} «${A.recortarEtiqueta(categoria.nombre, 30)}» (${rango}). Toca uno para editarlo:`;
   if (mensajeId) await editarTexto(chatId, mensajeId, texto, filas);
   else await enviarBotones(chatId, texto, filas);
 }
@@ -2155,7 +2206,7 @@ async function pedirValorCampo(
   if (!permite(negocio, "catalogo")) {
     await enviarBotones(
       chatId,
-      "El dueño no te dio permiso para cambiar el catálogo.",
+      `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`,
       soloMenu(),
     );
     return;
@@ -2469,7 +2520,7 @@ async function enviarMenuAlta(
 ): Promise<void> {
   await pintarPantalla(
     chatId,
-    "¿Cómo quieres añadir productos?",
+    `${ICONO.nuevo} ¿Cómo quieres añadir productos?`,
     [
       [{ text: "Uno a paso, con botones", callback_data: "a" }],
       [{ text: "Varios de una vez, pegando una lista", callback_data: "a:p" }],
@@ -2484,7 +2535,7 @@ async function iniciarAlta(negocio: Negocio, chatId: string): Promise<void> {
   if (!permite(negocio, "catalogo")) {
     await enviarBotones(
       chatId,
-      "El dueño no te dio permiso para cambiar el catálogo.",
+      `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`,
       soloMenu(),
     );
     return;
@@ -2744,9 +2795,9 @@ async function manejarCocina(
     await actualizarPausa(negocio.negocioId, undefined);
     await pintarPantalla(
       chatId,
-      "Listo: tu cocina está abierta.",
+      `${ICONO.abrir} Listo: tu cocina está abierta.`,
       [
-        [{ text: "Ver estado cocina", callback_data: "cmd:cocina" }],
+        [{ text: `${ICONO.cocina} Ver estado`, callback_data: "cmd:cocina" }],
         [BTN_MENU],
       ],
       mensajeId,
@@ -2773,12 +2824,15 @@ async function manejarCocina(
     await actualizarPausa(negocio.negocioId, { desde: ahora, hasta });
     const msg =
       hasta !== null
-        ? `Listo: cocina cerrada hasta las ${horaCuba(new Date(hasta))}.`
-        : "Listo: cocina cerrada hasta que la abras de nuevo.";
+        ? `${ICONO.cerrar} Listo: cocina cerrada hasta las ${horaCuba(new Date(hasta))}.`
+        : `${ICONO.cerrar} Listo: cocina cerrada hasta que la abras de nuevo.`;
     await pintarPantalla(
       chatId,
       msg,
-      [[{ text: "Abrir ahora", callback_data: "cocina:abrir" }], [BTN_MENU]],
+      [
+        [{ text: `${ICONO.abrir} Abrir ahora`, callback_data: "cocina:abrir" }],
+        [BTN_MENU],
+      ],
       mensajeId,
     );
     return;
@@ -2788,20 +2842,23 @@ async function manejarCocina(
      Con argumento se dice por qué no se hizo nada; sin él, el estado a secas. */
   const estado = await estadoCocinaDeNegocio(negocio.negocioId, ahora);
   const textoEstado = estado
-    ? `Estado cocina: ${estado.texto}`
-    : "No tienes horario de cocina configurado.";
+    ? `${ICONO.cocina} Cocina: ${estado.texto}`
+    : `${ICONO.cocina} No tienes horario de cocina configurado.`;
   const texto = arg
-    ? `No entendí cuánto tiempo. Elige una opción:\n${textoEstado}`
+    ? `${ICONO.noEntendi} No entendí cuánto tiempo.\nElige una opción:\n${textoEstado}`
     : textoEstado;
 
   const botones: Boton[][] = [
     [
-      { text: "Abrir cocina", callback_data: "cocina:abrir" },
-      { text: "Cerrar 1h", callback_data: "cocina:1h" },
+      { text: `${ICONO.abrir} Abrir cocina`, callback_data: "cocina:abrir" },
+      { text: `${ICONO.cerrar} Cerrar 1 hora`, callback_data: "cocina:1h" },
     ],
     [
-      { text: "Cerrar 2h", callback_data: "cocina:2h" },
-      { text: "Cerrar (indefinido)", callback_data: "cocina:cerrar" },
+      { text: `${ICONO.cerrar} Cerrar 2 horas`, callback_data: "cocina:2h" },
+      {
+        text: `${ICONO.cerrar} Sin hora de vuelta`,
+        callback_data: "cocina:cerrar",
+      },
     ],
     [BTN_MENU],
   ];
@@ -2841,7 +2898,7 @@ async function manejarProgramados(
   if (filas.length === 0) {
     await pintarPantalla(
       chatId,
-      "No hay pedidos programados pendientes para hoy.",
+      `${ICONO.programados} No hay pedidos programados para hoy.`,
       soloMenu(),
       mensajeId,
     );
@@ -2859,8 +2916,8 @@ async function manejarProgramados(
     )
       .map((l) => `${nombreConAgregos(l)} ×${l.qty}`)
       .join(", ");
-    const estadoTag = f.estado === "nuevo" ? "" : ` [${f.estado}]`;
-    return `🕐 ${hora} — #${f.codigo ?? "?"} — ${productos}${estadoTag}`;
+    const estadoTag = f.estado === "nuevo" ? "" : ` · ${f.estado}`;
+    return `• ${hora} · #${f.codigo ?? "?"} · ${productos}${estadoTag}`;
   });
 
   /* Cuatro pedidos y la cuenta en el título: son cinco líneas antes del botón,
@@ -2869,8 +2926,8 @@ async function manejarProgramados(
   const visibles = lineas.slice(0, 4);
   const titulo =
     lineas.length > visibles.length
-      ? `Pedidos programados (${visibles.length} de ${lineas.length}):`
-      : "Pedidos programados pendientes:";
+      ? `${ICONO.programados} Programados (${visibles.length} de ${lineas.length}):`
+      : `${ICONO.programados} Pedidos programados:`;
 
   await pintarPantalla(
     chatId,
@@ -3830,7 +3887,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       if (!permite(negocio, "catalogo")) {
         await responderCallback(
           callbackId,
-          "El dueño no te dio permiso para cambiar el catálogo.",
+          `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`,
           true,
         );
         return;
@@ -3939,7 +3996,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       await responderCallback(callbackId, "");
       await pintarPantalla(
         chatId,
-        "¿Qué quieres hacer?",
+        `${ICONO.menu} ¿Qué quieres hacer?`,
         MENU,
         update.callback_mensaje_id,
       );
@@ -4006,7 +4063,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       if (!permite(negocio, "catalogo")) {
         await responderCallback(
           callbackId,
-          "El dueño no te dio permiso para cambiar el catálogo.",
+          `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`,
           true,
         );
         return;
@@ -4119,7 +4176,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       if (!permite(negocio, "catalogo")) {
         await responderCallback(
           callbackId,
-          "El dueño no te dio permiso para cambiar el catálogo.",
+          `${ICONO.aviso} El dueño no te dio permiso para cambiar el catálogo.`,
           true,
         );
         return;
@@ -4231,7 +4288,7 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
         await editarTexto(
           chatId,
           update.callback_mensaje_id,
-          `¿Qué ${verbo}? Toca el producto (${desde + 1}–${desde + pagina.length} de ${productos.length}):`,
+          `${estado === "agotado" ? ICONO.agotado : ICONO.disponible} ¿Qué ${verbo}? Toca uno (${desde + 1}–${desde + pagina.length} de ${productos.length}):`,
           filas,
         );
       }
@@ -4263,6 +4320,20 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
         filas.push([BTN_MENU]);
         await editarTexto(chatId, update.callback_mensaje_id, res.texto, filas);
       }
+      return;
+    }
+
+    case "ca": {
+      /* «Ver el resto» de la carta: la página siguiente, con las categorías
+         completas. El índice se acota contra la carta de ahora, que puede haber
+         cambiado entre un toque y otro. */
+      await responderCallback(callbackId, "");
+      await enviarPaginaCarta(
+        negocio,
+        chatId,
+        Number(resto[0] ?? "0") || 0,
+        update.callback_mensaje_id,
+      );
       return;
     }
 
@@ -4460,7 +4531,7 @@ async function elegirCandidato(
     return {
       aviso: "Ese producto ya no está en tu carta.",
       alerta: true,
-      texto: "Ese producto ya no está en tu carta.",
+      texto: `${ICONO.aviso} Ese producto ya no está en tu carta.`,
     };
   }
 
@@ -4481,7 +4552,7 @@ async function elegirCandidato(
     return {
       aviso: "",
       alerta: false,
-      texto: `Cambio «${producto.name}» a ${precio}.`,
+      texto: `${ICONO.precio} Cambio «${producto.name}» a ${precio}.`,
       botones: botonesSiNo(
         logId,
         `Sí, cambiar a ${A.recortarEtiqueta(precio, 30)}`,
@@ -4498,7 +4569,7 @@ async function elegirCandidato(
     return {
       aviso: "",
       alerta: false,
-      texto: `Voy a quitar «${producto.name}» de tu carta.\n¿Lo hago?`,
+      texto: `${ICONO.aviso} Voy a quitar «${producto.name}» de tu carta.\n¿Lo hago?`,
       botones: botonesSiNo(
         logId,
         `Sí, quitar «${A.recortarEtiqueta(producto.name, 24)}»`,

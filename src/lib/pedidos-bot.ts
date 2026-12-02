@@ -1,4 +1,5 @@
 import { nombreConAgregos } from "@/lib/agregos";
+import { ICONO } from "@/lib/estilo-bot";
 import { totalDePedido, type LineaPedido } from "@/lib/pedido";
 
 /**
@@ -46,7 +47,7 @@ function totalDe(lineas: readonly LineaPedido[]): string {
 /** El aviso de un pedido: cabecera con código y entrega, líneas y total. */
 export function textoAvisoPedido(pedido: PedidoParaAviso): string {
   const modo = modoDePedido(pedido);
-  const cabecera = `🛵 Pedido nuevo #${pedido.codigo}${modo ? ` · ${modo}` : ""}`;
+  const cabecera = `${ICONO.pedido} Pedido nuevo #${pedido.codigo}${modo ? ` · ${modo}` : ""}`;
 
   const lineas = pedido.lineas.map(
     (linea) => `• ${nombreConAgregos(linea)} ×${linea.qty}`,
@@ -60,7 +61,7 @@ export function textoAvisoPedido(pedido: PedidoParaAviso): string {
       : lineas;
 
   const total = totalDe(pedido.lineas);
-  return [cabecera, ...detalle, total ? `Total: ${total}` : ""]
+  return [cabecera, ...detalle, total ? `${ICONO.total} Total: ${total}` : ""]
     .filter(Boolean)
     .join("\n");
 }
@@ -74,11 +75,11 @@ export function textoAvisoPedido(pedido: PedidoParaAviso): string {
 export function textoAvisosAgrupados(
   pedidos: readonly PedidoParaAviso[],
 ): string {
-  const cabecera = `🛵 ${pedidos.length} pedidos nuevos`;
+  const cabecera = `${ICONO.pedido} ${pedidos.length} pedidos nuevos`;
   const filas = pedidos.map((pedido) => {
     const modo = modoDePedido(pedido);
     const total = totalDe(pedido.lineas);
-    return `#${pedido.codigo}${modo ? ` · ${modo}` : ""}${total ? ` — ${total}` : ""}`;
+    return `• #${pedido.codigo}${modo ? ` · ${modo}` : ""}${total ? ` · ${total}` : ""}`;
   });
 
   /* Cuatro filas y la cabecera son las cinco líneas. Si hay más, la última dice
