@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   agruparCambios,
   avisosPorCambios,
+  botonesAviso,
   configSeguidores,
   deepLinkTelegram,
   esBaja,
@@ -56,26 +57,44 @@ test("la baja se reconoce con y sin mención al bot", () => {
   assert.equal(esBaja(undefined), false);
 });
 
-test("el aviso sale con titular, cuerpo, enlace y la salida de /baja", () => {
+test("el aviso lleva el negocio en el titular y la salida de /baja", () => {
   const texto = mensajeAviso({
     negocio: "El Sabroso",
     titulo: "2x1 hasta las 9",
     texto: "La pizza familiar a mitad de precio.",
-    url: "https://laverde.kynari.dev/place/abc",
   });
-  assert.match(texto, /^📣 2x1 hasta las 9/);
-  assert.match(texto, /El Sabroso en La Verde:\nhttps:\/\/laverde/);
+  assert.match(texto, /^📣 El Sabroso · 2x1 hasta las 9/);
+  /* El enlace ya no va escrito en el cuerpo: va en un botón. */
+  assert.doesNotMatch(texto, /https?:/);
   /* El `/baja` viaja **dentro** del mensaje: es la única salida de quien lo
      recibe, y por eso no puede depender de nada de fuera. */
   assert.match(texto, /Contesta \/baja si no quieres recibir más avisos\./);
+});
+
+test("los botones del aviso: ver el negocio y no recibir más", () => {
+  const filas = botonesAviso({
+    negocio: "El Sabroso",
+    negocioId: "neg1",
+    url: "https://laverde.kynari.dev/place/neg1",
+  });
+  assert.deepEqual(filas, [
+    [{ text: "Ver El Sabroso", url: "https://laverde.kynari.dev/place/neg1" }],
+    [{ text: "No recibir más avisos", callback_data: "s:baja:neg1" }],
+  ]);
 });
 
 test("el titular y el texto tienen que caber", () => {
   assert.equal(validarAviso("2x1", "La pizza a mitad de precio."), null);
   assert.equal(validarAviso("  ", "algo"), "El aviso necesita un titular.");
   assert.equal(validarAviso("2x1", "   "), "El aviso necesita un texto.");
-  assert.match(validarAviso("x".repeat(MAX_TITULO + 1), "algo") ?? "", /titular/);
-  assert.match(validarAviso("2x1", "x".repeat(MAX_TEXTO + 1)) ?? "", /caracteres/);
+  assert.match(
+    validarAviso("x".repeat(MAX_TITULO + 1), "algo") ?? "",
+    /titular/,
+  );
+  assert.match(
+    validarAviso("2x1", "x".repeat(MAX_TEXTO + 1)) ?? "",
+    /caracteres/,
+  );
 });
 
 test("la semana del registro es la semana ISO", () => {
@@ -174,7 +193,10 @@ test("sin enlace no hay botón, aunque el negocio tenga nombre", () => {
     undefined,
   );
   assert.equal(
-    configSeguidores({ name: "  ", enlaceSeguidores: "https://t.me/x?start=seg_1" }),
+    configSeguidores({
+      name: "  ",
+      enlaceSeguidores: "https://t.me/x?start=seg_1",
+    }),
     undefined,
   );
   assert.deepEqual(

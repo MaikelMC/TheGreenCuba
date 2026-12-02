@@ -120,6 +120,10 @@ export interface RawMessageTelegram {
   message?: {
     message_id?: number;
     text?: string;
+    /* Los dos adjuntos que el bot contesta. Solo se mira que vengan, no lo que
+       traen: el bot no descarga ni transcribe nada. */
+    voice?: { file_id?: string };
+    sticker?: { file_id?: string };
     chat?: { id?: number | string; type?: string };
   };
   callback_query?: {
@@ -141,6 +145,8 @@ export interface ParsedTelegram {
   callback_query_id?: string;
   callback_data?: string;
   callback_mensaje_id?: number;
+  /** El mensaje no traía texto sino una nota de voz o un sticker. */
+  adjunto?: "voz" | "sticker";
 }
 
 function chatId(raw: { id?: number | string } | undefined): string | null {
@@ -165,7 +171,8 @@ function chatTipo(raw: { type?: string } | undefined): ChatTipo | null {
 
 /** Lee un update de Telegram y lo normaliza. Devuelve `null` para mensajes que
  * el bot no debe atender: grupos/canales, mensajes por encima del tope de
- * Telegram, mensajes sin texto y sin callback.
+ * Telegram, mensajes sin texto (salvo voz y sticker, que se contestan una vez
+ * al día) y sin callback.
  *
  * `update_id` viaja como está (número) y se usa después para idempotencia.
  * El vínculo del negocio **no** se resuelve aquí: solo se filtra por chat tipo
@@ -183,10 +190,27 @@ export function leerTelegramUpdate(
     const id = chatId(mensaje.chat);
     if (!id) return null;
 
-    /* Sin texto no hay nada que atender: los mensajes que no son de texto —una
-       foto, un sticker, una nota de voz— llegan igual y hay que dejarlos pasar. */
+    /* Sin texto casi no hay nada que atender, pero una nota de voz o un sticker
+       sí: son mensajes de alguien que no leyó la ayuda y merece una frase. Sale
+       de aquí marcado con `adjunto` y quien manda decide si toca contestar. Una
+       foto no viene marcada: se atiende en la tarea 5.7 del plan. */
     const texto = (mensaje.text ?? "").trim();
-    if (!texto) return null;
+    if (!texto) {
+      const adjunto = mensaje.voice
+        ? "voz"
+        : mensaje.sticker
+          ? "sticker"
+          : null;
+      if (!adjunto) return null;
+      return {
+        update_id: raw.update_id,
+        chat_id: id,
+        chat_tipo: tipo,
+        texto: "",
+        mensaje_id: mensaje.message_id,
+        adjunto,
+      };
+    }
     /* El tope es el de Telegram, no uno propio: una lista de varios productos
        en un solo mensaje pasa de 500 caracteres con facilidad y antes se
        descartaba en silencio. */

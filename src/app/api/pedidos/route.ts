@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { avisarPedidoNuevo } from "@/lib/pedidos-aviso-server";
+import { avisarPedidoAlBot } from "@/lib/pedidos-bot-server";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { canManagePlace } from "@/lib/admin-server";
 import { getAppUser } from "@/lib/auth/user";
@@ -433,6 +434,9 @@ export async function POST(req: NextRequest) {
   if (guardadoCon) {
     const codigoGuardado = guardadoCon;
     after(() => avisarPedidoNuevo(negocioId, idCliente, codigoGuardado));
+    /* El del bot espera unos segundos a que se junte una ráfaga, así que va en
+       su propio `after()`: no retrasa la respuesta ni el push. */
+    after(() => avisarPedidoAlBot(negocioId, idCliente));
   }
 
   return NextResponse.json({ ok: true });

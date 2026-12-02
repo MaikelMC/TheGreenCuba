@@ -91,6 +91,29 @@ test("mensajes sin texto se ignoran", () => {
   );
 });
 
+test("una nota de voz y un sticker llegan marcados, sin texto", () => {
+  const voz = leerTelegramUpdate({
+    update_id: 10,
+    message: {
+      message_id: 2,
+      voice: { file_id: "v1" },
+      chat: { id: 1, type: "private" },
+    },
+  });
+  assert.equal(voz?.adjunto, "voz");
+  assert.equal(voz?.texto, "");
+
+  const sticker = leerTelegramUpdate({
+    update_id: 11,
+    message: {
+      message_id: 3,
+      sticker: { file_id: "s1" },
+      chat: { id: 1, type: "private" },
+    },
+  });
+  assert.equal(sticker?.adjunto, "sticker");
+});
+
 test("los mensajes largos llegan hasta el tope de Telegram", () => {
   assert.ok(leerTelegramUpdate(rawMensaje("x".repeat(500))));
   assert.ok(leerTelegramUpdate(rawMensaje("x".repeat(TELEGRAM_MAX_CHARS))));

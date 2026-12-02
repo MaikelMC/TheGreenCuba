@@ -2,7 +2,7 @@
 
 Dec 1, 2026 · @Maikel
 
-Este plan convierte la auditoría del bot en 47 tareas repartidas en 5 fases, de lo que rompe datos a lo que vende el pack. Junta los hallazgos del informe del 30 de noviembre (con su ID, por ejemplo P0-1) y los que salieron de la revisión (marcados como R-n).
+Este plan convierte la auditoría del bot en 48 tareas repartidas en 5 fases, de lo que rompe datos a lo que vende el pack. Junta los hallazgos del informe del 30 de noviembre (con su ID, por ejemplo P0-1) y los que salieron de la revisión (marcados como R-n).
 
 ## Cómo usar este plan
 
@@ -21,7 +21,7 @@ Las fases van en orden y cada una se puede desplegar sola. Dentro de una fase, l
 | 2. Daños invisibles | Que ningún flujo haga algo distinto de lo que dice | 10 | 2–3 días |
 | 3. Cliente y dueño separados | Que cada público vea solo lo suyo | 7 | 2–3 días |
 | 4. Sistema de mensajes | Que todas las pantallas hablen igual y tengan salida | 13 | 3–5 días |
-| 5. Ayuda real | Que el bot ahorre tiempo en pedidos y en el día a día | 10 | 1–2 semanas |
+| 5. Ayuda real | Que el bot ahorre tiempo en pedidos y en el día a día | 11 | 1–2 semanas |
 
 Los esfuerzos son estimaciones a partir del informe; ajústalos con tu ritmo real.
 
@@ -483,6 +483,15 @@ Objetivo: que el bot le ahorre tiempo al dueño en lo que vive cada día, sobre 
   **Cambio:** «Esta semana te vieron 32 personas, 8 más que la anterior», más los pedidos recibidos en la semana y el puesto en el ranking mensual. Los totales, debajo y en una línea.
 
   **Aceptación:** con datos de prueba, el mensaje muestra la semana, la diferencia con la anterior y el puesto, en 5 líneas o menos.
+- [ ] **5.11 Notas de voz como petición** (propuesta)
+
+  **Dónde:** `leerTelegramUpdate` y `manejarConModelo` (`src/lib/asistente-server.ts`).
+
+  **Problema:** hoy una nota de voz solo recibe «Por ahora solo leo texto» una vez al día: quien habla en vez de escribir no puede pedir nada. Telegram las limita a un minuto y 20 MB, y transcribirlas se cobra por minuto de audio.
+
+  **Cambio:** bajar el audio con `getFile`, transcribirlo con el proveedor de voz y pasar el texto por el mismo camino que un mensaje escrito. Si la transcripción sale vacía o no se entiende, contestar con «No te entendí» sin gastar cuota de frases libres.
+
+  **Aceptación:** una nota de voz que diga «se acabó el pan» marca el pan agotado en un negocio de prueba, y el aviso de «solo leo texto» deja de salir.
 
 ## Métricas y checklist final
 

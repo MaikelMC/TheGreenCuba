@@ -5,6 +5,7 @@ import { puede, tieneFuncion } from "@/lib/plans-server";
 import { enlacePerfilDe } from "@/lib/publicaciones-server";
 import {
   agruparCambios,
+  botonesAviso,
   ESPERA_ENTRE_AVISOS_MS,
   enlaceSeguidores,
   lotes,
@@ -13,6 +14,7 @@ import {
   semanaDelAviso,
   TAMANO_LOTE,
   validarAviso,
+  type BotonAviso,
   type CanalSeguidor,
 } from "@/lib/seguidores";
 import { siteConfig } from "@/config/site";
@@ -147,6 +149,58 @@ export async function registrarSeguidor(entrada: {
     });
 }
 
+/** Una suscripción viva de un chat: el negocio y su nombre, para nombrarlo. */
+export interface Suscripcion {
+  negocioId: string;
+  nombre: string;
+}
+
+/**
+ * Los negocios que este chat sigue ahora mismo.
+ *
+ * El `/baja` pregunta esto antes de apagar nada: con una sola suscripción la
+ * baja es directa y con varias hay que dejar elegir, porque darse de baja de
+ * *todos* los negocios por pulsar una vez es justo lo que nadie pidió.
+ */
+export async function suscripcionesDe(
+  destino: string,
+  canal: CanalSeguidor = "telegram",
+): Promise<Suscripcion[]> {
+  return db
+    .select({ negocioId: seguidores.negocioId, nombre: places.name })
+    .from(seguidores)
+    .innerJoin(places, eq(places.id, seguidores.negocioId))
+    .where(
+      and(
+        eq(seguidores.canal, canal),
+        eq(seguidores.destino, destino),
+        isNull(seguidores.bajaEn),
+      ),
+    )
+    .orderBy(places.name);
+}
+
+/** La baja de **un** negocio: apaga solo esa fila. */
+export async function darDeBajaDe(
+  negocioId: string,
+  destino: string,
+  canal: CanalSeguidor = "telegram",
+): Promise<number> {
+  const filas = await db
+    .update(seguidores)
+    .set({ bajaEn: new Date() })
+    .where(
+      and(
+        eq(seguidores.negocioId, negocioId),
+        eq(seguidores.canal, canal),
+        eq(seguidores.destino, destino),
+        isNull(seguidores.bajaEn),
+      ),
+    )
+    .returning({ id: seguidores.id });
+  return filas.length;
+}
+
 /**
  * La baja: apaga todas las suscripciones de ese chat. Devuelve cuántas había.
  *
@@ -176,8 +230,7 @@ export async function darDeBaja(
 
 /** El resultado de un envío. `definitivo` = el chat no vale y se da de baja. */
 type EnvioTelegram =
-  | { ok: true }
-  | { ok: false; definitivo: boolean; error: string };
+  { ok: true } | { ok: false; definitivo: boolean; error: string };
 
 /**
  * Un mensaje por la API del bot.
@@ -194,20 +247,25 @@ async function enviarTelegram(
   token: string,
   destino: string,
   texto: string,
+  botones?: BotonAviso[][],
 ): Promise<EnvioTelegram> {
   try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: destino,
-        text: texto,
-        /* Sin vista previa del enlace: el mensaje ya lleva la url escrita y una
-           tarjeta grande delante tapa el texto, que es lo que importa. */
-        link_preview_options: { is_disabled: true },
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await fetch(
+      `https://api.telegram.org/bot${token}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chat_id: destino,
+          text: texto,
+          /* Sin vista previa: el enlace va en un botón y una tarjeta grande delante
+           tapa el texto, que es lo que importa. */
+          link_preview_options: { is_disabled: true },
+          ...(botones ? { reply_markup: { inline_keyboard: botones } } : {}),
+        }),
+        signal: AbortSignal.timeout(8000),
+      },
+    );
 
     if (res.ok) return { ok: true };
 
@@ -243,7 +301,8 @@ export async function responderTelegram(
   const token = tokenTelegram();
   if (!token) return;
   const envio = await enviarTelegram(token, destino, texto);
-  if (!envio.ok) console.error("[seguidores] no se pudo contestar:", envio.error);
+  if (!envio.ok)
+    console.error("[seguidores] no se pudo contestar:", envio.error);
 }
 
 export type ResultadoAviso =
@@ -315,10 +374,10 @@ export async function avisarSeguidores(
     return { ok: true, enviados: 0, fallidos: 0, motivo: "sin_seguidores" };
   }
 
-  const mensaje = mensajeAviso({
+  const mensaje = mensajeAviso({ negocio: place.name, titulo, texto });
+  const botones = botonesAviso({
     negocio: place.name,
-    titulo,
-    texto,
+    negocioId,
     url: enlacePerfilDe(negocioId),
   });
 
@@ -331,7 +390,7 @@ export async function avisarSeguidores(
     const resultados = await Promise.all(
       tanda.map(async (destino) => ({
         destino,
-        envio: await enviarTelegram(token, destino, mensaje),
+        envio: await enviarTelegram(token, destino, mensaje, botones),
       })),
     );
 
@@ -412,7 +471,11 @@ async function enviarJuntos(
   const aviso = agruparCambios(cambios);
   if (!aviso) return;
   try {
-    const resultado = await avisarSeguidores(negocioId, aviso.titulo, aviso.texto);
+    const resultado = await avisarSeguidores(
+      negocioId,
+      aviso.titulo,
+      aviso.texto,
+    );
     if (!resultado.ok) {
       console.error("[seguidores] aviso no enviado:", resultado.error);
     }
@@ -459,7 +522,8 @@ export async function avisarCambios(
     );
   }
 
-  const falta = ultimo === null ? 0 : ultimo + ESPERA_ENTRE_AVISOS_MS - Date.now();
+  const falta =
+    ultimo === null ? 0 : ultimo + ESPERA_ENTRE_AVISOS_MS - Date.now();
   if (falta <= 0) {
     await enviarJuntos(negocioId, cambios);
     return;

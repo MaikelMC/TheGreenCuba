@@ -38,7 +38,10 @@ export type CanalSeguidor = "telegram";
 export const PREFIJO_SEGUIR = "seg_";
 
 /** El enlace que abre la conversación con el bot, ya con el negocio detrás. */
-export function deepLinkTelegram(botUsuario: string, negocioId: string): string {
+export function deepLinkTelegram(
+  botUsuario: string,
+  negocioId: string,
+): string {
   const bot = botUsuario.trim().replace(/^@/, "");
   if (!bot || !negocioId.trim()) return "";
   return `https://t.me/${bot}?start=${PREFIJO_SEGUIR}${negocioId.trim()}`;
@@ -181,36 +184,65 @@ export function agruparCambios(
   return { titulo, texto: dentro.join("\n") };
 }
 
+/** Un botón de un aviso: abre un enlace o vuelve al bot con un callback. */
+export type BotonAviso =
+  { text: string; url: string } | { text: string; callback_data: string };
+
 /**
  * El mensaje que recibe un seguidor.
  *
  * Se escribe en texto plano y **sin `parse_mode`**, así que nada de lo que
  * escriba el dueño puede romper el mensaje ni colar formato: lo que hay aquí es
- * literalmente lo que se lee. La `url` va en su propia línea porque Telegram la
- * convierte en enlace sola, y el cierre con `/baja` es la parte funcional: la
- * única salida que tiene quien recibe el aviso.
+ * literalmente lo que se lee. El negocio va en el titular —«📣 Café Vista ·
+ * Oferta del día»— y el enlace va en un botón, no escrito en el cuerpo: una URL
+ * suelta hay que pulsarla con puntería y no dice de quién es. El pie con
+ * `/baja` se queda para los clientes que no muestran botones.
  */
 export function mensajeAviso({
   negocio,
   titulo,
   texto,
-  url,
 }: {
   negocio: string;
   titulo: string;
   texto: string;
-  url: string;
 }): string {
   return [
-    `📣 ${titulo.trim()}`,
+    `📣 ${negocio.trim()} · ${titulo.trim()}`,
     "",
     texto.trim(),
     "",
-    `${negocio.trim()} en La Verde:`,
-    url,
-    "",
     "Contesta /baja si no quieres recibir más avisos.",
   ].join("\n");
+}
+
+/** Los dos botones de un aviso: ver el negocio y dejar de recibirlos. */
+export function botonesAviso({
+  negocio,
+  negocioId,
+  url,
+}: {
+  negocio: string;
+  negocioId: string;
+  url: string;
+}): BotonAviso[][] {
+  return [
+    [{ text: `Ver ${recortarTexto(negocio, 40)}`, url }],
+    [
+      {
+        text: "No recibir más avisos",
+        callback_data: `s:baja:${negocioId}`,
+      },
+    ],
+  ];
+}
+
+/** Un nombre para un botón: sin cortar palabras a la mitad si se puede. */
+function recortarTexto(texto: string, max: number): string {
+  const limpio = texto.trim();
+  const puntos = Array.from(limpio);
+  if (puntos.length <= max) return limpio;
+  return `${puntos.slice(0, max - 1).join("")}…`;
 }
 
 /**
@@ -228,7 +260,10 @@ export function mensajeAviso({
  * nadie».
  */
 export function lotes<T>(elementos: readonly T[], tamano: number): T[][] {
-  const paso = Number.isFinite(tamano) && tamano >= 1 ? Math.floor(tamano) : elementos.length;
+  const paso =
+    Number.isFinite(tamano) && tamano >= 1
+      ? Math.floor(tamano)
+      : elementos.length;
   if (elementos.length === 0) return [];
   const salida: T[][] = [];
   for (let i = 0; i < elementos.length; i += paso) {

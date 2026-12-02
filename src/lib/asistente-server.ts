@@ -34,18 +34,26 @@ import { diferenciasCatalogo, hayOperaciones } from "@/lib/catalogo";
 import type { UserPlaceMenuItem } from "@/lib/places-store";
 import { puede } from "@/lib/plans-server";
 import { estadoCocinaDeNegocio, actualizarPausa } from "@/lib/cocina-server";
-import { sellarAMano, tarjetaPorTelefono } from "@/lib/fidelidad-server";
+import {
+  alCompletarPedido,
+  sellarAMano,
+  tarjetaPorTelefono,
+} from "@/lib/fidelidad-server";
 import type { EstadoTarjeta } from "@/lib/fidelidad";
 import { enmascararTelefono } from "@/lib/telefono";
 import { rateLimitKey } from "@/lib/rate-limit";
 import { fechaHoraCuba, horaCuba, inicioDelDiaCuba } from "@/lib/hora-cuba";
+import { crearAvisoDiario } from "@/lib/aviso-diario";
 import { crearContadorIntentos } from "@/lib/vinculacion-limite";
 import {
   registrarSeguidor,
   responderTelegram,
   darDeBaja,
+  darDeBajaDe,
+  suscripcionesDe,
 } from "@/lib/seguidores-server";
-import { negocioDeStart } from "@/lib/seguidores";
+import { enlacePerfilDe } from "@/lib/publicaciones-server";
+import { esBaja, negocioDeStart } from "@/lib/seguidores";
 import { generateId } from "@/lib/utils";
 import * as A from "@/lib/asistente";
 import { agregosDisponibles, esAgrego, nombreConAgregos } from "@/lib/agregos";
@@ -129,6 +137,13 @@ function enviarTexto(chatId: string, texto: string): Promise<void> {
   return responderTelegram(chatId, texto);
 }
 
+/** El «escribiendo…» del chat, para las esperas: la del modelo es la única que
+ * se nota. No se comprueba el resultado: es un adorno, y si falla no cambia
+ * nada de lo que se responde. */
+async function enviarEscribiendo(chatId: string): Promise<void> {
+  await apiTelegram("sendChatAction", { chat_id: chatId, action: "typing" });
+}
+
 async function enviarBotones(
   chatId: string,
   texto: string,
@@ -139,6 +154,23 @@ async function enviarBotones(
     text: texto,
     reply_markup: { inline_keyboard: botones },
   });
+}
+
+/**
+ * Una pantalla que sustituye a la del botón pulsado.
+ *
+ * Si el update vino de un botón con mensaje, se **edita** ese mensaje: así
+ * navegar no deja un reguero de menús en el chat. Si el texto llegó escrito
+ * —un `/carta`— no hay mensaje que editar y se manda uno nuevo.
+ */
+async function pintarPantalla(
+  chatId: string,
+  texto: string,
+  botones: Boton[][],
+  mensajeId?: number,
+): Promise<void> {
+  if (mensajeId) await editarTexto(chatId, mensajeId, texto, botones);
+  else await enviarBotones(chatId, texto, botones);
 }
 
 async function editarTexto(
@@ -897,7 +929,11 @@ function comandosDeAyuda(negocio: Negocio, comandos: string[]): string[] {
 }
 
 /** «¿Qué puedo hacer?»: dos frases y tres botones, no una lista de comandos. */
-async function enviarAyuda(negocio: Negocio, chatId: string): Promise<void> {
+async function enviarAyuda(
+  negocio: Negocio,
+  chatId: string,
+  mensajeId?: number,
+): Promise<void> {
   const grupos = GRUPOS_AYUDA.map((grupo) => ({
     ...grupo,
     comandos: comandosDeAyuda(negocio, grupo.comandos),
@@ -914,10 +950,11 @@ async function enviarAyuda(negocio: Negocio, chatId: string): Promise<void> {
   }
   filas.push([BTN_MENU]);
 
-  await enviarBotones(
+  await pintarPantalla(
     chatId,
     "¿Qué puedo hacer? Elige un grupo.\nCasi todo lo que cambies lo puedes deshacer.",
     filas,
+    mensajeId,
   );
 }
 
@@ -926,15 +963,17 @@ async function enviarAyudaDe(
   negocio: Negocio,
   chatId: string,
   clave: string,
+  mensajeId?: number,
 ): Promise<void> {
   const grupo = GRUPOS_AYUDA.find((g) => g.clave === clave);
   const comandos = grupo ? comandosDeAyuda(negocio, grupo.comandos) : [];
 
   if (!grupo || comandos.length === 0) {
-    await enviarBotones(
+    await pintarPantalla(
       chatId,
       "Ese grupo ya no tiene nada que enseñarte.",
       soloMenu(),
+      mensajeId,
     );
     return;
   }
@@ -942,10 +981,12 @@ async function enviarAyudaDe(
   const lineas = comandos.map(
     (comando) => `/${comando} — ${A.COMANDOS[comando] ?? ""}`,
   );
-  await enviarBotones(chatId, lineas.join("\n"), [
-    [{ text: "Volver a la ayuda", callback_data: "ayuda" }],
-    [BTN_MENU],
-  ]);
+  await pintarPantalla(
+    chatId,
+    lineas.join("\n"),
+    [[{ text: "Volver a la ayuda", callback_data: "ayuda" }], [BTN_MENU]],
+    mensajeId,
+  );
 }
 
 /** El menú de siempre, pegado a los mensajes donde el dueño no sabe qué hacer.
@@ -1098,6 +1139,8 @@ export async function procesarUpdate(raw: unknown): Promise<void> {
   try {
     if (update.callback_query_id) {
       await manejarCallback(update);
+    } else if (update.adjunto) {
+      await manejarSinTexto(update);
     } else {
       await manejarTexto(update);
     }
@@ -1130,6 +1173,29 @@ async function purgarAntiguos(): Promise<void> {
   }
 }
 
+/* ── mensajes que no son texto ──────────────────────────────────────────── */
+
+/** El aviso a las notas de voz y stickers: uno por chat y día. */
+const avisoSinTexto = crearAvisoDiario();
+
+/**
+ * Una nota de voz o un sticker: el bot no los lee.
+ *
+ * Se contesta **una vez al día** y no en cada intento. Quien manda una nota de
+ * voz suele repetirla o mandar un sticker detrás, y la misma frase tres veces
+ * seguidas no le dice nada nuevo; al día siguiente, en cambio, puede haberla
+ * olvidado. Lo que se propone es un mensaje de texto corto, con un ejemplo de
+ * los que entiende, y el menú para seguir con botones.
+ */
+async function manejarSinTexto(update: A.ParsedTelegram): Promise<void> {
+  if (!avisoSinTexto.toca(update.chat_id)) return;
+  await enviarBotones(
+    update.chat_id,
+    "Por ahora solo leo texto. Escríbeme, por ejemplo, «se acabó el pan».",
+    MENU,
+  );
+}
+
 /* ── mensajes de texto ──────────────────────────────────────────────────── */
 
 async function manejarTexto(update: A.ParsedTelegram): Promise<void> {
@@ -1139,20 +1205,24 @@ async function manejarTexto(update: A.ParsedTelegram): Promise<void> {
   const parseo = A.parseComando(texto);
   const comando = parseo?.comando;
 
-  /* `/start` y `/baja` no piden vínculo: el primero es justo el que lo crea y el
-     segundo tiene que poder ejecutarlo cualquiera que quiera irse. */
+  /* `/start` no pide vínculo: es justo el que lo crea, y en un chat de seguidor
+     es el que lo da de alta. */
   if (comando === "start") {
     await manejarStart(update.chat_id, parseo?.resto ?? "");
     return;
   }
-  if (comando === "baja") {
+
+  /* La baja se mira antes que cualquier comando y sin exigir vínculo: `/stop`,
+     `/parar` y «baja» a secas son las formas en que la gente pide irse, y
+     negarse por el sinónimo es la peor manera de cumplir una regla. */
+  if (esBaja(texto)) {
     await manejarBaja(update.chat_id);
     return;
   }
 
   const negocio = await cargarNegocio(update.chat_id);
   if (!negocio) {
-    await enviarTexto(update.chat_id, SIN_VINCULO);
+    await responderSinVinculo(update.chat_id);
     return;
   }
 
@@ -1280,14 +1350,126 @@ async function altaSeguidor(chatId: string, negocioId: string): Promise<void> {
   );
 }
 
-async function manejarBaja(chatId: string): Promise<void> {
-  const cuantas = await darDeBaja(chatId);
-  await enviarTexto(
+/**
+ * La baja, por negocio.
+ *
+ * Antes apagaba **todas** las suscripciones del chat: quien seguía a tres
+ * negocios y quería dejar uno se quedaba sin los otros dos sin haberlo pedido.
+ * Ahora con una sola suscripción se da de baja directa, y con varias se pregunta
+ * de cuál —con la opción de todos, porque ese caso también existe—.
+ */
+async function manejarBaja(chatId: string, negocioId?: string): Promise<void> {
+  if (negocioId) {
+    const cuantas = await darDeBajaDe(negocioId, chatId);
+    await enviarTexto(
+      chatId,
+      cuantas > 0
+        ? "Hecho: no volverás a recibir avisos de ese negocio."
+        : "Ya no recibías avisos de ese negocio.",
+    );
+    return;
+  }
+
+  const suscripciones = await suscripcionesDe(chatId);
+  if (suscripciones.length === 0) {
+    await enviarTexto(
+      chatId,
+      "No estabas suscrito a ningún negocio, así que no hay nada que dar de baja.",
+    );
+    return;
+  }
+
+  if (suscripciones.length === 1) {
+    const unica = suscripciones[0];
+    if (!unica) return;
+    await darDeBajaDe(unica.negocioId, chatId);
+    await enviarTexto(
+      chatId,
+      `Hecho: no volverás a recibir avisos de ${unica.nombre}. Si cambias de idea, entra otra vez por su enlace.`,
+    );
+    return;
+  }
+
+  /* Varios negocios: una fila por negocio y, aparte, la de todos. El nombre es
+     el botón: es lo único que distingue dos suscripciones del mismo chat. */
+  const filas: Boton[][] = suscripciones.map((suscripcion) => [
+    {
+      text: A.recortarEtiqueta(suscripcion.nombre, 30),
+      callback_data: `s:baja:${suscripcion.negocioId}`,
+    },
+  ]);
+  filas.push([{ text: "De todos", callback_data: "s:bajatodo" }]);
+  await enviarBotones(
     chatId,
-    cuantas > 0
-      ? "Hecho: no volverás a recibir avisos. Si cambias de idea, entra otra vez por el enlace del negocio."
-      : "No estabas suscrito a ningún negocio, así que no hay nada que dar de baja.",
+    "Sigues a varios negocios. ¿De cuál quieres dejar de recibir avisos?",
+    filas,
   );
+}
+
+/**
+ * Qué contestar a un chat sin negocio vinculado.
+ *
+ * Muchos son clientes que llegaron por el enlace de una ficha y pulsaron
+ * «Iniciar»: para ellos «este chat no está unido a ningún negocio» suena a error
+ * y no lo es. Si el chat sigue a alguien se le dice de quién recibe avisos y se
+ * le ofrecen las dos únicas cosas que puede hacer: ver el negocio o irse.
+ */
+async function responderSinVinculo(chatId: string): Promise<void> {
+  const suscripciones = await suscripcionesDe(chatId);
+  if (suscripciones.length === 0) {
+    await enviarTexto(chatId, SIN_VINCULO);
+    return;
+  }
+
+  const nombres = suscripciones.map((suscripcion) => suscripcion.nombre);
+  const deQuien =
+    nombres.length === 1
+      ? nombres[0]
+      : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+
+  const filas: Boton[][] = suscripciones.slice(0, 3).map((suscripcion) => [
+    {
+      text: `Ver ${A.recortarEtiqueta(suscripcion.nombre, 30)}`,
+      url: enlacePerfilDe(suscripcion.negocioId),
+    },
+  ]);
+  filas.push([{ text: "No recibir más avisos", callback_data: "s:baja" }]);
+
+  await enviarBotones(
+    chatId,
+    `Por aquí te avisamos de lo que publique ${deQuien}. No hace falta que escribas nada.`,
+    filas,
+  );
+}
+
+/** Los botones de un seguidor, que no dependen de ningún negocio vinculado. */
+async function manejarCallbackSeguidor(
+  update: A.ParsedTelegram,
+  callbackId: string,
+  resto: string[],
+): Promise<void> {
+  const chatId = update.chat_id;
+  const accion = resto[0] ?? "";
+
+  if (accion === "baja") {
+    await responderCallback(callbackId, "");
+    await manejarBaja(chatId, resto[1]);
+    return;
+  }
+
+  if (accion === "bajatodo") {
+    await responderCallback(callbackId, "");
+    const cuantas = await darDeBaja(chatId);
+    await enviarTexto(
+      chatId,
+      cuantas > 0
+        ? "Hecho: no volverás a recibir avisos de ningún negocio."
+        : "Ya no recibías avisos de ningún negocio.",
+    );
+    return;
+  }
+
+  await responderCallback(callbackId, "Ese botón ya no vale.", true);
 }
 
 /**
@@ -1432,6 +1614,9 @@ async function manejarComando(
   resto: string,
 ): Promise<void> {
   const chatId = update.chat_id;
+  /* Si se llegó por un botón, la pantalla reemplaza a ese mensaje en vez de
+     apilar uno nuevo debajo. Con un comando escrito no hay nada que editar. */
+  const mensajeId = update.callback_mensaje_id;
 
   const exigido = permisoDeComando(comando);
   if (!permite(negocio, exigido)) {
@@ -1447,27 +1632,33 @@ async function manejarComando(
   switch (comando) {
     case "ayuda":
     case "help":
-      await enviarAyuda(negocio, chatId);
+      await enviarAyuda(negocio, chatId, mensajeId);
       return;
 
     case "stats":
-      await enviarBotones(
+      await pintarPantalla(
         chatId,
         await textoStats(negocio.negocioId),
         soloMenu(),
+        mensajeId,
       );
       return;
 
     case "carta":
-      await enviarBotones(chatId, A.textoCarta(negocio.menu ?? []), MENU);
+      await pintarPantalla(
+        chatId,
+        A.textoCarta(negocio.menu ?? []),
+        MENU,
+        mensajeId,
+      );
       return;
 
     case "catalogo":
-      await enviarCategoriasCatalogo(negocio, chatId, 0);
+      await enviarCategoriasCatalogo(negocio, chatId, 0, mensajeId);
       return;
 
     case "nuevo":
-      await enviarMenuAlta(chatId);
+      await enviarMenuAlta(chatId, mensajeId);
       return;
 
     case "abrir":
@@ -1482,7 +1673,7 @@ async function manejarComando(
         despues: res.despues,
         via: "comando",
       });
-      await responderConDeshacer(chatId, res, logId);
+      await responderConDeshacer(chatId, res, logId, mensajeId);
       return;
     }
 
@@ -1490,7 +1681,7 @@ async function manejarComando(
     case "disponible": {
       const estado: Disponibilidad =
         comando === "agotado" ? "agotado" : "disponible";
-      await enviarPaginaProductos(negocio, chatId, estado, 0);
+      await enviarPaginaProductos(negocio, chatId, estado, 0, mensajeId);
       return;
     }
 
@@ -1503,7 +1694,7 @@ async function manejarComando(
         );
         return;
       }
-      await manejarTasa(negocio.negocioId, chatId, resto.trim());
+      await manejarTasa(negocio.negocioId, chatId, resto.trim(), mensajeId);
       return;
     }
 
@@ -1516,7 +1707,7 @@ async function manejarComando(
         );
         return;
       }
-      await manejarCocina(negocio, chatId, resto.trim());
+      await manejarCocina(negocio, chatId, resto.trim(), mensajeId);
       return;
     }
 
@@ -1528,7 +1719,7 @@ async function manejarComando(
         );
         return;
       }
-      await manejarProgramados(negocio.negocioId, chatId);
+      await manejarProgramados(negocio.negocioId, chatId, mensajeId);
       return;
     }
 
@@ -1597,10 +1788,11 @@ async function manejarComando(
           via: "comando",
         });
 
-        await enviarBotones(
+        await pintarPantalla(
           chatId,
           `Sello sumado.\n${textoTarjeta(res.cliente.telefono, res.tarjeta)}`,
           soloMenu(),
+          mensajeId,
         );
         return;
       }
@@ -1613,20 +1805,22 @@ async function manejarComando(
         );
         return;
       }
-      await enviarBotones(
+      await pintarPantalla(
         chatId,
         textoTarjeta(data.cliente.telefono, data.tarjeta),
         soloMenu(),
+        mensajeId,
       );
       return;
     }
 
     default:
       /* Comando conocido pero sin rama —`start` ya se atendió antes—. */
-      await enviarBotones(
+      await pintarPantalla(
         chatId,
         "Ese no lo tengo. Escribe /ayuda.",
         soloMenu(),
+        mensajeId,
       );
   }
 }
@@ -1673,13 +1867,15 @@ async function enviarPaginaProductos(
   chatId: string,
   estado: Disponibilidad,
   desde: number,
+  mensajeId?: number,
 ): Promise<void> {
   const productos = productosDe(negocio.menu);
   if (productos.length === 0) {
-    await enviarBotones(
+    await pintarPantalla(
       chatId,
       "Tu carta todavía no tiene productos. Mándame /nuevo para añadirlos desde aquí y luego /carta para verla.",
       [[{ text: "Añadir productos", callback_data: "cmd:nuevo" }], [BTN_MENU]],
+      mensajeId,
     );
     return;
   }
@@ -1710,10 +1906,11 @@ async function enviarPaginaProductos(
   filas.push([BTN_MENU]);
 
   const verbo = estado === "agotado" ? "se acabó" : "ya hay";
-  await enviarBotones(
+  await pintarPantalla(
     chatId,
     `¿Qué ${verbo}? Toca el producto (${desde + 1}–${desde + pagina.length} de ${productos.length}):`,
     filas,
+    mensajeId,
   );
 }
 
@@ -2266,12 +2463,20 @@ async function cerrarAlta(
 /** La puerta de añadir productos: guiada con botones o pegando una lista, a
  * elección. Antes solo existía la plantilla, y quien quería añadir uno tenía que
  * escribirla entera. */
-async function enviarMenuAlta(chatId: string): Promise<void> {
-  await enviarBotones(chatId, "¿Cómo quieres añadir productos?", [
-    [{ text: "Uno a paso, con botones", callback_data: "a" }],
-    [{ text: "Varios de una vez, pegando una lista", callback_data: "a:p" }],
-    [BTN_MENU],
-  ]);
+async function enviarMenuAlta(
+  chatId: string,
+  mensajeId?: number,
+): Promise<void> {
+  await pintarPantalla(
+    chatId,
+    "¿Cómo quieres añadir productos?",
+    [
+      [{ text: "Uno a paso, con botones", callback_data: "a" }],
+      [{ text: "Varios de una vez, pegando una lista", callback_data: "a:p" }],
+      [BTN_MENU],
+    ],
+    mensajeId,
+  );
 }
 
 /** Arranca el alta guiada: borra lo que hubiera a medias y pide el nombre. */
@@ -2466,6 +2671,7 @@ async function manejarTasa(
   negocioId: string,
   chatId: string,
   resto: string,
+  mensajeId?: number,
 ): Promise<void> {
   const valor = parseFloat(resto.replace(",", "."));
 
@@ -2473,18 +2679,22 @@ async function manejarTasa(
     /* Sin número: informa la tasa actual. */
     const config = await configTasaDe(negocioId);
     if (!config) {
-      await enviarTexto(
+      await pintarPantalla(
         chatId,
         "No tienes los precios mixtos activos. Escribe /tasa 350 para activarlos (con el número que quieras).",
+        soloMenu(),
+        mensajeId,
       );
       return;
     }
     const actualizada = config.tasaActualizadaEn
       ? ` Actualizada el ${fechaHoraCuba(config.tasaActualizadaEn)}.`
       : "";
-    await enviarTexto(
+    await pintarPantalla(
       chatId,
       `Tu tasa está en ${new Intl.NumberFormat("en-US").format(config.tasaUsdCup)} CUP por USD.${actualizada}`,
+      soloMenu(),
+      mensajeId,
     );
     return;
   }
@@ -2496,13 +2706,20 @@ async function manejarTasa(
   );
 
   if (!resultado.success) {
-    await enviarTexto(chatId, `No pude guardar la tasa. ${resultado.error}`);
+    await pintarPantalla(
+      chatId,
+      `No pude guardar la tasa. ${resultado.error}`,
+      soloMenu(),
+      mensajeId,
+    );
     return;
   }
 
-  await enviarTexto(
+  await pintarPantalla(
     chatId,
     `Listo, tu tasa ahora es ${new Intl.NumberFormat("en-US").format(valor)} CUP por USD. Tu carta ya está actualizada.`,
+    soloMenu(),
+    mensajeId,
   );
 }
 
@@ -2518,48 +2735,64 @@ async function manejarCocina(
   negocio: Negocio,
   chatId: string,
   resto: string,
+  mensajeId?: number,
 ): Promise<void> {
   const ahora = Date.now();
   const arg = resto.toLowerCase().trim();
 
   if (arg === "abrir" || arg === "open") {
     await actualizarPausa(negocio.negocioId, undefined);
-    await enviarBotones(chatId, "Listo: tu cocina está abierta.", [
-      [{ text: "Ver estado cocina", callback_data: "cmd:cocina" }],
-      [BTN_MENU],
-    ]);
+    await pintarPantalla(
+      chatId,
+      "Listo: tu cocina está abierta.",
+      [
+        [{ text: "Ver estado cocina", callback_data: "cmd:cocina" }],
+        [BTN_MENU],
+      ],
+      mensajeId,
+    );
     return;
   }
 
-  /* Pausa rápida: 1h, 2h, o cerrar indefinidamente. */
-  let hasta: number | null = null;
+  /* Solo se aplican los argumentos que el bot entiende. Antes bastaba con que
+     `arg` no estuviera vacío —`hasta` nunca era `undefined`— y un `/cocina 3h`,
+     un `/cocina 30m` o una errata cerraban la cocina **sin fecha**, que es
+     dejarla cerrada hasta que alguien se acuerde. */
+  let hasta: number | null | undefined;
   if (arg === "1h" || arg === "1 hora") {
     hasta = ahora + 60 * 60_000;
   } else if (arg === "2h" || arg === "2 horas") {
     hasta = ahora + 2 * 60 * 60_000;
   } else if (arg === "cerrar" || arg === "close") {
     hasta = null; /* indefinido */
+  } else {
+    hasta = undefined;
   }
 
-  if (arg && hasta !== undefined) {
-    /* arg coincidió con alguna opción */
+  if (hasta !== undefined) {
     await actualizarPausa(negocio.negocioId, { desde: ahora, hasta });
     const msg =
       hasta !== null
         ? `Listo: cocina cerrada hasta las ${horaCuba(new Date(hasta))}.`
         : "Listo: cocina cerrada hasta que la abras de nuevo.";
-    await enviarBotones(chatId, msg, [
-      [{ text: "Abrir ahora", callback_data: "cocina:abrir" }],
-      [BTN_MENU],
-    ]);
+    await pintarPantalla(
+      chatId,
+      msg,
+      [[{ text: "Abrir ahora", callback_data: "cocina:abrir" }], [BTN_MENU]],
+      mensajeId,
+    );
     return;
   }
 
-  /* Sin argumento válido: mostrar estado + opciones. */
+  /* Sin argumento, o con uno que no se entiende: mostrar estado + opciones.
+     Con argumento se dice por qué no se hizo nada; sin él, el estado a secas. */
   const estado = await estadoCocinaDeNegocio(negocio.negocioId, ahora);
   const textoEstado = estado
     ? `Estado cocina: ${estado.texto}`
     : "No tienes horario de cocina configurado.";
+  const texto = arg
+    ? `No entendí cuánto tiempo. Elige una opción:\n${textoEstado}`
+    : textoEstado;
 
   const botones: Boton[][] = [
     [
@@ -2573,12 +2806,13 @@ async function manejarCocina(
     [BTN_MENU],
   ];
 
-  await enviarBotones(chatId, textoEstado, botones);
+  await pintarPantalla(chatId, texto, botones, mensajeId);
 }
 
 async function manejarProgramados(
   negocioId: string,
   chatId: string,
+  mensajeId?: number,
 ): Promise<void> {
   const ahora = new Date();
   const inicioDia = new Date(ahora);
@@ -2605,10 +2839,11 @@ async function manejarProgramados(
     .limit(20);
 
   if (filas.length === 0) {
-    await enviarBotones(
+    await pintarPantalla(
       chatId,
       "No hay pedidos programados pendientes para hoy.",
       soloMenu(),
+      mensajeId,
     );
     return;
   }
@@ -2637,7 +2872,12 @@ async function manejarProgramados(
       ? `Pedidos programados (${visibles.length} de ${lineas.length}):`
       : "Pedidos programados pendientes:";
 
-  await enviarBotones(chatId, `${titulo}\n${visibles.join("\n")}`, soloMenu());
+  await pintarPantalla(
+    chatId,
+    `${titulo}\n${visibles.join("\n")}`,
+    soloMenu(),
+    mensajeId,
+  );
 }
 
 /* ── capa 2: texto libre sin modelo ─────────────────────────────────────── */
@@ -2875,13 +3115,14 @@ async function responderConDeshacer(
   chatId: string,
   res: Resultado,
   logId: string | null,
+  mensajeId?: number,
 ): Promise<void> {
   const filas: Boton[][] = [];
   if (res.ok && logId) {
     filas.push([{ text: "Deshacer", callback_data: `u:${logId}` }]);
   }
   filas.push([BTN_MENU]);
-  await enviarBotones(chatId, res.texto, filas);
+  await pintarPantalla(chatId, res.texto, filas, mensajeId);
 }
 
 /* ── capa 3: el modelo ──────────────────────────────────────────────────── */
@@ -2937,6 +3178,11 @@ async function manejarConModelo(
   let propuesta: unknown;
   let tokensIn = 0;
   let tokensOut = 0;
+
+  /* Antes de la llamada más lenta del bot: si el modelo tarda, el chat al menos
+     enseña «escribiendo…». Telegram lo pinta unos segundos y lo quita solo, así
+     que no hay que apagarlo después. */
+  await enviarEscribiendo(chatId);
 
   try {
     /* Sin historial: cada mensaje del dueño se entiende solo —«se acabó el pan»
@@ -3518,6 +3764,14 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
   const callbackId = update.callback_query_id ?? "";
   const [tipo, ...resto] = data.split(":");
 
+  /* Los botones del seguidor van antes que el vínculo: los pulsa un chat que no
+     está unido a ningún negocio, y resolver el vínculo primero los mataría con
+     «este chat ya no está unido» —justo en el botón para irse—. */
+  if (tipo === "s") {
+    await manejarCallbackSeguidor(update, callbackId, resto);
+    return;
+  }
+
   /* El vínculo se resuelve antes de tocar nada, incluso para `u` y `y`: un
      botón de un chat sin negocio no tiene a quién referirse. */
   const negocio = await cargarNegocio(chatId);
@@ -3544,8 +3798,16 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       /* La ayuda son tres pantallas: el botón del grupo la reescribe y «Volver a
          la ayuda» la devuelve. Un comando no cabe aquí: `cmd:` ya resuelve esos. */
       await responderCallback(callbackId, "");
-      if (resto[0]) await enviarAyudaDe(negocio, chatId, resto[0]);
-      else await enviarAyuda(negocio, chatId);
+      if (resto[0]) {
+        await enviarAyudaDe(
+          negocio,
+          chatId,
+          resto[0],
+          update.callback_mensaje_id,
+        );
+      } else {
+        await enviarAyuda(negocio, chatId, update.callback_mensaje_id);
+      }
       return;
     }
 
@@ -3672,10 +3934,60 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
     }
 
     case "m": {
-      /* Volver al menú. Manda un mensaje nuevo: el anterior se queda como estaba
-         y siempre hay un camino de vuelta. */
+      /* Volver al menú **en el mismo mensaje**: es el botón que más se pulsa, y
+         mandar uno nuevo por cada toque llenaba el chat de menús iguales. */
       await responderCallback(callbackId, "");
-      await enviarBotones(chatId, "¿Qué quieres hacer?", MENU);
+      await pintarPantalla(
+        chatId,
+        "¿Qué quieres hacer?",
+        MENU,
+        update.callback_mensaje_id,
+      );
+      return;
+    }
+
+    case "pa": {
+      /* Aceptar el pedido desde el aviso. Es el mismo cambio que hace el panel al
+         completarlo —estado y sello—, y por eso se apoya en las mismas piezas:
+         un camino propio acabaría dejando pedidos con sello y otros sin él. */
+      if (!permite(negocio, "pedidos")) {
+        await responderCallback(
+          callbackId,
+          "El dueño no te dio permiso para atender pedidos.",
+          true,
+        );
+        return;
+      }
+
+      const pedidoId = resto[0] ?? "";
+      /* Las dos condiciones en el mismo `where`: con el id basta para tocar un
+         pedido de otro negocio. */
+      const cambiados = pedidoId
+        ? await db
+            .update(pedidos)
+            .set({ estado: "completado" })
+            .where(
+              and(
+                eq(pedidos.id, pedidoId),
+                eq(pedidos.placeId, negocio.negocioId),
+              ),
+            )
+            .returning({ codigo: pedidos.codigo })
+        : [];
+
+      const fila = cambiados[0];
+      if (!fila) {
+        await responderCallback(callbackId, "Ese pedido ya no está.", true);
+        return;
+      }
+
+      await alCompletarPedido(negocio.negocioId, pedidoId, negocio.userId);
+      await responderCallback(callbackId, `Pedido #${fila.codigo} completado.`);
+      await enviarBotones(
+        chatId,
+        `Pedido #${fila.codigo} marcado como completado.`,
+        soloMenu(),
+      );
       return;
     }
 
@@ -4069,22 +4381,22 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
       await responderCallback(callbackId, "");
       if (accionCocina === "abrir") {
         await actualizarPausa(negocio.negocioId, undefined);
-        await manejarCocina(negocio, chatId, "");
+        await manejarCocina(negocio, chatId, "", update.callback_mensaje_id);
       } else if (accionCocina === "1h") {
         await actualizarPausa(negocio.negocioId, {
           desde: ahora,
           hasta: ahora + 60 * 60_000,
         });
-        await manejarCocina(negocio, chatId, "");
+        await manejarCocina(negocio, chatId, "", update.callback_mensaje_id);
       } else if (accionCocina === "2h") {
         await actualizarPausa(negocio.negocioId, {
           desde: ahora,
           hasta: ahora + 2 * 60 * 60_000,
         });
-        await manejarCocina(negocio, chatId, "");
+        await manejarCocina(negocio, chatId, "", update.callback_mensaje_id);
       } else if (accionCocina === "cerrar") {
         await actualizarPausa(negocio.negocioId, { desde: ahora, hasta: null });
-        await manejarCocina(negocio, chatId, "");
+        await manejarCocina(negocio, chatId, "", update.callback_mensaje_id);
       }
       return;
     }
