@@ -264,7 +264,9 @@ Tasa USD→CUP con su fuente y fecha. Tres variantes:
 Aviso global entre páginas, montado una sola vez en `src/app/layout.tsx`.
 Logo (`<Logo>`) dentro de un círculo `bg-white shadow-card` con `<Spinner>`
 alrededor, sobre `bg-ink/10`. Aparece a los 250 ms de tocar un enlace interno
-y se va cuando cambia la URL. No montarlo en otras pantallas.
+y se va cuando cambia la URL, a los 20 s (4 s al retroceder), al salir o volver
+a la página (`pagehide`/`pageshow`, por la memoria del navegador) y al perderse
+la red. Sin conexión no aparece. No montarlo en otras pantallas.
 
 ### PlaceCard
 **Archivo**: `src/components/layout/place-card.tsx`

@@ -4,12 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/layout/logo";
 import { Spinner } from "@/components/ui";
+import { sinRed } from "@/lib/offline/estado-red";
 
 /** Por debajo de esto la navegación se nota instantánea y no se avisa. */
 const RETARDO_MS = 250;
 /* ponytail: tope fijo por si un clic en un <a> no llegó a navegar (su propio
    onClick lo canceló). Si alguna pantalla tarda de verdad más, subirlo. */
 const TOPE_MS = 20_000;
+/* Retroceder no espera a ninguna página: se restaura lo que ya está en el
+   dispositivo o, sin red, se recarga desde el service worker. Si en unos
+   segundos no se ha ido, es que no va a haber un cambio de URL que la apague. */
+const TOPE_ATRAS_MS = 4_000;
 
 /**
  * Aviso de «cargando» entre páginas: el logo pequeño en el centro con un aro
@@ -22,6 +27,12 @@ const TOPE_MS = 20_000;
  *
  * Es `pointer-events-none`: si el usuario se arrepiente puede tocar otro
  * enlace sin esperar. No cubre `router.push` lanzado desde código.
+ *
+ * Sin conexión no se enciende: no hay red que esperar, y el router de Next
+ * resuelve esa navegación recargando la página desde el service worker. Y se
+ * apaga siempre al salir o volver a la página (`pagehide` / `pageshow`): una
+ * página que se queda guardada en la memoria del navegador con el círculo
+ * encendido lo conservaba al volver con «atrás», sin URL nueva que lo apagara.
  */
 export function CargandoNavegacion() {
   const pathname = usePathname();
@@ -43,13 +54,16 @@ export function CargandoNavegacion() {
   }, [pathname, search]);
 
   useEffect(() => {
-    function empezar() {
+    function empezar(tope = TOPE_MS) {
       parar();
       timers.current = [
         window.setTimeout(() => setVisible(true), RETARDO_MS),
-        window.setTimeout(() => setVisible(false), TOPE_MS),
+        window.setTimeout(() => setVisible(false), tope),
       ];
     }
+
+    /** Si ya se sabe que no hay red, no hay nada que esperar. */
+    const sinConexion = () => !navigator.onLine || sinRed();
 
     const claveDe = (url: URL) =>
       `${url.pathname}?${url.searchParams.toString()}`;
@@ -70,18 +84,30 @@ export function CargandoNavegacion() {
       if (url.origin !== window.location.origin) return;
       // Mismo sitio con otro #ancla: no hay nada que cargar.
       if (claveDe(url) === actual.current) return;
+      if (sinConexion()) return;
       empezar();
     }
 
     function onPopState() {
-      if (claveDe(new URL(window.location.href)) !== actual.current) empezar();
+      if (sinConexion()) return;
+      if (claveDe(new URL(window.location.href)) !== actual.current) empezar(TOPE_ATRAS_MS);
     }
+
+    /* Al irse la página, al volver a ella desde la memoria del navegador y al
+       perderse la red a mitad de camino: no queda nada que esperar. */
+    const apagar = () => parar();
 
     document.addEventListener("click", onClick, { capture: true });
     window.addEventListener("popstate", onPopState);
+    window.addEventListener("pagehide", apagar);
+    window.addEventListener("pageshow", apagar);
+    window.addEventListener("offline", apagar);
     return () => {
       document.removeEventListener("click", onClick, { capture: true });
       window.removeEventListener("popstate", onPopState);
+      window.removeEventListener("pagehide", apagar);
+      window.removeEventListener("pageshow", apagar);
+      window.removeEventListener("offline", apagar);
       timers.current.forEach(clearTimeout);
     };
   }, []);
