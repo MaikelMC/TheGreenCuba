@@ -3,27 +3,28 @@
 import { useEffect, useState } from "react";
 import type { MonedaVista } from "@/lib/precios";
 import { etiquetaPago } from "@/lib/ficha/pagos";
-import { cn, currencyStyles } from "@/lib/utils";
-
-const CHAPITA =
-  "inline-flex items-center gap-[5px] rounded-full px-[10px] py-[3px] font-lv-display text-[10px] font-semibold uppercase tracking-[0.10em] ring-1 ring-inset";
+import { cn } from "@/lib/utils";
 
 /**
- * Las chapitas «Acepta …» de la carta online. Las de las monedas con tasa son
- * botones: escriben `data-moneda` en `<html>` y el CSS enseña los precios que
- * `PrecioMonedas` dejó pintados para esa moneda. Tocar otra vez la quita.
+ * El selector «Precios en» de la carta online, con el mismo dibujo que el de la
+ * ficha: una pastilla con la moneda de la carta y las que tienen tasa. Elegir
+ * una escribe `data-moneda` en `<html>` y el CSS enseña los precios que
+ * `PrecioMonedas` dejó pintados para esa moneda; volver a la primera la quita.
+ * Sin monedas con tasa no pinta nada.
  *
  * El atributo se borra al desmontar: si no, al volver a la carta desde otra
- * página los precios saldrían convertidos con la chapita sin marcar.
+ * página los precios saldrían convertidos con el selector en la moneda base.
  */
 export function SelectorMonedas({
-  payments,
   convertibles,
+  base,
 }: {
-  payments: string[];
   convertibles: MonedaVista[];
+  /** La moneda en que está escrita la carta: la primera opción del selector. */
+  base: string;
 }) {
   const [moneda, setMoneda] = useState<MonedaVista | null>(null);
+  const opciones = convertibles.filter((m) => m !== base);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -34,51 +35,32 @@ export function SelectorMonedas({
     };
   }, [moneda]);
 
+  if (opciones.length === 0) return null;
+
   return (
-    <>
-      {payments.map((c) => {
-        const estilo = currencyStyles[c] ?? "bg-sand-deep text-ink-soft ring-ink/10";
-        const contenido = (
-          <>
-            <span
-              aria-hidden
-              className="size-[5px] shrink-0 rounded-full bg-current opacity-60"
-            />
-            {etiquetaPago(c)}
-          </>
-        );
-        const m = convertibles.find((x) => x === c);
-        if (!m) {
+    /* En una sola línea también en el móvil: el rótulo no baja bajo los
+       botones; si las monedas no caben, la pastilla se desliza de lado. */
+    <div className="mt-gap-sm flex items-center gap-gap-xs">
+      <span className="shrink-0 text-meta text-ink-soft/75">Precios en</span>
+      <div className="flex min-w-0 gap-[2px] overflow-x-auto rounded-full border border-ink/5 bg-sand-deep p-[3px] [scrollbar-width:none]">
+        {[null, ...opciones].map((m) => {
+          const activa = moneda === m;
           return (
-            <span key={c} className={cn(CHAPITA, estilo)}>
-              {contenido}
-            </span>
+            <button
+              key={m ?? "base"}
+              type="button"
+              onClick={() => setMoneda(m)}
+              aria-pressed={activa}
+              className={cn(
+                "h-7 shrink-0 cursor-pointer rounded-full px-gap-sm font-lv-display text-meta font-semibold transition-colors duration-300",
+                activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75 hover:text-ink",
+              )}
+            >
+              {etiquetaPago(m ?? base)}
+            </button>
           );
-        }
-        const activa = moneda === m;
-        return (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={activa}
-            onClick={() => setMoneda(activa ? null : m)}
-            className={cn(
-              CHAPITA,
-              "cursor-pointer transition duration-500 ease-outquint active:scale-[0.98]",
-              activa ? "bg-verde-400 text-verde-950 ring-verde-400" : estilo,
-            )}
-          >
-            {contenido}
-          </button>
-        );
-      })}
-      {convertibles.length > 0 && (
-        <span className="basis-full text-meta text-ink-soft/75">
-          {moneda
-            ? "Precios con la tasa del negocio. Toca otra vez para volver."
-            : "Toca una moneda para ver los precios en ella."}
-        </span>
-      )}
-    </>
+        })}
+      </div>
+    </div>
   );
 }

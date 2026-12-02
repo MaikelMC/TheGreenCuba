@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowUpRight,
   ChevronRight,
   Clock,
   CreditCard,
@@ -40,7 +42,7 @@ import { fetchMe } from "@/lib/session-client";
 import { guardarLugar, quitarLugar } from "@/lib/saved-places-client";
 import { toast } from "sonner";
 import { PedidoProvider, useCarritoPedido } from "@/components/menu/pedido-whatsapp";
-import { convertirPrecio, monedasVista, type MonedaVista } from "@/lib/precios";
+import { convertirPrecio, monedaBase, monedasVista, type MonedaVista } from "@/lib/precios";
 import { etiquetaPago } from "@/lib/ficha/pagos";
 import { etiquetaEnergia } from "@/lib/energia";
 import type { CostoEntrega } from "@/lib/ficha/entrega";
@@ -102,13 +104,6 @@ function textoEnvio(costo: CostoEntrega): string {
     default:
       return "envío a consultar por WhatsApp";
   }
-}
-
-/** La moneda en que el dueño escribió la mayoría de sus precios. */
-function monedaBase(menu: PlaceMenu[]): string {
-  const cuenta = new Map<string, number>();
-  for (const item of menu) cuenta.set(item.currency, (cuenta.get(item.currency) ?? 0) + 1);
-  return [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "CUP";
 }
 
 /**
@@ -715,9 +710,9 @@ function FichaContenido({
               configTasa={tasaCatalogo}
               monedas={
                 convertibles.length > 0 ? (
-                  <div className="mb-gap-sm flex flex-wrap items-center gap-gap-xs">
-                    <span className="text-meta text-ink-soft/75">Precios en</span>
-                    <div className="flex gap-[2px] rounded-full border border-ink/5 bg-sand-deep p-[3px]">
+                  <div className="mb-gap-sm flex items-center gap-gap-xs">
+                    <span className="shrink-0 text-meta text-ink-soft/75">Precios en</span>
+                    <div className="flex min-w-0 gap-[2px] overflow-x-auto rounded-full border border-ink/5 bg-sand-deep p-[3px] [scrollbar-width:none]">
                       {[null, ...convertibles].map((m) => {
                         const activa = monedaVista === m;
                         return (
@@ -727,7 +722,7 @@ function FichaContenido({
                             onClick={() => setMonedaVista(m)}
                             aria-pressed={activa}
                             className={cn(
-                              "h-7 rounded-full px-gap-sm font-lv-display text-meta font-semibold",
+                              "h-7 shrink-0 rounded-full px-gap-sm font-lv-display text-meta font-semibold",
                               activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75",
                             )}
                           >
@@ -740,6 +735,18 @@ function FichaContenido({
                 ) : undefined
               }
             />
+          )}
+          {/* Al pie del menú, sin competir con él: la carta online es la misma
+              lista a pantalla completa, para quien prefiere pedir desde ahí.
+              Con sesión lleva el aviso de vuelta (ver `MarcaCarta`). */}
+          {pestana === "menu" && menuLista.length > 0 && (
+            <Link
+              href={userId ? `/m/${place.slug}?volver=home` : `/m/${place.slug}`}
+              className="mx-auto inline-flex min-h-11 items-center gap-[6px] px-gap-sm font-lv-display text-small font-semibold text-ink-soft/75 underline-offset-4 transition-colors duration-500 ease-outquint hover:text-verde-700 hover:underline"
+            >
+              Ver carta online
+              <ArrowUpRight size={15} strokeWidth={1.8} />
+            </Link>
           )}
 
           {/* ═════ FOTOS ═════ */}

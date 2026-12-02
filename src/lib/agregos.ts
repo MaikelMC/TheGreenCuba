@@ -27,6 +27,7 @@ export interface ProductoAgregable {
   oculto?: boolean;
   disponibilidad?: "disponible" | "agotado";
   agotadoHasta?: number | null;
+  image?: string;
 }
 
 /** Un agrego tal como viaja en una línea del pedido. */
@@ -115,13 +116,24 @@ export function claveDeLinea(id: string, agregos?: readonly { id: string }[]): s
  * Los agregos listos para el carrito: id, nombre y precio de los que se pueden
  * elegir hoy. Es lo que se le pasa a `PedidoProvider`.
  */
-export function opcionesDeAgregos(carta: readonly ProductoAgregable[]): AgregoPedido[] {
+export function opcionesDeAgregos(carta: readonly ProductoAgregable[]): OpcionAgrego[] {
   return agregosDisponibles(carta).map((agrego) => ({
     id: agrego.id!,
     name: agrego.name,
     price: agrego.price,
     currency: agrego.currency,
+    ...(agrego.image ? { image: agrego.image } : {}),
   }));
+}
+
+/** Un agrego tal como se ofrece en el modal: con su foto, si la tiene. */
+export interface OpcionAgrego extends AgregoPedido {
+  image?: string;
+}
+
+/** Lo que viaja al pedido de un agrego: sin la foto, que solo es para elegir. */
+export function agregoDePedido({ id, name, price, currency }: AgregoPedido): AgregoPedido {
+  return { id, name, price, currency };
 }
 
 /**

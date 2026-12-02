@@ -149,3 +149,13 @@ export function preciosDeItem(
 /** Los valores permitidos para `tasa_redondeo`. */
 export const REDONDEOS_PERMITIDOS = [1, 5, 10, 50, 100] as const;
 export type Redondeo = (typeof REDONDEOS_PERMITIDOS)[number];
+
+/**
+ * La moneda en que el dueño escribió la mayoría de sus precios: la que la carta
+ * enseña por defecto, y la primera opción del selector «Precios en».
+ */
+export function monedaBase(menu: readonly { currency: string }[]): string {
+  const cuenta = new Map<string, number>();
+  for (const item of menu) cuenta.set(item.currency, (cuenta.get(item.currency) ?? 0) + 1);
+  return [...cuenta].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "CUP";
+}

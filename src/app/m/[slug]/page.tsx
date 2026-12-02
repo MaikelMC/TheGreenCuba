@@ -5,7 +5,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowUpRight,
-  CreditCard,
   Image as ImageIcon,
   MessageCircle,
   Phone,
@@ -35,6 +34,7 @@ import { configTasaDe } from "@/lib/tasa-server";
 import { configEntregaPublica } from "@/lib/entrega-server";
 import type { ResumenEntrega } from "@/components/menu/menu-header";
 import {
+  monedaBase,
   monedasVista,
   preciosDeItem,
   type ConfigTasa,
@@ -881,28 +881,12 @@ export default async function MenuPage({
           </div>
         </div>
 
-        {/* Las monedas que acepta, en chapitas y no en una frase.
-            «Acepta USD Clásica, CUP, EUR» era una línea de texto corrido que
-            había que leer entera para sacar tres datos; en chapitas se cuentan
-            de un vistazo y cada una lleva su tono. El dibujo es el mismo de la
-            ficha —`currencyStyles` es de los dos, no está copiado—, así que
-            quien vio la moneda en la ficha la reconoce aquí. */}
-        {place.payments.length > 0 && (
-          <div className="mt-gap-sm flex flex-wrap items-center gap-x-gap-xs gap-y-[5px]">
-            <CreditCard
-              size={14}
-              strokeWidth={1.8}
-              className="shrink-0 text-verde-600"
-            />
-            <span className="font-lv-display text-meta font-medium text-ink-soft/75">
-              Acepta
-            </span>
-            <SelectorMonedas
-              payments={place.payments}
-              convertibles={monedasCarta}
-            />
-          </div>
-        )}
+        {/* Solo el selector «Precios en»: las monedas que acepta el negocio
+            ya no se listan aquí. Sin monedas con tasa no se pinta nada. */}
+        <SelectorMonedas
+          convertibles={monedasCarta}
+          base={monedaBase(menuLista)}
+        />
 
         {(reserva || seguidores || whatsapp) && (
           /* Rejilla de dos columnas en móvil y fila que envuelve de `sm` en

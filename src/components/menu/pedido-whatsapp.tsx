@@ -11,6 +11,7 @@ import {
 } from "react";
 import {
   ChefHat,
+  Check,
   ChevronDown,
   Clock,
   MessageCircle,
@@ -44,7 +45,8 @@ import {
   type EntregaPedido,
   type LineaPedido,
 } from "@/lib/pedido";
-import type { AgregoPedido } from "@/lib/agregos";
+import { agregoDePedido, type AgregoPedido, type OpcionAgrego } from "@/lib/agregos";
+import { iconoDeProducto } from "@/lib/ficha/iconos-producto";
 import { aplicarTasa, formatCup, type ConfigTasa } from "@/lib/precios";
 import { calcularEntrega } from "@/lib/entrega-calculo";
 import type { EntregaConfig, ZonaEntrega } from "@/lib/ficha/entrega";
@@ -173,7 +175,7 @@ function alDia(
 ): LineaPedido[] {
   if (lineas.length === 0 || productos.length === 0) return lineas;
   const hoy = new Map(productos.map((p) => [p.id, p]));
-  const agregosHoy = new Map(agregos.map((a) => [a.id, a]));
+  const agregosHoy = new Map(agregos.map((a) => [a.id, agregoDePedido(a)]));
   return lineas.map((linea) => {
     const actual = hoy.get(linea.id);
     if (!actual) return linea;
@@ -271,7 +273,7 @@ export function PedidoProvider({
    */
   pastilla?: boolean;
   /** Los agregos que se pueden elegir hoy (de la categoría «Agregos»), con su precio. */
-  agregos?: readonly AgregoPedido[];
+  agregos?: readonly OpcionAgrego[];
   children: React.ReactNode;
 }) {
   const clave = `la-verde:pedido:${placeId}`;
@@ -1338,7 +1340,7 @@ function ModalAgregos({
   onConfirmar,
 }: {
   producto: ProductoPedible;
-  opciones: readonly AgregoPedido[];
+  opciones: readonly OpcionAgrego[];
   onCerrar: () => void;
   onConfirmar: (agregos: AgregoPedido[]) => void;
 }) {
@@ -1385,25 +1387,60 @@ function ModalAgregos({
           <p className="mb-gap-xs font-lv-display text-meta font-semibold uppercase tracking-[0.08em] text-ink-soft/60">
             Agregos
           </p>
-          <ul className="flex flex-col">
+          {/* Tarjetas que se tocan enteras: foto pequeña (o el icono del
+              producto si el dueño no subió foto), nombre y precio. Elegida, se
+              resalta en verde y lleva la marca de check. */}
+          <ul className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">
             {opciones.map((opcion) => {
               const activo = elegidos.has(opcion.id);
+              const Icono = iconoDeProducto(opcion.name);
               return (
-                <li key={opcion.id} className="border-b border-ink/5 last:border-b-0">
-                  <label className="flex min-h-12 cursor-pointer items-center gap-gap-sm py-[6px]">
-                    <input
-                      type="checkbox"
-                      checked={activo}
-                      onChange={() => alternar(opcion.id)}
-                      className="size-5 shrink-0 accent-verde-600"
-                    />
-                    <span className="min-w-0 flex-1 truncate text-small text-ink">
-                      {opcion.name}
+                <li key={opcion.id}>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={activo}
+                    onClick={() => alternar(opcion.id)}
+                    className={cn(
+                      "relative flex w-full cursor-pointer items-center gap-gap-sm rounded-2xl border p-[6px] pr-gap-sm text-left transition-colors duration-300 ease-outquint active:scale-[0.99]",
+                      activo
+                        ? "border-verde-400 bg-verde-50 ring-1 ring-inset ring-verde-400"
+                        : "border-ink/10 bg-white hover:border-verde-300",
+                    )}
+                  >
+                    <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-sand-deep text-verde-600">
+                      {opcion.image ? (
+                        <Image
+                          src={opcion.image}
+                          alt=""
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <Icono size={22} strokeWidth={1.5} aria-hidden className="opacity-70" />
+                      )}
                     </span>
-                    <span className="shrink-0 font-lv-display text-small font-semibold text-ink">
-                      +{formatMenuPrice(opcion.price, opcion.currency)}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-small font-semibold text-ink">
+                        {opcion.name}
+                      </span>
+                      <span className="font-lv-display text-meta font-semibold text-verde-700">
+                        +{formatMenuPrice(opcion.price, opcion.currency)}
+                      </span>
                     </span>
-                  </label>
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "grid size-6 shrink-0 place-items-center rounded-full border transition-colors duration-300",
+                        activo
+                          ? "border-verde-400 bg-verde-400 text-verde-950"
+                          : "border-ink/15 bg-white text-transparent",
+                      )}
+                    >
+                      <Check size={14} strokeWidth={2.4} />
+                    </span>
+                  </button>
                 </li>
               );
             })}
@@ -1413,7 +1450,7 @@ function ModalAgregos({
         <DialogFooter className="shrink-0">
           <button
             type="button"
-            onClick={() => onConfirmar(marcados)}
+            onClick={() => onConfirmar(marcados.map(agregoDePedido))}
             className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-gap-xs rounded-full bg-verde-400 px-gap-md font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300 active:scale-[0.98]"
           >
             <ShoppingCart size={17} strokeWidth={2} className="shrink-0" />
