@@ -36,14 +36,34 @@ test("agotado con la fecha ya pasada se considera disponible, sin cron", () => {
   );
 });
 
-test("«hasta mañana» cae en la medianoche local siguiente", () => {
-  const tarde = new Date("2026-10-08T15:30:00");
-  const vuelta = new Date(hastaManana(tarde));
-  assert.equal(vuelta.getDate(), 9);
-  assert.equal(vuelta.getHours(), 0);
-  assert.equal(vuelta.getMinutes(), 0);
-  assert.equal(vuelta.getSeconds(), 0);
-  assert.ok(vuelta.getTime() > tarde.getTime());
+test("«hasta mañana» cae en la medianoche siguiente de Cuba, no en la del servidor", () => {
+  /* Las 19:30 UTC del 8 de octubre son las 15:30 en La Habana (UTC-4): la vuelta
+     es la medianoche cubana del 9, que son las 04:00 UTC. */
+  const tarde = new Date("2026-10-08T19:30:00Z");
+  assert.equal(
+    new Date(hastaManana(tarde)).toISOString(),
+    "2026-10-09T04:00:00.000Z",
+  );
+});
+
+test("marcarlo de noche no se salta un día entero", () => {
+  /* La 01:00 UTC del 9 son las 21:00 del 8 en Cuba: todavía es «hoy» allí, así
+     que la vuelta son tres horas después y no las 23 que daba la medianoche del
+     servidor. */
+  const noche = new Date("2026-10-09T01:00:00Z");
+  assert.equal(
+    new Date(hastaManana(noche)).toISOString(),
+    "2026-10-09T04:00:00.000Z",
+  );
+});
+
+test("el 31 de diciembre devuelve el 1 de enero", () => {
+  /* 13:00 en Cuba el último día del año. */
+  const finDeAnio = new Date("2026-12-31T18:00:00Z");
+  assert.equal(
+    new Date(hastaManana(finDeAnio)).toISOString(),
+    "2027-01-01T05:00:00.000Z",
+  );
 });
 
 test("separarAgotados: un agotadoHasta vencido vuelve a disponibles", () => {

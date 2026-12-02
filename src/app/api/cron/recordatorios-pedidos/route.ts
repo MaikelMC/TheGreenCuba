@@ -2,8 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { and, eq, gte, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { pedidos, places, telegramVinculos } from "@/lib/db/schema";
+import { businessOwners, pedidos, places, telegramVinculos } from "@/lib/db/schema";
+import { recibeAvisosDePedidos } from "@/lib/permisos-negocio";
+import { horaCuba } from "@/lib/hora-cuba";
 import type { EntregaConfig } from "@/lib/ficha/entrega";
+import { nombreConAgregos } from "@/lib/agregos";
 
 /**
  * Recordatorios de pedidos programados por Telegram.
@@ -99,29 +102,38 @@ export async function POST(req: NextRequest) {
     negociosRows.map((n) => [n.id, (n.entrega as EntregaConfig | null)?.programados ?? null]),
   );
 
-  /* Cargar chats de Telegram con permiso de pedidos de los negocios. */
+  /* Cargar chats de Telegram con permiso de pedidos de los negocios. El LEFT
+     JOIN es lo que distingue al dueño del trabajador: la fila de
+     `business_owners` trae el rol y los permisos, y un vínculo sin usuario
+     —anterior a los trabajadores— cuenta como dueño. */
   const vinculos = await db
-    .select({ negocioId: telegramVinculos.negocioId, chatId: telegramVinculos.chatId })
+    .select({
+      negocioId: telegramVinculos.negocioId,
+      chatId: telegramVinculos.chatId,
+      userId: telegramVinculos.userId,
+      rol: businessOwners.role,
+      permisos: businessOwners.permissions,
+    })
     .from(telegramVinculos)
+    .leftJoin(
+      businessOwners,
+      and(
+        eq(businessOwners.userId, telegramVinculos.userId),
+        eq(businessOwners.placeId, telegramVinculos.negocioId),
+      ),
+    )
     .where(sql`${telegramVinculos.negocioId} = ANY(${sql.raw(`ARRAY[${negociosUnicos.map((n) => `'${n}'`).join(",")}]`)})`);
 
-  /* ponytail: sin filtrar por permisos de trabajador aquí; los vínculos del
-     dueño son la mayoría y añadir el join de businessOwners complicaría la
-     query. El dueño recibe SIEMPRE; trabajadores con vínculo también.
-     Si en el futuro hay muchos trabajadores sin permiso de pedidos, añadir
-     el LEFT JOIN y filtrar por rol/permisos. */
+  /* El aviso lleva líneas de pedido y datos de cliente, así que solo va a quien
+     puede atender pedidos: el dueño y el trabajador con `pedidos` en sus
+     permisos. Es la misma regla que aplica el bot al cargar un chat. */
   const chatsPorNegocio = new Map<string, string[]>();
   for (const v of vinculos) {
+    if (!recibeAvisosDePedidos(v)) continue;
     const lista = chatsPorNegocio.get(v.negocioId) ?? [];
     lista.push(v.chatId);
     chatsPorNegocio.set(v.negocioId, lista);
   }
-
-  const FMT_HORA = new Intl.DateTimeFormat("es-CU", {
-    timeZone: "America/Havana",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
   let enviados = 0;
 
@@ -142,15 +154,17 @@ export async function POST(req: NextRequest) {
 
     if (updated.length === 0) continue; // ya avisado por otra instancia
 
-    const horaStr = FMT_HORA.format(new Date(pedido.programadoPara!));
+    const horaStr = horaCuba(new Date(pedido.programadoPara!));
     const modo =
       pedido.modoEntrega === "recogida"
         ? "Recogida en local"
         : pedido.modoEntrega === "domicilio"
           ? `A domicilio${pedido.zonaNombre ? ` — ${pedido.zonaNombre}` : ""}`
           : "";
-    const lineasTxt = (pedido.lineas as Array<{ name: string; qty: number }>)
-      .map((l) => `• ${l.name} ×${l.qty}`)
+    const lineasTxt = (
+      pedido.lineas as Array<{ name: string; qty: number; agregos?: { name: string }[] }>
+    )
+      .map((l) => `• ${nombreConAgregos(l)} ×${l.qty}`)
       .join("\n");
 
     const texto =

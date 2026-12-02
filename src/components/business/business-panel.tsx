@@ -83,6 +83,7 @@ import { OfertasView } from "@/components/business/ofertas-view";
 import { PlansSection } from "@/components/business/plans-section";
 import { PublicacionesView } from "@/components/business/publicaciones-view";
 import { AsistenteCard } from "@/components/business/asistente-card";
+import { AsistenteLog } from "@/components/business/asistente-log";
 import { EquipoView } from "@/components/business/equipo-view";
 import { SeguidoresCard } from "@/components/business/seguidores-card";
 import { TasaDelDiaCard } from "@/components/business/tasa-del-dia-card";
@@ -682,13 +683,18 @@ function VistaPanel({
         </div>
       );
     case "telegram":
+      /* La tarjeta vincula el chat; el historial dice qué hizo el bot después.
+         Van juntos para no separar el asistente de su propio rastro. */
       return (
-        <AsistenteCard
-          key={place.id}
-          place={place}
-          funciones={funciones}
-          onVerPlanes={onVerPlanes}
-        />
+        <div className="flex flex-col gap-gap-sm">
+          <AsistenteCard
+            key={place.id}
+            place={place}
+            funciones={funciones}
+            onVerPlanes={onVerPlanes}
+          />
+          <AsistenteLog key={`log-${place.id}`} placeId={place.id} />
+        </div>
       );
     case "equipo":
       return <EquipoView key={place.id} placeId={place.id} />;
