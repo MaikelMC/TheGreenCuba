@@ -137,6 +137,7 @@ export default async function AdminPendientesPage() {
           <BandejaPendientes
             pendientes={bandeja.pendientes}
             total={bandeja.total}
+            porTipo={bandeja.porTipo}
           />
         </div>
 

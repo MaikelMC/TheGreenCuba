@@ -23,6 +23,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { nombreDe, type Plan } from "@/lib/plans";
+import { semanaDe } from "@/lib/publicaciones";
 import { revisarSolicitud } from "@/lib/revision-solicitud";
 import { tasaMercadoActual } from "@/lib/tasa-cambio";
 import { cupDeUsd } from "@/lib/cup";
@@ -86,6 +87,8 @@ export interface CifrasPortada {
 export interface BandejaAdmin {
   /** Suma de todos los pendientes, no solo de los que se listan. */
   total: number;
+  /** Recuento real de cada tipo; la lista solo trae los primeros de cada uno. */
+  porTipo: Record<TipoPendiente, number>;
   pendientes: PendienteAdmin[];
   cifras: CifrasPortada;
   erroresMapa: number;
@@ -143,6 +146,7 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
   const ahora = new Date();
   const enSieteDias = new Date(ahora.getTime() + 7 * 24 * 60 * 60 * 1000);
   const haceTreintaDias = new Date(ahora.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const semana = semanaDe(ahora);
 
   const resumenConsulta = db.execute<FilaResumen>(sql`
     SELECT
@@ -164,7 +168,9 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
           AND trial_hasta > now()
           AND trial_hasta <= now() + interval '7 days'
           AND (plan = 'gratis' OR vence_en < now()))::int AS pruebas,
-      (SELECT count(*) FROM publicaciones WHERE estado <> 'publicada')::int AS publicaciones,
+      /* Solo la semana en curso, igual que la cola de /admin/publicaciones: una
+         publicación de una semana pasada no se ve allí y no se puede resolver. */
+      (SELECT count(*) FROM publicaciones WHERE estado <> 'publicada' AND semana = ${semana})::int AS publicaciones,
       (SELECT count(*) FROM places
         WHERE review_status = 'approved' AND is_active AND status = 'active'
           AND (tipo_negocio IS NULL
@@ -273,7 +279,10 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
           eq(suscripciones.estado, "activa"),
           gte(suscripciones.trialHasta, ahora),
           lte(suscripciones.trialHasta, enSieteDias),
-          or(eq(suscripciones.plan, "gratis"), lt(suscripciones.venceEn, ahora)),
+          or(
+            eq(suscripciones.plan, "gratis"),
+            lt(suscripciones.venceEn, ahora),
+          ),
         ),
       )
       .orderBy(asc(suscripciones.trialHasta))
@@ -288,7 +297,12 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
       })
       .from(publicaciones)
       .innerJoin(places, eq(publicaciones.negocioId, places.id))
-      .where(sql`${publicaciones.estado} <> 'publicada'`)
+      .where(
+        and(
+          sql`${publicaciones.estado} <> 'publicada'`,
+          eq(publicaciones.semana, semana),
+        ),
+      )
       .orderBy(asc(publicaciones.createdAt))
       .limit(6),
     db
@@ -599,22 +613,24 @@ export async function cargarBandejaAdmin(): Promise<BandejaAdmin> {
     return 0;
   });
 
-  const total =
-    conversaciones +
-    solicitudesNegocios +
-    solicitudesProyectos +
-    pagosPorConfirmar +
-    cobrosVencidos +
-    pruebasPorVencer +
-    publicacionesPorRevisar +
-    fichasConProblemas +
-    (erroresMapa > 0 ? 1 : 0);
+  const porTipo: Record<TipoPendiente, number> = {
+    soporte: conversaciones,
+    solicitud: solicitudesNegocios + solicitudesProyectos,
+    pago: pagosPorConfirmar,
+    cobro: cobrosVencidos,
+    prueba: pruebasPorVencer,
+    publicacion: publicacionesPorRevisar,
+    ficha: fichasConProblemas,
+    diagnostico: erroresMapa > 0 ? 1 : 0,
+  };
+  const total = Object.values(porTipo).reduce((suma, n) => suma + n, 0);
 
   const ingresoUsd = ingresoCentavos / 100;
   const tasaUsdCup = mercado?.usdCup ?? (catalogo.tasaCup || null);
 
   return {
     total,
+    porTipo,
     pendientes,
     erroresMapa,
     cifras: {
