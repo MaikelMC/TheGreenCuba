@@ -13,7 +13,6 @@ import {
   ChefHat,
   Check,
   ChevronDown,
-  Clock,
   MessageCircle,
   Minus,
   Plus,
@@ -313,9 +312,6 @@ export function PedidoProvider({
   const [diasProg, setDiasProg] = useState<DiaJson[]>([]);
   const [diaElegido, setDiaElegido] = useState<string>("");
   const [franjaElegida, setFranjaElegida] = useState<FranjaJson | null>(null);
-  /* Valor crudo del input de hora: vive independiente de franjaElegida para
-     que el usuario pueda seguir escribiendo aunque la hora no coincida aún. */
-  const [horaInput, setHoraInput] = useState<string>("");
   /* Lo que se acaba de quitar, junto con la foto del carrito de antes de
      quitarlo. Una sola a la vez: cualquier gesto nuevo la reemplaza, y a los
      ocho segundos se va sola. */
@@ -548,7 +544,6 @@ export function PedidoProvider({
     setDiasProg([]);
     setDiaElegido("");
     setFranjaElegida(null);
-    setHoraInput("");
     setPidiendo(true);
   }, []);
 
@@ -1125,7 +1120,6 @@ export function PedidoProvider({
                         onClick={() => {
                           setDiaElegido(dia.fecha);
                           setFranjaElegida(null);
-                          setHoraInput("");
                         }}
                         className={cn(
                           "inline-flex h-11 items-center rounded-full border px-gap-sm font-lv-display text-meta font-semibold transition-colors duration-300 ease-outquint",
@@ -1138,66 +1132,56 @@ export function PedidoProvider({
                       </button>
                     ))}
                   </div>
-                  {/* Selector de franja — input de hora nativo */}
+                  {/* Selector de franja: solo las horas que el negocio ofrece ese
+                      día —las que caen dentro de su horario de cocina y respetan
+                      la antelación mínima—, en botones. Sin un campo de hora libre
+                      no hay forma de escribir una hora fuera de rango, y elegir
+                      es un toque. Las llenas se ven apagadas y no se pueden tocar. */}
                   {diaElegido && (() => {
                     const franjasDia = diasProg.find((d) => d.fecha === diaElegido)?.franjas ?? [];
-                    /* Extrae "HH:MM" del inicio de la etiqueta ("10:00 – 10:30" → "10:00"). */
-                    const horaDeEtiqueta = (f: FranjaJson) => f.etiqueta.split(" – ")[0] ?? "";
-                    const disponibles = franjasDia.filter((f) => !f.llena);
-                    const listId = `franjas-${diaElegido}`;
+                    const hayLibres = franjasDia.some((f) => !f.llena);
                     return (
-                      <div className="flex min-w-0 flex-col gap-[6px]">
-                        <datalist id={listId}>
-                          {disponibles.map((f) => (
-                            <option key={f.inicio} value={horaDeEtiqueta(f)} />
-                          ))}
-                        </datalist>
-                        <div className="flex items-baseline justify-between">
-                          <span className="invisible text-meta">·</span>
-                          {franjaElegida && (
-                            <span className="font-lv-display text-meta font-semibold text-verde-700">
-                              {franjaElegida.etiqueta}
-                            </span>
-                          )}
-                        </div>
-                        <div className="relative min-w-0">
-                          <Clock
-                            size={16}
-                            strokeWidth={1.8}
-                            className="pointer-events-none absolute left-gap-sm top-1/2 -translate-y-1/2 text-ink-soft"
-                          />
-                          <input
-                            type="time"
-                            list={listId}
-                            value={horaInput}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setHoraInput(val);
-                              const match = val
-                                ? (franjasDia.find((f) => !f.llena && horaDeEtiqueta(f) === val) ?? null)
-                                : null;
-                              setFranjaElegida(match);
-                            }}
-                            className={cn(
-                              /* `appearance-none`, `min-w-0` y `max-w-full`: el campo de hora
-                                 del móvil (Safari de iPhone sobre todo) trae un ancho mínimo
-                                 propio que ignora `w-full` y se salía de la ventana por la
-                                 derecha. La hora se alinea a la izquierda, junto al reloj. */
-                              "block h-12 w-full min-w-0 max-w-full appearance-none rounded-2xl border bg-white pl-10 pr-gap-sm text-left text-body text-ink outline-none transition-colors duration-300 [&::-webkit-date-and-time-value]:text-left",
-                              franjaElegida
-                                ? "border-verde-400 ring-2 ring-verde-400/30"
-                                : "border-ink/10 focus:border-verde-400 focus:ring-2 focus:ring-verde-400/30",
-                            )}
-                          />
-                        </div>
-                        {horaInput && !franjaElegida && disponibles.length > 0 && (
+                      <div className="flex min-w-0 flex-col gap-gap-xs">
+                        {!hayLibres && (
                           <p className="text-meta text-amber-700">
-                            {/* `amber-700` y no 600: el 600 daba 3,2:1 sobre
-                                blanco y no tenía versión oscura; el 700 sí. */}
-                            No disponible. Rango:{" "}
-                            {horaDeEtiqueta(disponibles[0]!)} – {horaDeEtiqueta(disponibles[disponibles.length - 1]!)}
+                            {/* `amber-700` y no 600: el 600 daba 3,2:1 sobre blanco y no
+                                tenía versión oscura; el 700 sí. */}
+                            Todas las horas de este día están llenas. Prueba con otro día.
                           </p>
                         )}
+                        <div
+                          role="radiogroup"
+                          aria-label="Hora de entrega"
+                          className="grid max-h-[232px] grid-cols-2 gap-gap-xs overflow-y-auto sm:grid-cols-3"
+                        >
+                          {franjasDia.map((franja) => {
+                            const activa = franjaElegida?.inicio === franja.inicio;
+                            return (
+                              <button
+                                key={franja.inicio}
+                                type="button"
+                                role="radio"
+                                aria-checked={activa}
+                                disabled={franja.llena}
+                                title={franja.llena ? "Hora llena" : undefined}
+                                onClick={() => setFranjaElegida(activa ? null : franja)}
+                                className={cn(
+                                  /* `leading-none` y centrado en flex: la cifra queda en el
+                                     medio del botón, sin el hueco de interlínea que un
+                                     campo de hora nativo deja por encima. */
+                                  "inline-flex h-11 items-center justify-center rounded-2xl border px-gap-xs font-lv-display text-meta font-semibold leading-none tabular-nums transition-colors duration-300 ease-outquint",
+                                  activa
+                                    ? "border-verde-400 bg-verde-400 text-verde-950"
+                                    : franja.llena
+                                      ? "cursor-not-allowed border-ink/5 bg-sand-deep text-ink-soft/55 line-through"
+                                      : "cursor-pointer border-ink/10 bg-white text-ink hover:border-verde-300",
+                                )}
+                              >
+                                {franja.etiqueta}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })()}

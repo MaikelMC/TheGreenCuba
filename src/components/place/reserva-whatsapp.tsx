@@ -50,11 +50,18 @@ const INPUT =
 const LABEL = "font-lv-display text-meta font-semibold text-ink-soft/75";
 
 /* Fecha y hora van en dos columnas. Los selectores de Safari en iPhone traen
-   un ancho mínimo propio que ignora `w-full` y se salían por la derecha; el
-   diálogo de pedidos lo resolvió igual: `min-w-0`, `max-w-full` y
-   `appearance-none`, con el valor alineado a la izquierda. */
+   un ancho mínimo propio que ignora `w-full` y se salían por la derecha:
+   `min-w-0`, `max-w-full` y `appearance-none`, con el valor a la izquierda.
+
+   Con `appearance-none` el navegador del iPhone además deja de centrar el valor
+   en la vertical, y con un alto fijo (`h-11`) la cifra quedaba pegada arriba.
+   Aquí el alto sale del propio texto y no de un centrado que no llega: una
+   línea de 24 px (`leading-6`) más 9 px de relleno arriba y abajo y el borde
+   suman los 44 de siempre, así que dentro no queda hueco por donde subir.
+   `min-h-11` evita que un campo vacío —sin valor que le dé alto— se aplaste, y
+   el bloque interno del valor reserva su línea aunque no haya fecha elegida. */
 const INPUT_FECHA =
-  "min-w-0 max-w-full appearance-none text-left [&::-webkit-date-and-time-value]:text-left";
+  "h-auto min-h-11 min-w-0 max-w-full appearance-none py-[9px] text-left leading-6 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-6 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0";
 
 type CampoReserva = "nombre" | "fecha" | "hora" | "personas" | "producto" | "cantidad";
 
