@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -8,15 +9,19 @@ import {
   CalendarClock,
   Check,
   ChevronDown,
+  Eye,
+  ImagePlus,
   Loader2,
   MapPin,
   Pencil,
+  Phone,
   Plus,
   Search,
   Target,
   UserRound,
   X,
 } from "lucide-react";
+import { prepareImage } from "@/lib/storage/compress";
 import {
   Dialog,
   DialogClose,
@@ -63,6 +68,8 @@ interface Draft {
   origen: OrigenProspecto;
   origenDetalle: string;
   etapa: EtapaProspecto;
+  contacto: string;
+  imagenUrl: string;
   proximoPaso: string;
   proximoPasoEn: string;
   notas: string;
@@ -80,6 +87,8 @@ function borrador(
     origen: prospecto?.origen ?? "visita_propia",
     origenDetalle: prospecto?.origenDetalle ?? "",
     etapa: prospecto?.etapa ?? "contactado",
+    contacto: prospecto?.contacto ?? "",
+    imagenUrl: prospecto?.imagenUrl ?? "",
     proximoPaso: prospecto?.proximoPaso ?? "",
     proximoPasoEn: prospecto?.proximoPasoEn?.slice(0, 10) ?? "",
     notas: prospecto?.notas ?? "",
@@ -115,6 +124,9 @@ export function ProspectosBoard({
   const [guardando, setGuardando] = useState(false);
   const [moviendo, setMoviendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [detalle, setDetalle] = useState<ProspectoAdmin | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const { places } = usePlaces();
 
   const visibles = useMemo(() => {
@@ -124,6 +136,7 @@ export function ProspectosBoard({
       [
         prospecto.nombre,
         prospecto.provincia,
+        prospecto.contacto,
         prospecto.proximoPaso,
         prospecto.notas,
         prospecto.adminResponsableNombre,
@@ -142,6 +155,7 @@ export function ProspectosBoard({
       interesado: [],
       pack_enviado: [],
       pagando: [],
+      fallido: [],
     };
     for (const prospecto of visibles) mapa[prospecto.etapa].push(prospecto);
     return mapa;
@@ -165,6 +179,35 @@ export function ProspectosBoard({
     setDraft((actual) => ({ ...actual, [campo]: valor }));
   }
 
+  /* Sube primero y guarda la URL en el borrador; la fila se escribe al
+     guardar el formulario, igual que el flyer de las publicaciones. */
+  async function subirImagen(file: File | undefined) {
+    if (!file) return;
+    setSubiendo(true);
+    try {
+      const prepared = await prepareImage(file);
+      const form = new FormData();
+      form.append("file", prepared.blob, prepared.name);
+      const res = await fetch("/api/admin/prospectos/imagen", {
+        method: "POST",
+        body: form,
+      });
+      const data = (await res.json().catch(() => null)) as
+        | { url?: string; error?: string }
+        | null;
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.error ?? "No se pudo subir la imagen.");
+      }
+      setCampo("imagenUrl", data.url);
+    } catch (fallo) {
+      toast.error(
+        fallo instanceof Error ? fallo.message : "No se pudo subir la imagen.",
+      );
+    } finally {
+      setSubiendo(false);
+    }
+  }
+
   async function guardar(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (guardando) return;
@@ -181,6 +224,7 @@ export function ProspectosBoard({
           body: JSON.stringify({
             ...draft,
             origenDetalle: draft.origenDetalle.trim() || null,
+            imagenUrl: draft.imagenUrl || null,
             proximoPasoEn: draft.proximoPasoEn || null,
             adminResponsableId: draft.adminResponsableId || null,
             negocioId: draft.negocioId || null,
@@ -301,8 +345,8 @@ export function ProspectosBoard({
         </p>
       )}
 
-      {/* Escritorio: cinco columnas. */}
-      <div className="hidden gap-gap-sm lg:grid lg:grid-cols-5">
+      {/* Escritorio: una columna por etapa, Fallido al final. */}
+      <div className="hidden gap-gap-sm lg:grid lg:grid-cols-6">
         {ETAPAS_PROSPECTO.map((etapa) => (
           <section
             key={etapa}
@@ -332,6 +376,7 @@ export function ProspectosBoard({
                     prospecto={prospecto}
                     moviendo={moviendo === prospecto.id}
                     onEditar={() => abrirEditar(prospecto)}
+                    onDetalles={() => setDetalle(prospecto)}
                     onMover={(destino) => void mover(prospecto, destino)}
                   />
                 ))
@@ -382,6 +427,7 @@ export function ProspectosBoard({
                 prospecto={prospecto}
                 moviendo={moviendo === prospecto.id}
                 onEditar={() => abrirEditar(prospecto)}
+                onDetalles={() => setDetalle(prospecto)}
                 onMover={(destino) => void mover(prospecto, destino)}
               />
             ))
@@ -425,6 +471,65 @@ export function ProspectosBoard({
                   placeholder="La Habana"
                 />
               </label>
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className={LABEL}>Contacto</span>
+              <input
+                maxLength={160}
+                value={draft.contacto}
+                onChange={(event) => setCampo("contacto", event.target.value)}
+                className={INPUT}
+                placeholder="Ej. +53 5 123 4567 por WhatsApp, o @usuario en Instagram"
+              />
+            </label>
+
+            <div className="flex flex-col gap-1">
+              <span className={LABEL}>Imagen de referencia (opcional)</span>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  void subirImagen(file);
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-gap-xs">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={subiendo}
+                  className="inline-flex h-11 items-center gap-gap-xs rounded-full border border-ink/10 px-gap-md text-small font-semibold text-ink-soft/75 transition-colors hover:bg-sand disabled:opacity-60"
+                >
+                  {subiendo ? (
+                    <Loader2 size={15} className="animate-spin" />
+                  ) : (
+                    <ImagePlus size={15} strokeWidth={1.8} />
+                  )}
+                  {draft.imagenUrl ? "Cambiar imagen" : "Subir imagen"}
+                </button>
+                {draft.imagenUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setCampo("imagenUrl", "")}
+                    className="inline-flex h-11 items-center gap-1 px-gap-xs text-small font-semibold text-ink-soft/75 transition-colors hover:text-destructive"
+                  >
+                    <X size={15} strokeWidth={1.8} /> Quitar
+                  </button>
+                )}
+              </div>
+              {draft.imagenUrl && (
+                <Image
+                  src={draft.imagenUrl}
+                  alt="Imagen de referencia del prospecto"
+                  width={320}
+                  height={200}
+                  className="mt-1 max-h-48 w-full max-w-xs rounded-xl border border-ink/5 object-cover"
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-gap-sm sm:grid-cols-2">
@@ -572,7 +677,7 @@ export function ProspectosBoard({
               </DialogClose>
               <button
                 type="submit"
-                disabled={guardando}
+                disabled={guardando || subiendo}
                 className="inline-flex h-11 items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950 disabled:opacity-50"
               >
                 {guardando ? (
@@ -586,7 +691,132 @@ export function ProspectosBoard({
           </form>
         </DialogContent>
       </Dialog>
+
+      <Dialog
+        open={detalle !== null}
+        onOpenChange={(valor) => {
+          if (!valor) setDetalle(null);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+          {detalle && (
+            <DetallesProspecto
+              prospecto={detalle}
+              onEditar={() => {
+                setDetalle(null);
+                abrirEditar(detalle);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className={LABEL}>{etiqueta}</dt>
+      <dd className="text-small text-ink">{children}</dd>
+    </div>
+  );
+}
+
+function DetallesProspecto({
+  prospecto,
+  onEditar,
+}: {
+  prospecto: ProspectoAdmin;
+  onEditar: () => void;
+}) {
+  const fecha = fechaCorta(prospecto.proximoPasoEn);
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{prospecto.nombre}</DialogTitle>
+        <p className="flex items-center gap-1 text-meta text-ink-soft/70">
+          <MapPin size={12} className="shrink-0" /> {prospecto.provincia} ·{" "}
+          {ETAPA_LABEL[prospecto.etapa]}
+        </p>
+      </DialogHeader>
+
+      {prospecto.imagenUrl && (
+        <Image
+          src={prospecto.imagenUrl}
+          alt={`Imagen de referencia de ${prospecto.nombre}`}
+          width={480}
+          height={300}
+          className="max-h-64 w-full rounded-xl border border-ink/5 object-cover"
+        />
+      )}
+
+      <dl className="grid grid-cols-1 gap-gap-sm sm:grid-cols-2">
+        <Dato etiqueta="Contacto">
+          {prospecto.contacto || (
+            <span className="text-ink-soft/60">Sin contacto</span>
+          )}
+        </Dato>
+        <Dato etiqueta="Origen">
+          {textoOrigen(prospecto.origen, prospecto.origenDetalle)}
+        </Dato>
+        <Dato etiqueta="Responsable">
+          {prospecto.adminResponsableNombre ?? "Sin responsable"}
+        </Dato>
+        <Dato etiqueta="Negocio enlazado">
+          {prospecto.negocioId ? (
+            <Link
+              href={`/admin/negocios/${prospecto.negocioId}/editar`}
+              className="font-semibold text-verde-700 hover:underline"
+            >
+              {prospecto.negocioNombre ?? "Abrir negocio"}
+            </Link>
+          ) : (
+            "Todavía sin ficha"
+          )}
+        </Dato>
+        <Dato etiqueta="Próximo paso">
+          {prospecto.proximoPaso || "—"}
+          {fecha && (
+            <span className="mt-0.5 flex items-center gap-1 text-meta font-semibold text-amber-700">
+              <CalendarClock size={12} /> {fecha}
+            </span>
+          )}
+        </Dato>
+        <Dato etiqueta="En esta etapa desde">
+          {fechaCorta(prospecto.etapaCambiadaEn)}
+        </Dato>
+      </dl>
+
+      <dl>
+        <Dato etiqueta="Notas">
+          <span className="whitespace-pre-wrap">{prospecto.notas || "—"}</span>
+        </Dato>
+      </dl>
+
+      <p className="text-meta text-ink-soft/60">
+        Creado el {fechaCorta(prospecto.createdAt)} · actualizado el{" "}
+        {fechaCorta(prospecto.updatedAt)}
+      </p>
+
+      <DialogFooter className="gap-gap-xs sm:gap-gap-xs">
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="inline-flex h-11 items-center gap-gap-xs rounded-full border border-ink/10 px-gap-md text-small font-semibold text-ink-soft/75"
+          >
+            Cerrar
+          </button>
+        </DialogClose>
+        <button
+          type="button"
+          onClick={onEditar}
+          className="inline-flex h-11 items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950"
+        >
+          <Pencil size={15} /> Editar
+        </button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -594,11 +824,13 @@ function TarjetaProspecto({
   prospecto,
   moviendo,
   onEditar,
+  onDetalles,
   onMover,
 }: {
   prospecto: ProspectoAdmin;
   moviendo: boolean;
   onEditar: () => void;
+  onDetalles: () => void;
   onMover: (etapa: EtapaProspecto) => void;
 }) {
   const anterior = etapaAnterior(prospecto.etapa);
@@ -636,6 +868,13 @@ function TarjetaProspecto({
         {textoOrigen(prospecto.origen, prospecto.origenDetalle)}
       </p>
 
+      {prospecto.contacto && (
+        <p className="flex min-w-0 items-center gap-1 text-meta text-ink-soft/75">
+          <Phone size={12} className="shrink-0" />
+          <span className="truncate">{prospecto.contacto}</span>
+        </p>
+      )}
+
       {prospecto.proximoPaso && (
         <div className="rounded-lg bg-sand/60 px-2 py-1.5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft/50">
@@ -664,6 +903,15 @@ function TarjetaProspecto({
           <Target size={12} /> {prospecto.negocioNombre ?? "Abrir negocio"}
         </Link>
       )}
+
+      <button
+        type="button"
+        onClick={onDetalles}
+        className="inline-flex h-9 w-full items-center justify-center gap-1 rounded-full border border-ink/10 text-meta font-semibold text-ink-soft/75 transition hover:bg-sand hover:text-ink"
+        aria-label={`Ver detalles de ${prospecto.nombre}`}
+      >
+        <Eye size={13} strokeWidth={1.8} /> Detalles
+      </button>
 
       <div className="mt-auto flex items-center justify-between gap-gap-xs border-t border-ink/5 pt-gap-xs">
         <p className="flex min-w-0 items-center gap-1 truncate text-[10px] text-ink-soft/60">

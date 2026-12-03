@@ -11,7 +11,11 @@ import {
   type EtapaProspecto,
   type OrigenProspecto,
 } from "@/lib/prospectos";
-import { listarProspectosAdmin, obtenerProspectoAdmin } from "@/lib/prospectos-server";
+import {
+  imagenProspecto,
+  listarProspectosAdmin,
+  obtenerProspectoAdmin,
+} from "@/lib/prospectos-server";
 import { generateId } from "@/lib/utils";
 
 /**
@@ -97,6 +101,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const imagenUrl = imagenProspecto(body.imagenUrl ?? null);
+  if (imagenUrl === undefined) {
+    return NextResponse.json(
+      { error: "La imagen no es válida. Vuelve a subirla." },
+      { status: 400 },
+    );
+  }
+
   const actual = await getAppUser();
   let adminResponsableId: string | null =
     typeof body.adminResponsableId === "string" && body.adminResponsableId
@@ -131,6 +143,8 @@ export async function POST(req: NextRequest) {
       origen,
       origenDetalle: texto(body.origenDetalle, 160) || null,
       etapa,
+      contacto: texto(body.contacto, 160) ?? "",
+      imagenUrl,
       proximoPaso: texto(body.proximoPaso, 300) ?? "",
       proximoPasoEn,
       notas: texto(body.notas, 4000) ?? "",

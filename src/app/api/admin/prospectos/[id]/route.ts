@@ -8,7 +8,7 @@ import {
   esEtapaProspecto,
   esOrigenProspecto,
 } from "@/lib/prospectos";
-import { obtenerProspectoAdmin } from "@/lib/prospectos-server";
+import { imagenProspecto, obtenerProspectoAdmin } from "@/lib/prospectos-server";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -83,6 +83,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     ["nombre", 160],
     ["provincia", 80],
     ["origenDetalle", 160],
+    ["contacto", 160],
     ["proximoPaso", 300],
     ["notas", 4000],
   ] as const) {
@@ -107,6 +108,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     } else {
       cambios[campo] = valor;
     }
+  }
+
+  if (body.imagenUrl !== undefined) {
+    const valor = imagenProspecto(body.imagenUrl);
+    if (valor === undefined) {
+      return NextResponse.json(
+        { error: "La imagen no es válida. Vuelve a subirla." },
+        { status: 400 },
+      );
+    }
+    cambios.imagenUrl = valor;
   }
 
   if (body.origen !== undefined) {

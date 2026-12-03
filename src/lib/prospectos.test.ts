@@ -7,14 +7,21 @@ import {
   textoOrigen,
 } from "./prospectos";
 
-test("las cinco etapas están en orden comercial", () => {
+test("las etapas están en orden comercial, con Fallido al final", () => {
   assert.deepEqual(ETAPAS_PROSPECTO, [
     "contactado",
     "visitado",
     "interesado",
     "pack_enviado",
     "pagando",
+    "fallido",
   ]);
+});
+
+test("Fallido queda fuera del embudo: ni siguiente ni anterior", () => {
+  assert.equal(siguienteEtapa("pagando"), null);
+  assert.equal(siguienteEtapa("fallido"), null);
+  assert.equal(etapaAnterior("fallido"), null);
 });
 
 test("avanzar recorre la etapa siguiente y se detiene en Pagando", () => {

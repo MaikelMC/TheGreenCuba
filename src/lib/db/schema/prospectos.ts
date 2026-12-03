@@ -28,10 +28,21 @@ export const prospectos = pgTable(
     origenDetalle: text("origen_detalle"),
 
     etapa: text("etapa", {
-      enum: ["contactado", "visitado", "interesado", "pack_enviado", "pagando"],
+      enum: [
+        "contactado",
+        "visitado",
+        "interesado",
+        "pack_enviado",
+        "pagando",
+        "fallido",
+      ],
     })
       .default("contactado")
       .notNull(),
+    /** Teléfono, WhatsApp o la vía por la que se le escribe. Texto libre. */
+    contacto: text("contacto").notNull().default(""),
+    /** Foto de referencia en el bucket, bajo `prospectos/`. */
+    imagenUrl: text("imagen_url"),
     proximoPaso: text("proximo_paso").notNull().default(""),
     /** Fecha límite del próximo paso; el texto dice qué hay que hacer. */
     proximoPasoEn: timestamp("proximo_paso_en"),

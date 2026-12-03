@@ -1,6 +1,7 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { places, prospectos, users } from "@/lib/db/schema";
+import { keyFromUrl } from "@/lib/storage/upload";
 import type {
   AdminProspecto,
   ProspectoAdmin,
@@ -21,6 +22,8 @@ const seleccion = {
   origen: prospectos.origen,
   origenDetalle: prospectos.origenDetalle,
   etapa: prospectos.etapa,
+  contacto: prospectos.contacto,
+  imagenUrl: prospectos.imagenUrl,
   proximoPaso: prospectos.proximoPaso,
   proximoPasoEn: prospectos.proximoPasoEn,
   notas: prospectos.notas,
@@ -41,6 +44,8 @@ type Fila = {
   origen: ProspectoAdmin["origen"];
   origenDetalle: string | null;
   etapa: ProspectoAdmin["etapa"];
+  contacto: string;
+  imagenUrl: string | null;
   proximoPaso: string;
   proximoPasoEn: Date | null;
   notas: string;
@@ -62,6 +67,8 @@ function serializar(fila: Fila): ProspectoAdmin {
     origen: fila.origen,
     origenDetalle: fila.origenDetalle,
     etapa: fila.etapa,
+    contacto: fila.contacto,
+    imagenUrl: fila.imagenUrl,
     proximoPaso: fila.proximoPaso,
     proximoPasoEn: fila.proximoPasoEn?.toISOString() ?? null,
     notas: fila.notas,
@@ -73,6 +80,18 @@ function serializar(fila: Fila): ProspectoAdmin {
     createdAt: fila.createdAt.toISOString(),
     updatedAt: fila.updatedAt.toISOString(),
   };
+}
+
+/**
+ * La imagen solo se acepta si es un objeto de nuestro bucket bajo
+ * `prospectos/`: la sube `/api/admin/prospectos/imagen` y el cliente devuelve
+ * la URL al guardar. Cualquier otra URL se rechaza para que la ficha no pueda
+ * apuntar a un sitio ajeno. `undefined` = no válida.
+ */
+export function imagenProspecto(valor: unknown): string | null | undefined {
+  if (valor === null || valor === "") return null;
+  if (typeof valor !== "string") return undefined;
+  return keyFromUrl(valor)?.startsWith("prospectos/") ? valor : undefined;
 }
 
 export async function listarProspectosAdmin(): Promise<ProspectoAdmin[]> {

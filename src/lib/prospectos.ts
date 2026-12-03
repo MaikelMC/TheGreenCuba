@@ -6,13 +6,20 @@
  * acabaría enseñando una columna que la otra mitad no reconoce.
  */
 
-export const ETAPAS_PROSPECTO = [
+/** El embudo, en orden: avanzar y retroceder solo recorren estas. */
+export const ETAPAS_EMBUDO = [
   "contactado",
   "visitado",
   "interesado",
   "pack_enviado",
   "pagando",
 ] as const;
+
+/**
+ * Todas las etapas, con `fallido` al final. Fallido no es un paso más del
+ * embudo: se llega desde cualquiera y no tiene siguiente ni anterior.
+ */
+export const ETAPAS_PROSPECTO = [...ETAPAS_EMBUDO, "fallido"] as const;
 
 export type EtapaProspecto = (typeof ETAPAS_PROSPECTO)[number];
 
@@ -22,6 +29,7 @@ export const ETAPA_LABEL: Record<EtapaProspecto, string> = {
   interesado: "Interesado",
   pack_enviado: "Pack enviado",
   pagando: "Pagando",
+  fallido: "Fallido",
 };
 
 export const ORIGENES_PROSPECTO = [
@@ -45,6 +53,8 @@ export interface ProspectoAdmin {
   origen: OrigenProspecto;
   origenDetalle: string | null;
   etapa: EtapaProspecto;
+  contacto: string;
+  imagenUrl: string | null;
   proximoPaso: string;
   proximoPasoEn: string | null;
   notas: string;
@@ -77,18 +87,20 @@ export function esOrigenProspecto(valor: unknown): valor is OrigenProspecto {
   );
 }
 
-/** La etapa siguiente, o `null` si ya está en la última. */
+/** La etapa siguiente del embudo, o `null` en la última y en Fallido. */
 export function siguienteEtapa(
   etapa: EtapaProspecto,
 ): EtapaProspecto | null {
-  const indice = ETAPAS_PROSPECTO.indexOf(etapa);
-  return ETAPAS_PROSPECTO[indice + 1] ?? null;
+  if (etapa === "fallido") return null;
+  const indice = ETAPAS_EMBUDO.indexOf(etapa);
+  return ETAPAS_EMBUDO[indice + 1] ?? null;
 }
 
-/** La etapa anterior, o `null` si ya está en la primera. */
+/** La etapa anterior del embudo, o `null` en la primera y en Fallido. */
 export function etapaAnterior(etapa: EtapaProspecto): EtapaProspecto | null {
-  const indice = ETAPAS_PROSPECTO.indexOf(etapa);
-  return indice > 0 ? ETAPAS_PROSPECTO[indice - 1]! : null;
+  if (etapa === "fallido") return null;
+  const indice = ETAPAS_EMBUDO.indexOf(etapa);
+  return indice > 0 ? ETAPAS_EMBUDO[indice - 1]! : null;
 }
 
 /** El nombre visible del origen, con su código o término cuando lo hay. */
