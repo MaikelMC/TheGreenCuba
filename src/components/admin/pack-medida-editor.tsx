@@ -2,16 +2,24 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FileText, Loader2, Package, Save, Send, Undo2, XCircle } from "lucide-react";
+import {
+  FileText,
+  Loader2,
+  Package,
+  Save,
+  Send,
+  Undo2,
+  XCircle,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FacturaLinkDialog } from "@/components/admin/factura-link-dialog";
 import type { FacturaResumen } from "@/lib/facturas";
 import { FormSection } from "@/components/business/form-section";
 import {
   MODULOS,
-  OFERTA_2X1_VIGENTE,
   PACKS,
   PACKS_ORDER,
+  ofertaVigente,
   type ClaveModulo,
   type Pack,
 } from "@/lib/plans";
@@ -110,7 +118,8 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
         /* Una solicitud sin armar arranca con lo que pidió el dueño, y si vino
            del pack de una categoría, con su precio con descuento: el equipo
            solo revisa y envía. */
-        const sinArmar = activo?.estado === "solicitado" && activo.servicios.length === 0;
+        const sinArmar =
+          activo?.estado === "solicitado" && activo.servicios.length === 0;
         setServicios(
           sinArmar ? activo.serviciosSolicitados : (activo?.servicios ?? []),
         );
@@ -121,10 +130,11 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
               ? String(activo.precioSugeridoUsd)
               : "",
         );
-        /* El pack de una categoría se anunció con el 2×1: la propuesta lo trae. */
+        /* El pack de una categoría se anunció con el 2×1: la propuesta lo trae,
+           y la oferta sale del catálogo, no de una constante aparte. */
         setOferta2x1(
           sinArmar && activo.precioSugeridoUsd != null
-            ? OFERTA_2X1_VIGENTE
+            ? ofertaVigente(cat.ofertas.dosPorUno)
             : (activo?.oferta2x1 ?? false),
         );
         setNotaCliente(activo?.notaCliente ?? "");
@@ -133,9 +143,11 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
       /* Un fallo de carga **no** se enseña como «no hay pack»: invitaba a crear
          otro sobre uno que sí existía. */
       .catch(() => setFallo(true));
-  }, [placeId]);
+  }, [cat, placeId]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   const sugerido = pack?.precioSugeridoUsd;
   const precioFinal = Number(precioTexto.replace(",", "."));
@@ -253,16 +265,27 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
   }
 
   /** Cerrar el pack (cancelar o rechazar). Pide confirmación: no se reabre. */
-  function cerrar(estado: "cancelado" | "rechazado", pregunta: string, exito: string) {
+  function cerrar(
+    estado: "cancelado" | "rechazado",
+    pregunta: string,
+    exito: string,
+  ) {
     if (!window.confirm(pregunta)) return;
     void enviar(estado, { estado }, exito);
   }
 
   if (fallo) {
     return (
-      <FormSection title="Pack a medida" icon={<Package size={18} strokeWidth={1.8} />}>
-        <p role="alert" className="text-meta font-semibold text-destructive-ink">
-          No se pudo cargar el pack. Recarga la página antes de crear o editar uno.
+      <FormSection
+        title="Pack a medida"
+        icon={<Package size={18} strokeWidth={1.8} />}
+      >
+        <p
+          role="alert"
+          className="text-meta font-semibold text-destructive-ink"
+        >
+          No se pudo cargar el pack. Recarga la página antes de crear o editar
+          uno.
         </p>
       </FormSection>
     );
@@ -282,15 +305,21 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
 
   const vigente = Boolean(
     pack?.estado === "pagado" &&
-      pack.venceEn !== null &&
-      new Date(pack.venceEn).getTime() > Date.now(),
+    pack.venceEn !== null &&
+    new Date(pack.venceEn).getTime() > Date.now(),
   );
   const soloLectura = pack?.estado === "enviado" || vigente;
 
   /* Hay cambios sin guardar si el formulario difiere del pack cargado (o, sin
      pack, si ya se escribió algo). Lo lee la página para avisar antes de salir. */
   const sinGuardar =
-    JSON.stringify([servicios, precioTexto, oferta2x1, notaCliente, notaInterna]) !==
+    JSON.stringify([
+      servicios,
+      precioTexto,
+      oferta2x1,
+      notaCliente,
+      notaInterna,
+    ]) !==
     JSON.stringify([
       pack?.servicios ?? [],
       pack?.precioUsd != null ? String(pack.precioUsd) : "",
@@ -300,13 +329,18 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
     ]);
 
   return (
-    <FormSection title="Pack a medida" icon={<Package size={18} strokeWidth={1.8} />}>
+    <FormSection
+      title="Pack a medida"
+      icon={<Package size={18} strokeWidth={1.8} />}
+    >
       {/* Marca que lee la página de edición antes de navegar fuera. */}
       {sinGuardar && <span data-sin-guardar="pack" hidden />}
       {pack && (
         <p className="text-meta text-ink-soft/75">
           Estado:{" "}
-          <span className="font-semibold text-ink capitalize">{pack.estado}</span>
+          <span className="font-semibold text-ink capitalize">
+            {pack.estado}
+          </span>
           {pack.estado === "enviado" && (
             <> · Enviado al dueño: puede pagarlo desde su panel.</>
           )}
@@ -327,7 +361,8 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
 
       {!pack && (
         <p className="text-small text-ink-soft/60">
-          Este negocio no tiene un pack en tramitación. Puedes crear uno directamente.
+          Este negocio no tiene un pack en tramitación. Puedes crear uno
+          directamente.
         </p>
       )}
 
@@ -382,7 +417,13 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
         <span className={LABEL}>Packs estándar</span>
         <div className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">
           {SERVICIOS_PACKS.map((clave) => (
-            <label key={clave} className={cn("flex min-h-11 cursor-pointer items-center gap-gap-xs text-small text-ink", soloLectura && "cursor-default opacity-60")}>
+            <label
+              key={clave}
+              className={cn(
+                "flex min-h-11 cursor-pointer items-center gap-gap-xs text-small text-ink",
+                soloLectura && "cursor-default opacity-60",
+              )}
+            >
               <input
                 type="checkbox"
                 checked={servicios.includes(clave)}
@@ -429,7 +470,12 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
         </div>
 
         <div className="flex items-end">
-          <label className={cn("flex min-h-11 cursor-pointer items-center gap-gap-xs text-small text-ink", soloLectura && "cursor-default opacity-60")}>
+          <label
+            className={cn(
+              "flex min-h-11 cursor-pointer items-center gap-gap-xs text-small text-ink",
+              soloLectura && "cursor-default opacity-60",
+            )}
+          >
             <input
               type="checkbox"
               checked={oferta2x1}
@@ -443,7 +489,9 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
       </div>
 
       <div className="flex flex-col gap-gap-xs">
-        <label htmlFor="pmNotaCliente" className={LABEL}>Nota para el dueño</label>
+        <label htmlFor="pmNotaCliente" className={LABEL}>
+          Nota para el dueño
+        </label>
         <textarea
           id="pmNotaCliente"
           rows={2}
@@ -456,7 +504,9 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
       </div>
 
       <div className="flex flex-col gap-gap-xs">
-        <label htmlFor="pmNotaInterna" className={LABEL}>Nota interna</label>
+        <label htmlFor="pmNotaInterna" className={LABEL}>
+          Nota interna
+        </label>
         <textarea
           id="pmNotaInterna"
           rows={2}
@@ -523,7 +573,9 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
               ) : (
                 <XCircle size={15} strokeWidth={1.8} />
               )}
-              {pack.estado === "solicitado" ? "Rechazar solicitud" : "Descartar borrador"}
+              {pack.estado === "solicitado"
+                ? "Rechazar solicitud"
+                : "Descartar borrador"}
             </button>
           )}
         </div>
@@ -557,7 +609,9 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
                 "Nota interna guardada.",
               )
             }
-            disabled={saving !== null || notaInterna === (pack.notaInterna ?? "")}
+            disabled={
+              saving !== null || notaInterna === (pack.notaInterna ?? "")
+            }
             className={BOTON_SECUNDARIO}
           >
             {saving === "nota" ? (
@@ -576,7 +630,11 @@ export function PackMedidaEditor({ placeId }: { placeId: string }) {
                   "¿Devolver a borrador? Se abre una copia para corregirla y el dueño deja de poder pagar este. Si ya había abierto el pago y lo completa, se activa lo que se le envió, no la corrección.",
                 )
               ) {
-                void enviar("borrador", { estado: "borrador" }, "Pack devuelto a borrador.");
+                void enviar(
+                  "borrador",
+                  { estado: "borrador" },
+                  "Pack devuelto a borrador.",
+                );
               }
             }}
             disabled={saving !== null}

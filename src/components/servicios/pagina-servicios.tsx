@@ -27,7 +27,6 @@ import {
   SLUG_GENERAL,
   type CategoriaServicios,
 } from "@/content/servicios-categorias";
-import { OFERTA_2X1_VIGENTE } from "@/content/landing-negocios";
 import { SERVICIOS } from "@/content/servicios";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
 import { PrecioServicio } from "@/components/servicios/precio-servicio";
@@ -49,6 +48,7 @@ import {
   PACKS_ORDER,
   incluyeDePack,
   lineasIncluye,
+  ofertaVigente,
   textoCup,
   type Catalogo,
   type ClaveModulo,
@@ -107,7 +107,13 @@ function Antetitulo({ children }: { children: React.ReactNode }) {
   );
 }
 
-function TituloSeccion({ id, children }: { id: string; children: React.ReactNode }) {
+function TituloSeccion({
+  id,
+  children,
+}: {
+  id: string;
+  children: React.ReactNode;
+}) {
   return (
     <h2
       id={id}
@@ -135,7 +141,13 @@ interface Props {
  * Todo se calcula en el servidor con el catálogo vivo; el navegador solo
  * recibe el constructor. Lo que está en «Próximamente» no llega.
  */
-export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }: Props) {
+export function PaginaServicios({
+  catalogo,
+  categoria,
+  tipo,
+  seleccion,
+  sesion,
+}: Props) {
   const filas = funcionesDeCategoria(categoria, catalogo);
   const gratis = filas.filter((f) => f.gratis);
   const conFicha = new Set(filas.map((f) => f.ficha));
@@ -157,7 +169,9 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
 
   return (
     <div className="mx-auto w-full max-w-container px-gutter py-10 md:px-gutter-lg md:py-16">
-      <JsonLd data={serviciosJsonLd(categoria, MODULOS_CONSTRUCTOR, catalogo)} />
+      <JsonLd
+        data={serviciosJsonLd(categoria, MODULOS_CONSTRUCTOR, catalogo)}
+      />
       {/* 1. Cabecera */}
       <header className="max-w-3xl lv-view-in">
         <Antetitulo>Servicios para negocios</Antetitulo>
@@ -194,7 +208,12 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                       : "flex min-h-12 items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3 font-lv-display text-small font-semibold text-ink-soft/85 transition duration-300 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/60"
                   }
                 >
-                  <Icono size={18} strokeWidth={2} className="shrink-0" aria-hidden />
+                  <Icono
+                    size={18}
+                    strokeWidth={2}
+                    className="shrink-0"
+                    aria-hidden
+                  />
                   <span className="min-w-0 leading-tight">{c.corto}</span>
                 </EnlaceRastreado>
               </li>
@@ -207,10 +226,13 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
       <section aria-labelledby="pack" className="mt-12">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <TituloSeccion id="pack">
-            {esGeneral ? "Pack recomendado" : `Pack recomendado para ${categoria.corto.toLowerCase()}`}
+            {esGeneral
+              ? "Pack recomendado"
+              : `Pack recomendado para ${categoria.corto.toLowerCase()}`}
           </TituloSeccion>
           <span className="text-meta text-ink-soft/75">
-            {disponibles} funciones disponibles para {esGeneral ? "cualquier negocio" : categoria.nombre.toLowerCase()}
+            {disponibles} funciones disponibles para{" "}
+            {esGeneral ? "cualquier negocio" : categoria.nombre.toLowerCase()}
           </span>
         </div>
         <p className="mt-1 max-w-2xl text-small text-ink-soft/75">
@@ -225,7 +247,10 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
             <p className="mt-1 text-small text-ink-soft/80">{packCat.lema}</p>
             <ul className="mt-gap-sm space-y-2">
               {packCat.completa.map((punto) => (
-                <li key={punto} className="flex gap-2 text-small leading-snug text-ink">
+                <li
+                  key={punto}
+                  className="flex gap-2 text-small leading-snug text-ink"
+                >
                   <Check
                     size={15}
                     strokeWidth={2.4}
@@ -237,7 +262,11 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
               ))}
             </ul>
             <p className="mt-gap-sm text-meta text-ink-soft/75">
-              Lleva {packCat.modulos.map((m) => catalogo.modulos[m].nombre).join(" + ")}.
+              Lleva{" "}
+              {packCat.modulos
+                .map((m) => catalogo.modulos[m].nombre)
+                .join(" + ")}
+              .
             </p>
           </div>
 
@@ -245,7 +274,9 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
             <div>
               <p className="font-lv-display text-h2 font-bold leading-none text-ink">
                 {textoUsd(precio.pack)} USD
-                <span className="text-small font-medium text-ink-soft/75">/mes</span>
+                <span className="text-small font-medium text-ink-soft/75">
+                  /mes
+                </span>
               </p>
               <p className="mt-1 text-small text-ink-soft/75">
                 ≈ {textoCup(precio.pack, catalogo)}
@@ -256,7 +287,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                   {pctAhorro(precio.suelto, precio.pack)} %
                 </p>
               )}
-              {OFERTA_2X1_VIGENTE && (
+              {ofertaVigente(catalogo.ofertas.dosPorUno) && (
                 <p className="mt-gap-xs inline-flex h-[22px] items-center rounded-full bg-verde-100 px-2 font-lv-display text-[12px] font-medium text-verde-700">
                   2×1 en el primer pago
                 </p>
@@ -303,7 +334,7 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
           incluye={incluye}
           fichas={fichas}
           sesion={sesion}
-          oferta2x1={OFERTA_2X1_VIGENTE}
+          oferta2x1={ofertaVigente(catalogo.ofertas.dosPorUno)}
         />
       </section>
 
@@ -332,7 +363,10 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                     {servicio.descripcionCorta}
                   </span>
                   <span className="mt-auto border-t border-ink/10 pt-2">
-                    <PrecioServicio precio={servicio.precio} catalogo={catalogo} />
+                    <PrecioServicio
+                      precio={servicio.precio}
+                      catalogo={catalogo}
+                    />
                   </span>
                 </Link>
               </li>
@@ -357,7 +391,10 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
         <TituloSeccion id="gratis">Gratis con tu ficha</TituloSeccion>
         <ul className="mt-gap-sm grid grid-cols-1 gap-x-gap-md gap-y-2 sm:grid-cols-2">
           {gratis.map((f) => (
-            <li key={f.id} className="flex gap-2 text-small leading-snug text-ink">
+            <li
+              key={f.id}
+              className="flex gap-2 text-small leading-snug text-ink"
+            >
               <Check
                 size={15}
                 strokeWidth={2.4}
@@ -393,21 +430,30 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
                 <p className="text-small text-ink-soft/75">{pack.lema}</p>
                 <p className="mt-gap-sm font-lv-display text-h3 font-bold text-ink">
                   {textoUsd(pack.usd)} USD
-                  <span className="text-meta font-medium text-ink-soft/70">/mes</span>
+                  <span className="text-meta font-medium text-ink-soft/70">
+                    /mes
+                  </span>
                 </p>
-                <p className="text-meta text-ink-soft/70">≈ {textoCup(pack.usd, catalogo)}</p>
+                <p className="text-meta text-ink-soft/70">
+                  ≈ {textoCup(pack.usd, catalogo)}
+                </p>
                 <ul className="mt-gap-sm space-y-1">
-                  {lineasIncluye(incluyeDePack(clave, catalogo)).map((linea) => (
-                    <li key={linea} className="flex gap-2 text-small leading-snug text-ink-soft/85">
-                      <Check
-                        size={14}
-                        strokeWidth={2.4}
-                        className="mt-0.5 shrink-0 text-verde-600"
-                        aria-hidden
-                      />
-                      {linea}
-                    </li>
-                  ))}
+                  {lineasIncluye(incluyeDePack(clave, catalogo)).map(
+                    (linea) => (
+                      <li
+                        key={linea}
+                        className="flex gap-2 text-small leading-snug text-ink-soft/85"
+                      >
+                        <Check
+                          size={14}
+                          strokeWidth={2.4}
+                          className="mt-0.5 shrink-0 text-verde-600"
+                          aria-hidden
+                        />
+                        {linea}
+                      </li>
+                    ),
+                  )}
                 </ul>
                 <p className="mb-gap-sm mt-gap-sm text-small text-ink-soft/80">
                   <span className="font-semibold text-ink">Te conviene si</span>{" "}
@@ -462,12 +508,12 @@ export function PaginaServicios({ catalogo, categoria, tipo, seleccion, sesion }
         <TituloSeccion id="pasos">Cómo se contrata</TituloSeccion>
         <ol className="mt-gap-sm grid grid-cols-1 gap-2 text-small text-ink-soft/80 sm:grid-cols-3">
           <li className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
-            <span className="font-semibold text-ink">1.</span> Elige tu pack o tus
-            servicios.
+            <span className="font-semibold text-ink">1.</span> Elige tu pack o
+            tus servicios.
           </li>
           <li className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
-            <span className="font-semibold text-ink">2.</span> Crea tu negocio si
-            aún no lo tienes; tu elección se queda guardada.
+            <span className="font-semibold text-ink">2.</span> Crea tu negocio
+            si aún no lo tienes; tu elección se queda guardada.
           </li>
           <li className="rounded-2xl border border-ink/10 bg-white px-4 py-3">
             <span className="font-semibold text-ink">3.</span> Paga el mes con{" "}

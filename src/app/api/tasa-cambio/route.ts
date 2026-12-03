@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { CATALOGO } from "@/lib/plans";
+import { cargarCatalogo } from "@/lib/catalogo-server";
 import { TASA_CAMBIO_TTL_S, tasaMercadoActual } from "@/lib/tasa-cambio";
 
 /**
@@ -13,7 +13,10 @@ import { TASA_CAMBIO_TTL_S, tasaMercadoActual } from "@/lib/tasa-cambio";
 export const revalidate = 600;
 
 export async function GET() {
-  const mercado = await tasaMercadoActual();
+  const [mercado, cat] = await Promise.all([
+    tasaMercadoActual(),
+    cargarCatalogo(),
+  ]);
 
   const cuerpo = mercado
     ? {
@@ -23,9 +26,10 @@ export async function GET() {
         par: "USD/CUP",
       }
     : {
-        usdCup: CATALOGO.tasaCup,
+        /* El respaldo que guardó administración, no el de fábrica. */
+        usdCup: cat.tasaRespaldo,
         fuente: "respaldo" as const,
-        actualizadaEn: null,
+        actualizadaEn: cat.tasaRespaldoActualizadaEn,
         par: "USD/CUP",
       };
 

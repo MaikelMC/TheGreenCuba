@@ -20,6 +20,7 @@ import { cargarCatalogo } from "@/lib/catalogo-server";
 import { faqPageJsonLd } from "@/lib/faq-page-jsonld";
 import { organizacionesJsonLd } from "@/lib/organizaciones-jsonld";
 import { cargarPruebaSocial } from "@/lib/landing-social";
+import { ofertaVigente } from "@/lib/plans";
 
 /**
  * La página de los dueños.
@@ -70,16 +71,16 @@ export default async function NegociosPage() {
     cargarCatalogo(),
     cargarPruebaSocial(),
   ]);
+  /* La oferta se anuncia solo mientras está vigente en el catálogo: no es una
+     bandera de código aparte que pueda contradecir a los cobros. */
+  const oferta2x1 = ofertaVigente(catalogo.ofertas.dosPorUno);
 
   return (
     <div className="lv-dot-grid lv-fondo-vivo flex min-h-screen min-h-dvh flex-col font-lv-display text-ink">
       {/* La misma relación que en la portada: La Verde es un producto de
           Kynari, y esta página es donde más importa decirlo. */}
       <JsonLd
-        data={[
-          ...organizacionesJsonLd(),
-          faqPageJsonLd(PREGUNTAS_NEGOCIOS),
-        ]}
+        data={[...organizacionesJsonLd(), faqPageJsonLd(PREGUNTAS_NEGOCIOS)]}
       />
       <a href="#content" className="skip-link">
         Saltar al contenido
@@ -89,13 +90,13 @@ export default async function NegociosPage() {
       <main id="content" className="flex-1">
         <NegociosHero />
         <PruebaSocial datos={pruebaSocial} />
-        <ComoFunciona />
+        <ComoFunciona oferta2x1={oferta2x1} />
         <LoQueLleva />
         <Recomendador id="diagnostico" />
 
         <section id="precios" className="scroll-mt-24 pb-8">
           <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
-            <PackMedidaCard />
+            <PackMedidaCard oferta2x1={oferta2x1} />
           </div>
         </section>
         <Pricing catalogo={catalogo} mostrarPromo={false} />

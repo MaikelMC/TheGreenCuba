@@ -12,12 +12,17 @@ import { OFERTA_2X1_VIGENTE } from "@/content/landing-negocios";
  * La chapita y la frase de los 60 días solo se pintan mientras la oferta esté
  * vigente, con la misma bandera que el resto de la página.
  */
-export function PackMedidaCard() {
+export function PackMedidaCard({
+  oferta2x1 = OFERTA_2X1_VIGENTE,
+}: {
+  /** Lo resuelve la página desde el catálogo; esto solo pinta. */
+  oferta2x1?: boolean;
+} = {}) {
   return (
     <div className="rounded-2xl border-2 border-verde-300 bg-verde-50 px-6 py-7 sm:px-9 sm:py-8">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-[52ch]">
-          {OFERTA_2X1_VIGENTE && (
+          {oferta2x1 && (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-verde-600 px-2.5 py-1 font-lv-display text-xs font-bold uppercase tracking-[0.08em] text-white">
               <Gift size={12} strokeWidth={2.4} aria-hidden />
               2×1
@@ -28,14 +33,16 @@ export function PackMedidaCard() {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft/75 sm:text-base">
             Solo los servicios que vas a usar.{" "}
-            {OFERTA_2X1_VIGENTE
+            {oferta2x1
               ? "El primer pago cubre 60 días. "
               : "Pagas el mes que empiezas. "}
             Sin permanencia.
           </p>
         </div>
         <Link
-          href="#diagnostico" data-evento="negocios_pack_click" data-meta-seccion="precios"
+          href="#diagnostico"
+          data-evento="negocios_pack_click"
+          data-meta-seccion="precios"
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 py-3.5 font-lv-display text-sm font-semibold text-white transition duration-300 ease-outquint hover:bg-ink-soft active:scale-[0.98]"
         >
           Armar mi pack

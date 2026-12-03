@@ -8,7 +8,13 @@ import { FacturaLinkDialog } from "@/components/admin/factura-link-dialog";
 import type { FacturaResumen } from "@/lib/facturas";
 import { FormSection } from "@/components/business/form-section";
 import { Skeleton } from "@/components/ui/loading";
-import { PLAN_ORDER, MODULOS, nombreDe, usdDe, type ClaveModulo, type Plan } from "@/lib/plans";
+import {
+  PLAN_ORDER,
+  nombreDe,
+  usdDe,
+  type ClaveModulo,
+  type Plan,
+} from "@/lib/plans";
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { usePlaces } from "@/providers/places-provider";
 import { relojEn } from "@/lib/ficha/horario";
@@ -84,7 +90,13 @@ function paraInput(iso: string | null): string {
   return iso ? relojEn(new Date(iso), "America/Havana").fecha : "";
 }
 
-function DescuentoPreview({ plan, descuento }: { plan: Plan; descuento: string }) {
+function DescuentoPreview({
+  plan,
+  descuento,
+}: {
+  plan: Plan;
+  descuento: string;
+}) {
   const cat = useCatalogo();
   if (descuento === "" || plan === "gratis") return null;
   const pct = Number(descuento);
@@ -93,7 +105,8 @@ function DescuentoPreview({ plan, descuento }: { plan: Plan; descuento: string }
   const final = Math.round(base * (1 - pct / 100) * 100) / 100;
   return (
     <p className="text-meta text-ink-soft/75">
-      {base} USD → <span className="font-semibold text-ink">{final} USD</span> con el descuento
+      {base} USD → <span className="font-semibold text-ink">{final} USD</span>{" "}
+      con el descuento
     </p>
   );
 }
@@ -163,8 +176,7 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
     /* Cadena vacía = «quítala». El servidor la lee como nulo, que es distinto
        de no mandar el campo (eso sería «no lo toques»). */
     const pruebaSigue =
-      trial !== "" &&
-      new Date(`${trial}T23:59:59`).getTime() > Date.now();
+      trial !== "" && new Date(`${trial}T23:59:59`).getTime() > Date.now();
     /* Asignar un plan de pago desde administración tiene que entrar en vigor:
        si la prueba siguiera viva, el plan guardado no se aplicaría hasta que
        venciera. Se cierra la prueba en ese mismo guardado. */
@@ -216,7 +228,20 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
     } finally {
       setSaving(false);
     }
-  }, [placeId, inicial, data, plan, estado, trial, vence, descuento, modulos, aplicar, cat, refreshPlaces]);
+  }, [
+    placeId,
+    inicial,
+    data,
+    plan,
+    estado,
+    trial,
+    vence,
+    descuento,
+    modulos,
+    aplicar,
+    cat,
+    refreshPlaces,
+  ]);
 
   /** Emite la factura del plan elegido y abre el enlace para compartir. */
   async function enviarFactura() {
@@ -256,19 +281,19 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
   /* Hay cambios sin guardar: lo lee la página antes de navegar fuera. */
   const sinGuardar = Boolean(
     inicial &&
-      (plan !== inicial.plan ||
-        estado !== inicial.estado ||
-        trial !== inicial.trial ||
-        vence !== inicial.vence ||
-        descuento !== inicial.descuento ||
-        !mismosModulos(modulos, inicial.modulos)),
+    (plan !== inicial.plan ||
+      estado !== inicial.estado ||
+      trial !== inicial.trial ||
+      vence !== inicial.vence ||
+      descuento !== inicial.descuento ||
+      !mismosModulos(modulos, inicial.modulos)),
   );
 
   const enPrueba = Boolean(
     data &&
-      data.estado === "activa" &&
-      data.trialHasta &&
-      new Date(data.trialHasta).getTime() > Date.now(),
+    data.estado === "activa" &&
+    data.trialHasta &&
+    new Date(data.trialHasta).getTime() > Date.now(),
   );
 
   /* Prueba viva en el formulario, no en la fila guardada: sirve para avisar
@@ -281,10 +306,17 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
      misma forma (cuatro campos), sin salto al llegar los datos. */
   if (!data) {
     return (
-      <FormSection title="Plan estándar y vigencia" icon={<BadgeCheck size={18} strokeWidth={1.8} />}>
+      <FormSection
+        title="Plan estándar y vigencia"
+        icon={<BadgeCheck size={18} strokeWidth={1.8} />}
+      >
         {fallo ? (
-          <p role="alert" className="text-meta font-semibold text-destructive-ink">
-            No se pudo cargar el plan actual. Recarga la página antes de guardar.
+          <p
+            role="alert"
+            className="text-meta font-semibold text-destructive-ink"
+          >
+            No se pudo cargar el plan actual. Recarga la página antes de
+            guardar.
           </p>
         ) : (
           <div
@@ -302,7 +334,10 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
   }
 
   return (
-    <FormSection title="Plan estándar y vigencia" icon={<BadgeCheck size={18} strokeWidth={1.8} />}>
+    <FormSection
+      title="Plan estándar y vigencia"
+      icon={<BadgeCheck size={18} strokeWidth={1.8} />}
+    >
       {sinGuardar && <span data-sin-guardar="plan" hidden />}
       <p className="text-meta text-ink-soft/75">
         El plan estándar y el pack a medida se suman: no se sustituyen. Mientras
@@ -349,7 +384,9 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
           <select
             id="scEstado"
             value={estado}
-            onChange={(e) => setEstado(e.target.value as "activa" | "cancelada")}
+            onChange={(e) =>
+              setEstado(e.target.value as "activa" | "cancelada")
+            }
             className={cn(INPUT, "cursor-pointer")}
           >
             <option value="activa">Activa</option>
@@ -393,7 +430,8 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
             className={cn(INPUT, "cursor-text")}
           />
           <p className="text-meta text-ink-soft/75">
-            Vacío = sin vencimiento. Vale hasta el final de ese día (hora de Cuba).
+            Vacío = sin vencimiento. Vale hasta el final de ese día (hora de
+            Cuba).
           </p>
         </div>
 
@@ -443,9 +481,13 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
                 className="mt-[3px] size-4 shrink-0 accent-verde-500"
               />
               <span className="flex flex-col">
-                <span className="font-semibold">{cat.modulos[clave].nombre}</span>
+                <span className="font-semibold">
+                  {cat.modulos[clave].nombre}
+                </span>
                 <span className="text-meta text-ink-soft/60">
-                  {MODULOS[clave].funciones.map((f) => cat.funciones[f].texto).join(" · ")}
+                  {cat.modulos[clave].funciones
+                    .map((f) => cat.funciones[f].texto)
+                    .join(" · ")}
                 </span>
               </span>
             </label>

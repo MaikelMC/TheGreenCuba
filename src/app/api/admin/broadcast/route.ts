@@ -15,7 +15,8 @@ import {
 import { enviarPushAUsuarios } from "@/lib/push-server";
 import { rateLimit } from "@/lib/rate-limit";
 import { generateId } from "@/lib/utils";
-import { CATALOGO, enTrial, packEfectivo } from "@/lib/plans";
+import { cargarCatalogo } from "@/lib/catalogo-server";
+import { enTrial, packEfectivo } from "@/lib/plans";
 
 export const BROADCAST_SENDER = "Support La Verde";
 
@@ -46,15 +47,18 @@ function aplicarVariables(
   texto: string,
   datos: { nombre: string; negocio: string; ciudad: string },
 ): string {
-  return texto.replace(/\{\{\s*(nombre|negocio|ciudad)\s*\}\}/gi, (_, clave: string) => {
-    const valor =
-      clave.toLowerCase() === "nombre"
-        ? datos.nombre
-        : clave.toLowerCase() === "negocio"
-          ? datos.negocio
-          : datos.ciudad;
-    return valor || "";
-  });
+  return texto.replace(
+    /\{\{\s*(nombre|negocio|ciudad)\s*\}\}/gi,
+    (_, clave: string) => {
+      const valor =
+        clave.toLowerCase() === "nombre"
+          ? datos.nombre
+          : clave.toLowerCase() === "negocio"
+            ? datos.negocio
+            : datos.ciudad;
+      return valor || "";
+    },
+  );
 }
 
 /**
@@ -88,23 +92,31 @@ async function cargarDestinatarios() {
       })
       .from(businessOwners)
       .innerJoin(places, eq(places.id, businessOwners.placeId))
-      .leftJoin(suscripciones, eq(suscripciones.negocioId, businessOwners.placeId))
+      .leftJoin(
+        suscripciones,
+        eq(suscripciones.negocioId, businessOwners.placeId),
+      )
       .where(eq(businessOwners.role, "owner"))
       .orderBy(places.name),
   ]);
 
   const negocioPorUsuario = new Map<string, FilaNegocio>();
   for (const fila of filasNegocio) {
-    if (!negocioPorUsuario.has(fila.userId)) negocioPorUsuario.set(fila.userId, fila);
+    if (!negocioPorUsuario.has(fila.userId))
+      negocioPorUsuario.set(fila.userId, fila);
   }
 
+  /* Los nombres de los planes son los guardados, no los de fábrica. */
+  const cat = await cargarCatalogo();
   const ahora = new Date();
   const porId = new Map(personas.map((persona) => [persona.id, persona]));
   const duenos = new Set(
     filasNegocio.map((fila) => fila.userId).filter((id) => porId.has(id)),
   );
   const afiliados = new Set(
-    personas.filter((persona) => persona.codigoAfiliado).map((persona) => persona.id),
+    personas
+      .filter((persona) => persona.codigoAfiliado)
+      .map((persona) => persona.id),
   );
   const prueba = new Set<string>();
   const porPlan = new Map<string, Set<string>>();
@@ -112,7 +124,10 @@ async function cargarDestinatarios() {
     if (!porId.has(userId) || !fila.plan) continue;
     const suscripcion = {
       plan: fila.plan as "gratis" | "esencial" | "publicidad_max" | "pro",
-      estado: fila.estado === "cancelada" ? ("cancelada" as const) : ("activa" as const),
+      estado:
+        fila.estado === "cancelada"
+          ? ("cancelada" as const)
+          : ("activa" as const),
       trialHasta: fila.trialHasta,
       venceEn: fila.venceEn,
       modulos: [],
@@ -140,13 +155,15 @@ async function cargarDestinatarios() {
     { id: "duenos", etiqueta: "Dueños de negocio", count: duenos.size },
     { id: "afiliados", etiqueta: "Afiliados activos", count: afiliados.size },
     { id: "prueba", etiqueta: "En prueba", count: prueba.size },
-    ...(["gratis", "esencial", "publicidad_max", "pro"] as const).map((plan) => ({
-      id: `plan:${plan}`,
-      etiqueta: `Plan ${
-        plan === "gratis" ? CATALOGO.gratisNombre : CATALOGO.packs[plan].nombre
-      }`,
-      count: porPlan.get(plan)?.size ?? 0,
-    })),
+    ...(["gratis", "esencial", "publicidad_max", "pro"] as const).map(
+      (plan) => ({
+        id: `plan:${plan}`,
+        etiqueta: `Plan ${
+          plan === "gratis" ? cat.gratisNombre : cat.packs[plan].nombre
+        }`,
+        count: porPlan.get(plan)?.size ?? 0,
+      }),
+    ),
     ...[...provincias.entries()]
       .sort(([a], [b]) => a.localeCompare(b, "es"))
       .map(([ciudad, ids]) => ({
@@ -165,7 +182,8 @@ async function cargarDestinatarios() {
     ...provincias,
   ]);
   for (const [plan, ids] of porPlan) conjuntos.set(`plan:${plan}`, ids);
-  for (const [ciudad, ids] of provincias) conjuntos.set(`provincia:${ciudad}`, ids);
+  for (const [ciudad, ids] of provincias)
+    conjuntos.set(`provincia:${ciudad}`, ids);
 
   function resolver(segmentIds: string[]): Set<string> {
     const resultado = new Set<string>();
@@ -237,7 +255,9 @@ export async function POST(request: NextRequest) {
   }
   if (!message || message.length > MAX_MESSAGE) {
     return NextResponse.json(
-      { error: `El mensaje es obligatorio (máximo ${MAX_MESSAGE} caracteres).` },
+      {
+        error: `El mensaje es obligatorio (máximo ${MAX_MESSAGE} caracteres).`,
+      },
       { status: 400 },
     );
   }
@@ -341,7 +361,8 @@ export async function POST(request: NextRequest) {
         destinatarios.slice(i, i + TAMANO_LOTE).map((persona) => {
           const negocio = datos.negocioPorUsuario.get(persona.id);
           const valores = {
-            nombre: persona.name?.trim() || persona.email.split("@")[0] || "hola",
+            nombre:
+              persona.name?.trim() || persona.email.split("@")[0] || "hola",
             negocio: negocio?.negocio ?? "tu negocio",
             ciudad: persona.ciudad ?? "tu ciudad",
           };

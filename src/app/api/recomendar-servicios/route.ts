@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { solicitudesLanding } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
 import { SERVICIOS } from "@/content/servicios";
-import { MODULOS, type ClaveModulo } from "@/lib/plans";
+import { cargarCatalogo } from "@/lib/catalogo-server";
+import type { Catalogo, ClaveModulo } from "@/lib/plans";
 import { generateId } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -46,15 +47,29 @@ export type RespuestaRecomendacion = {
 
 // ── Catálogo para el prompt ───────────────────────────────────────────────────
 
-/** Resumen de los servicios que ya existen, para el prompt de la IA. */
-const CATALOGO_YA = SERVICIOS.map((s) => {
-  const precioUsd =
-    s.precio.tipo === "modulo" ? MODULOS[s.precio.clave].usd : MODULOS[s.precio.en].usd;
-  return `  ya:"${s.slug}" nombre:"${s.nombre}" precio:$${precioUsd}/mes desc:"${s.descripcionCorta}"`;
-}).join("\n");
+/**
+ * Resumen de los servicios que ya existen, para el prompt de la IA.
+ *
+ * Se construye con el catálogo vigente y no con el de fábrica: si
+ * administración cambió un precio, la recomendación no puede proponer el
+ * antiguo. Es una función y no una constante porque el catálogo se guarda en
+ * base de datos.
+ */
+function catalogoYa(cat: Catalogo): string {
+  return SERVICIOS.map((s) => {
+    const precioUsd =
+      s.precio.tipo === "modulo"
+        ? cat.modulos[s.precio.clave].usd
+        : cat.modulos[s.precio.en].usd;
+    return `  ya:"${s.slug}" nombre:"${s.nombre}" precio:$${precioUsd}/mes desc:"${s.descripcionCorta}"`;
+  }).join("\n");
+}
 
 /** La recomendación vacía: la solicitud se guarda aunque la IA no conteste. */
-const SIN_RECOMENDACION: RespuestaRecomendacion = { servicios: [], totalUsd: 0 };
+const SIN_RECOMENDACION: RespuestaRecomendacion = {
+  servicios: [],
+  totalUsd: 0,
+};
 
 /**
  * Le pide la recomendación a la IA y la convierte en la respuesta pública.
@@ -66,12 +81,13 @@ const SIN_RECOMENDACION: RespuestaRecomendacion = { servicios: [], totalUsd: 0 }
 async function recomendar(
   categoriaLabel: string,
   problemas: string,
+  cat: Catalogo,
 ): Promise<RespuestaRecomendacion> {
   const system = `Eres un consultor de La Verde, una app cubana para negocios locales.
 Recomienda entre 3 y 5 servicios que mejor encajen con el negocio descrito.
 
 Servicios disponibles (ya existen en La Verde):
-${CATALOGO_YA}
+${catalogoYa(cat)}
 
 Responde SOLO con JSON válido, con esta forma exacta:
 {
@@ -92,7 +108,9 @@ Reglas:
   const user = `Tipo de negocio: ${categoriaLabel}
 Lo que quiere resolver: ${problemas.slice(0, 800)}`;
 
-  const { data } = await chatJSON<{ servicios: { id: string; explicacion: string }[] }>({
+  const { data } = await chatJSON<{
+    servicios: { id: string; explicacion: string }[];
+  }>({
     system,
     user,
     maxTokens: 700,
@@ -131,10 +149,10 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
         servicioYa.precio.tipo === "incluido"
           ? servicioYa.precio.en
           : servicioYa.precio.clave;
-      /* Una clave que ya no esté en `MODULOS` —un servicio huérfano tras
+      /* Una clave que ya no esté en el catálogo —un servicio huérfano tras
          retirar un módulo— tumbaría la recomendación entera al leer `.usd`.
          Se salta ese servicio y el resto de la lista se sigue devolviendo. */
-      if (!MODULOS[claveModulo]) continue;
+      if (!cat.modulos[claveModulo]) continue;
       modulosUsados.add(claveModulo);
 
       /* El servicio es una ficha de `content/servicios`: su slug es la ficha. */
@@ -146,16 +164,19 @@ Lo que quiere resolver: ${problemas.slice(0, 800)}`;
         nombre: servicioYa.nombre,
         descripcionCorta: servicioYa.descripcionCorta,
         explicacion,
-        precioUsd: MODULOS[claveModulo].usd,
+        precioUsd: cat.modulos[claveModulo].usd,
         claveModulo,
-        nombreModulo: MODULOS[claveModulo].nombre,
+        nombreModulo: cat.modulos[claveModulo].nombre,
         esIncluido,
       });
     }
   }
 
   // totalUsd: suma de módulos únicos de servicios ya disponibles
-  const totalUsd = [...modulosUsados].reduce((acc, clave) => acc + MODULOS[clave].usd, 0);
+  const totalUsd = [...modulosUsados].reduce(
+    (acc, clave) => acc + cat.modulos[clave].usd,
+    0,
+  );
 
   return { servicios, totalUsd };
 }
@@ -167,7 +188,10 @@ export async function POST(req: NextRequest) {
   if (!limited.ok) {
     return NextResponse.json(
       { error: "Demasiadas solicitudes. Intenta en un momento." },
-      { status: 429, headers: { "Retry-After": String(limited.retryAfterSeconds ?? 60) } },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limited.retryAfterSeconds ?? 60) },
+      },
     );
   }
 
@@ -194,7 +218,7 @@ export async function POST(req: NextRequest) {
 
   let respuesta: RespuestaRecomendacion;
   try {
-    respuesta = await recomendar(categoria, problemas);
+    respuesta = await recomendar(categoria, problemas, await cargarCatalogo());
   } catch (err) {
     console.error("[api/recomendar-servicios]", err);
     respuesta = SIN_RECOMENDACION;
@@ -245,5 +269,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json({ ...respuesta, guardada: true } satisfies RespuestaRecomendacion);
+  return NextResponse.json({
+    ...respuesta,
+    guardada: true,
+  } satisfies RespuestaRecomendacion);
 }

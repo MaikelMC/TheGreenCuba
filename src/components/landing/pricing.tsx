@@ -44,7 +44,10 @@ export function Pricing({
       nombre: catalogo.gratisNombre,
       lema: catalogo.gratisLema,
       usd: 0,
-      items: catalogo.gratis.map((funcion) => textoFuncion(funcion, catalogo)),
+      /* Las de «Próximamente» no cuentan como incluidas: se anuncian, no se venden. */
+      items: catalogo.gratis
+        .filter((funcion) => catalogo.funciones[funcion].disponible)
+        .map((funcion) => textoFuncion(funcion, catalogo)),
       destacado: false,
     },
     ...PACKS_ORDER.map((key) => ({
@@ -63,11 +66,14 @@ export function Pricing({
         <div className="mx-auto max-w-2xl text-center">
           <Titulo
             as="h2"
-            text={mostrarPromo ? "Precios claros, sin sorpresas." : "O elige un plan."}
+            text={
+              mostrarPromo
+                ? "Precios claros, sin sorpresas."
+                : "O elige un plan."
+            }
             accent="sorpresas"
             className="mt-4 font-lv-display text-[clamp(32px,5vw,52px)] font-bold leading-[1.02] tracking-[-0.04em] text-ink text-balance"
           />
-
         </div>
 
         <div className="mt-5 flex justify-center">
@@ -161,7 +167,9 @@ export function Pricing({
               </ul>
 
               <Link
-                href={`/register?next=${encodeURIComponent(`/onboarding?plan=${plan.key}`)}`} data-evento="negocios_plan_click" data-meta-plan={plan.key}
+                href={`/register?next=${encodeURIComponent(`/onboarding?plan=${plan.key}`)}`}
+                data-evento="negocios_plan_click"
+                data-meta-plan={plan.key}
                 className={cn(
                   "mt-7 inline-flex min-h-11 items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition duration-300 ease-outquint active:scale-[0.98]",
                   plan.destacado
@@ -169,7 +177,9 @@ export function Pricing({
                     : "border border-ink/15 text-ink hover:border-ink/30 hover:bg-sand",
                 )}
               >
-                {plan.key === "gratis" ? "Empezar gratis" : `Elegir ${plan.nombre}`}
+                {plan.key === "gratis"
+                  ? "Empezar gratis"
+                  : `Elegir ${plan.nombre}`}
               </Link>
             </article>
           ))}

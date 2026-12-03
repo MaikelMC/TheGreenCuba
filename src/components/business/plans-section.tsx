@@ -3,7 +3,15 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Loader2, MessageCircle, Package, Sparkles, Wallet } from "lucide-react";
+import {
+  ArrowUpRight,
+  Check,
+  Loader2,
+  MessageCircle,
+  Package,
+  Sparkles,
+  Wallet,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { whatsappHref } from "@/lib/contact-links";
@@ -16,8 +24,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  MODULOS,
-  PACKS,
   PACKS_ORDER,
   incluyeDeModulo,
   incluyeDePack,
@@ -38,7 +44,10 @@ function aplicarDescuento(usd: number, pct: number | null | undefined) {
     typeof pct === "number" && Number.isFinite(pct) && pct > 0 && pct <= 100
       ? pct
       : 0;
-  return { original: usd, final: p === 0 ? usd : Math.round(usd * (1 - p / 100) * 100) / 100 };
+  return {
+    original: usd,
+    final: p === 0 ? usd : Math.round(usd * (1 - p / 100) * 100) / 100,
+  };
 }
 import {
   MENU_PRO,
@@ -49,7 +58,10 @@ import {
 import { useCatalogo } from "@/providers/catalogo-provider";
 import { PackMedidaCard } from "@/components/business/pack-medida-card";
 import { TasaCambioNota } from "@/components/pricing/tasa-cambio-nota";
-import { pctAhorro, type PackCategoriaElegido } from "@/lib/constructor-modulos";
+import {
+  pctAhorro,
+  type PackCategoriaElegido,
+} from "@/lib/constructor-modulos";
 
 /**
  * Los planes, los módulos y los packs, explicados.
@@ -124,7 +136,9 @@ export function PlansSection({
   const router = useRouter();
   const cat = useCatalogo();
   const [pendiente, setPendiente] = useState<Plan | null>(null);
-  const [packActual, setPackActual] = useState<PackMedidaResumen | null>(packMedida ?? null);
+  const [packActual, setPackActual] = useState<PackMedidaResumen | null>(
+    packMedida ?? null,
+  );
   const [solicitandoPack, setSolicitandoPack] = useState(false);
   const [serviciosPack, setServiciosPack] = useState<string[]>([]);
   const [dialogPack, setDialogPack] = useState(false);
@@ -166,7 +180,9 @@ export function PlansSection({
         body: JSON.stringify({
           placeId,
           serviciosSolicitados: serviciosPack,
-          ...(esElPack && packCategoria ? { categoria: packCategoria.slug } : {}),
+          ...(esElPack && packCategoria
+            ? { categoria: packCategoria.slug }
+            : {}),
         }),
       });
       const data = (await res.json().catch(() => null)) as {
@@ -395,8 +411,8 @@ export function PlansSection({
               </h3>
             </div>
             <p className="text-small text-ink-soft/75">
-              Dinos qué necesitas y el equipo de La Verde te arma un precio justo
-              con solo lo que uses.
+              Dinos qué necesitas y el equipo de La Verde te arma un precio
+              justo con solo lo que uses.
             </p>
             <button
               type="button"
@@ -418,12 +434,18 @@ export function PlansSection({
       {/* Altura acotada con scroll interno y el pie fijo: con once opciones en
           una columna el diálogo se salía de la pantalla del móvil y el botón
           de enviar quedaba fuera de alcance. */}
-      <Dialog open={dialogPack} onOpenChange={(o) => { if (!solicitandoPack) setDialogPack(o); }}>
+      <Dialog
+        open={dialogPack}
+        onOpenChange={(o) => {
+          if (!solicitandoPack) setDialogPack(o);
+        }}
+      >
         <DialogContent className="flex max-h-[calc(100dvh-32px)] flex-col">
           <DialogHeader className="shrink-0 pr-gap-lg">
             <DialogTitle>¿Qué servicios necesitas?</DialogTitle>
             <DialogDescription>
-              Marca los que te interesan y el equipo te manda un precio en menos de 24 horas.
+              Marca los que te interesan y el equipo te manda un precio en menos
+              de 24 horas.
             </DialogDescription>
           </DialogHeader>
 
@@ -440,7 +462,9 @@ export function PlansSection({
                     marcada={serviciosPack.includes(clave)}
                     onCambiar={(marcada) =>
                       setServiciosPack((prev) =>
-                        marcada ? [...prev, clave] : prev.filter((s) => s !== clave),
+                        marcada
+                          ? [...prev, clave]
+                          : prev.filter((s) => s !== clave),
                       )
                     }
                   />
@@ -448,7 +472,7 @@ export function PlansSection({
               </GrupoOpciones>
 
               <GrupoOpciones titulo="Módulos sueltos">
-                {(Object.keys(MODULOS) as (keyof typeof MODULOS)[]).map((clave) => (
+                {(Object.keys(cat.modulos) as ClaveModulo[]).map((clave) => (
                   <OpcionPack
                     key={clave}
                     nombre={cat.modulos[clave].nombre}
@@ -456,7 +480,8 @@ export function PlansSection({
                     usd={cat.modulos[clave].usd}
                     marcada={serviciosPack.includes(clave)}
                     incluido={
-                      clave === MENU_PRO && serviciosPack.includes(PEDIDOS_RESERVAS)
+                      clave === MENU_PRO &&
+                      serviciosPack.includes(PEDIDOS_RESERVAS)
                     }
                     onCambiar={(marcada) =>
                       setServiciosPack((prev) => {
@@ -480,7 +505,10 @@ export function PlansSection({
             {/* Lo que suman por separado: es la referencia contra la que se lee
                 el precio a medida que mande el equipo. `aria-live` para que el
                 lector de pantalla anuncie el cambio al marcar. */}
-            <p aria-live="polite" className="mb-gap-xs text-center text-meta text-ink-soft/75">
+            <p
+              aria-live="polite"
+              className="mb-gap-xs text-center text-meta text-ink-soft/75"
+            >
               {serviciosPack.length === 0
                 ? "Marca al menos un servicio para pedir el precio."
                 : esElPack && packCategoria
@@ -494,7 +522,9 @@ export function PlansSection({
               className="flex h-12 w-full items-center justify-center gap-gap-xs rounded-full bg-verde-400 font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition duration-300 ease-outquint hover:bg-verde-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {solicitandoPack ? (
-                <><Loader2 size={16} className="animate-spin" /> Enviando…</>
+                <>
+                  <Loader2 size={16} className="animate-spin" /> Enviando…
+                </>
               ) : (
                 "Pedir precio a medida"
               )}
@@ -743,7 +773,8 @@ function ModuloTile({
       className={cn(
         TARJETA,
         elegido ? TARJETA_DESTACADA : TARJETA_NORMAL,
-        elegido && "ring-2 ring-verde-500 ring-offset-2 dark:ring-offset-[#08130d]",
+        elegido &&
+          "ring-2 ring-verde-500 ring-offset-2 dark:ring-offset-[#08130d]",
       )}
     >
       {elegido && <Halo />}
@@ -986,13 +1017,21 @@ function formatoUsd(usd: number): string {
 
 /** Un grupo de opciones con su rótulo: `fieldset` para que el lector de
     pantalla anuncie «Packs completos, grupo» al entrar. */
-function GrupoOpciones({ titulo, children }: { titulo: string; children: ReactNode }) {
+function GrupoOpciones({
+  titulo,
+  children,
+}: {
+  titulo: string;
+  children: ReactNode;
+}) {
   return (
     <fieldset className="flex flex-col gap-gap-xs">
       <legend className="mb-gap-xs font-lv-display text-small font-semibold text-ink">
         {titulo}
       </legend>
-      <div className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">{children}</div>
+      <div className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">
+        {children}
+      </div>
     </fieldset>
   );
 }
@@ -1039,12 +1078,16 @@ function OpcionPack({
       />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-gap-xs">
-          <span className="font-lv-display text-small font-semibold text-ink">{nombre}</span>
+          <span className="font-lv-display text-small font-semibold text-ink">
+            {nombre}
+          </span>
           <span className="shrink-0 text-meta tabular-nums text-ink-soft/75">
             {incluido ? "Incluido" : `${formatoUsd(usd)} USD`}
           </span>
         </span>
-        <span className="mt-[2px] block text-meta leading-snug text-ink-soft/75">{lema}</span>
+        <span className="mt-[2px] block text-meta leading-snug text-ink-soft/75">
+          {lema}
+        </span>
       </span>
     </label>
   );

@@ -8,9 +8,17 @@ import { Titulo } from "./titulo";
  * bandera que usan las tarjetas de precio, así que apagarla aquí la apaga en
  * todos los sitios a la vez.
  */
-export function ComoFunciona() {
+export function ComoFunciona({
+  oferta2x1 = OFERTA_2X1_VIGENTE,
+}: {
+  /** Lo resuelve la página desde el catálogo: aquí no se decide la oferta. */
+  oferta2x1?: boolean;
+} = {}) {
   return (
-    <section id="como-funciona-negocios" className="scroll-mt-24 py-16 sm:py-24">
+    <section
+      id="como-funciona-negocios"
+      className="scroll-mt-24 py-16 sm:py-24"
+    >
       <div className="mx-auto w-full max-w-container px-gutter md:px-gutter-lg">
         <div className="max-w-2xl">
           <Titulo
@@ -24,7 +32,7 @@ export function ComoFunciona() {
         <ol className="mt-10 grid gap-4 md:grid-cols-3">
           {PASOS.map((paso, i) => {
             const texto =
-              i === 2 && !OFERTA_2X1_VIGENTE
+              i === 2 && !oferta2x1
                 ? "Lo activas en minutos, pagas el primer mes y empiezas."
                 : paso.texto;
             return (
