@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
-import { eq, sql } from "drizzle-orm";
-import { ACCION, registrarActividad } from "@/lib/admin-actividad";
+import { eq } from "drizzle-orm";
 import { isAdminRequest } from "@/lib/admin-server";
 import { db } from "@/lib/db";
 import { catalogoPlanes, CATALOGO_ID, suscripciones } from "@/lib/db/schema";
-import { cargarCatalogo, CATALOGO_TAG, normalizarCatalogo } from "@/lib/catalogo-server";
+import {
+  ConflictoDeVersion,
+  guardarCatalogo,
+} from "@/lib/catalogo-guardado-server";
+import { validarCatalogo } from "@/lib/catalogo-validar";
+import { cargarCatalogo, CATALOGO_TAG } from "@/lib/catalogo-server";
 import { invalidarCatalogo } from "@/lib/db/queries";
 import {
   aSuscripcion,
@@ -26,11 +30,9 @@ import {
  * existe porque hay código detrás. Lo que se edita son sus **valores**: precios,
  * nombres, textos y qué trae cada módulo y cada pack.
  *
- * `normalizarCatalogo` es la frontera: lo que entre por aquí se convierte en un
- * catálogo que cumple el tipo, campo a campo, cayendo al valor de fábrica en
- * todo lo que no valide. Un `usd: "gratis"` o una clave de módulo inventada se
- * guardan, sí, pero se leen como el valor por defecto —y no pueden tumbar la
- * resolución de permisos de todo el sitio—.
+ * `validarCatalogo` es la frontera al escribir: un precio roto, un nombre vacío o
+ * una función inexistente se rechazan con su motivo. Cada guardado crea una
+ * versión (`catalogo_versiones`) y deja su entrada en el registro de actividad.
  *
  * `isAdminRequest` acepta la sesión de administrador o la cabecera
  * `x-admin-key`, igual que el resto de rutas de administración.
@@ -92,19 +94,24 @@ export async function GET(req: NextRequest) {
     if (fila.estado !== "activa") continue;
 
     for (const modulo of fila.modulos) {
-      if (modulo.hasta && new Date(modulo.hasta).getTime() <= ahora.getTime()) continue;
+      if (modulo.hasta && new Date(modulo.hasta).getTime() <= ahora.getTime())
+        continue;
       if (!(modulo.clave in catalogo.modulos)) continue;
       const clave = modulo.clave as ClaveModulo;
       ingresosModulo[clave].negocios += 1;
-      ingresosModulo[clave].usdMes = Math.round(
-        (ingresosModulo[clave].usdMes + catalogo.modulos[clave].usd) * 100,
-      ) / 100;
+      ingresosModulo[clave].usdMes =
+        Math.round(
+          (ingresosModulo[clave].usdMes + catalogo.modulos[clave].usd) * 100,
+        ) / 100;
     }
   }
 
   const totalModulosUsd =
     Math.round(
-      Object.values(ingresosModulo).reduce((total, fila) => total + fila.usdMes, 0) * 100,
+      Object.values(ingresosModulo).reduce(
+        (total, fila) => total + fila.usdMes,
+        0,
+      ) * 100,
     ) / 100;
 
   return NextResponse.json({
@@ -123,60 +130,44 @@ export async function PUT(req: NextRequest) {
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 });
-  }
-
-  const catalogo = normalizarCatalogo(body);
-
-  /* El catálogo se guarda entero: sin comprobar versión, el segundo de dos
-     administradores borraba en silencio lo que había guardado el primero. La
-     condición va dentro del upsert (`setWhere`), sin carrera entre leer y
-     escribir. `date_trunc` y `::timestamp` por lo mismo que en
-     `api/admin/suscripciones`: `defaultNow()` guarda microsegundos y drizzle
-     escribe el ISO en UTC. Sin cabecera (otro cliente, `x-admin-key`) no se
-     comprueba, como antes. */
-  const cabecera = req.headers.get("x-version");
-  const esperado = cabecera ? new Date(cabecera) : null;
-  if (esperado && Number.isNaN(esperado.getTime())) {
-    return NextResponse.json({ error: "Versión del catálogo no válida." }, { status: 400 });
-  }
-
-  const escritas = await db
-    .insert(catalogoPlanes)
-    .values({ id: CATALOGO_ID, datos: catalogo })
-    .onConflictDoUpdate({
-      target: catalogoPlanes.id,
-      set: { datos: catalogo, updatedAt: new Date() },
-      ...(esperado
-        ? {
-            setWhere: sql`date_trunc('milliseconds', ${catalogoPlanes.updatedAt}) = ${esperado.toISOString()}::timestamp`,
-          }
-        : {}),
-    })
-    .returning({ updatedAt: catalogoPlanes.updatedAt });
-
-  if (escritas.length === 0) {
     return NextResponse.json(
-      {
-        error:
-          "Otro administrador guardó el catálogo mientras lo editabas. No se guardó nada: recarga la página y repite tus cambios.",
-      },
-      { status: 409 },
+      { error: "Cuerpo JSON inválido" },
+      { status: 400 },
     );
+  }
+
+  /* Estricto: un precio roto se rechaza con su motivo, no se corrige en silencio. */
+  const valido = validarCatalogo(body);
+  if (!valido.ok) {
+    return NextResponse.json(
+      { error: valido.errores[0], errores: valido.errores },
+      { status: 400 },
+    );
+  }
+
+  const cabecera = req.headers.get("x-version");
+  const esperada = cabecera ? new Date(cabecera) : null;
+  if (esperada && Number.isNaN(esperada.getTime())) {
+    return NextResponse.json(
+      { error: "Versión del catálogo no válida." },
+      { status: 400 },
+    );
+  }
+
+  let guardado;
+  try {
+    guardado = await guardarCatalogo({ catalogo: valido.catalogo, esperada });
+  } catch (e) {
+    if (e instanceof ConflictoDeVersion) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
+    throw e;
   }
 
   /* Las dos etiquetas: la del catálogo de planes y la del catálogo de lugares.
      Un negocio lleva suscripción dentro de la ficha cacheada, así que cambiar
      un pack cambia también lo que esa ficha resuelve —y el `plan` que enseña el
-     listado de administración—. Invalidar solo la primera dejaba fichas con el
-     plan viejo hasta que caducara su caché. */
-  await registrarActividad({
-    accion: ACCION.editarPrecios,
-    objetoTipo: "plan",
-    objetoId: CATALOGO_ID,
-    resumen: "Guardó el catálogo de planes y precios",
-  });
-
+     listado de administración—. */
   revalidateTag(CATALOGO_TAG, { expire: 0 });
   invalidarCatalogo();
 
@@ -185,7 +176,8 @@ export async function PUT(req: NextRequest) {
      guardar como respaldo. */
   return NextResponse.json({
     catalogo: await cargarCatalogo(),
-    version: escritas[0]!.updatedAt.toISOString(),
+    version: guardado.version,
+    versionId: guardado.versionId,
+    cambios: guardado.cambios,
   });
 }
-
