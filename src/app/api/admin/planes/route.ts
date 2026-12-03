@@ -7,6 +7,7 @@ import { catalogoPlanes, CATALOGO_ID, suscripciones } from "@/lib/db/schema";
 import {
   ConflictoDeVersion,
   guardarCatalogo,
+  usoDeSuscripciones,
 } from "@/lib/catalogo-guardado-server";
 import { validarCatalogo } from "@/lib/catalogo-validar";
 import { cargarCatalogo, CATALOGO_TAG } from "@/lib/catalogo-server";
@@ -118,6 +119,9 @@ export async function GET(req: NextRequest) {
     catalogo,
     version,
     resumen: { negociosPorPlan, ingresosModulo, totalModulosUsd },
+    /* Lo contratado por cada negocio, para calcular el impacto de un cambio de
+       precio antes de guardar: sin esto el editor solo podría avisar en general. */
+    uso: await usoDeSuscripciones(catalogo),
   });
 }
 

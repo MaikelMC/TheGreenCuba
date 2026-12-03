@@ -1,63 +1,62 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import {
   AlertTriangle,
   Blocks,
   Coins,
   Gift,
+  History,
+  LayoutDashboard,
   ListChecks,
-  Loader2,
   Package,
   Save,
+  Tags,
 } from "lucide-react";
+import { toast } from "sonner";
+
 import { cn } from "@/lib/utils";
-import { FormSection, FormSections } from "@/components/business/form-section";
 import {
-  PACKS_ORDER,
-  PLAN_ORDER,
-  nombreDe,
-  textoCup,
+  cambiosDeCatalogo,
+  impactoDeCambio,
+  type UsoNegocio,
+} from "@/lib/catalogo-cambios";
+import { alertasCatalogo, type AlertaCatalogo } from "@/lib/catalogo-reglas";
+import {
+  cupDe,
   type Catalogo,
   type ClaveModulo,
   type Funcion,
-  type FuncionCatalogo,
-  type ModuloCatalogo,
   type Pack,
-  type PackCatalogo,
   type Plan,
 } from "@/lib/plans";
 import { useCatalogo } from "@/providers/catalogo-provider";
 
+import { DialogoRevisar } from "./planes/dialogo-revisar";
+import { SeccionFunciones } from "./planes/seccion-funciones";
+import { SeccionHistorial } from "./planes/seccion-historial";
+import { SeccionModulos } from "./planes/seccion-modulos";
+import { SeccionOfertas } from "./planes/seccion-ofertas";
+import { SeccionPacks } from "./planes/seccion-packs";
+import { SeccionPlanes } from "./planes/seccion-planes";
+import type { EditorApi } from "./planes/ui";
+
 /**
- * El catálogo de planes, editable.
+ * El catálogo de planes, editable, por pestañas.
  *
- * Cambiar un precio o un texto era editar TypeScript y desplegar. Ahora se hace
- * aquí: el catálogo llega ya resuelto del layout de `/admin` —que es un
- * componente de servidor y ya lee la base— y esto solo edita una copia en memoria.
+ * Antes era un acordeón con un solo botón al final: para cambiar un precio
+ * había que bajar por todo el catálogo y no se veía qué quedaba pendiente. Ahora
+ * cada familia tiene su pestaña y la barra de abajo dice, en todo momento,
+ * cuántos cambios hay sin guardar y a quién alcanzan.
  *
  * **No se crea ni se borra nada.** Las claves —qué funciones, qué módulos, qué
- * packs existen— son el vocabulario del código: `qr_sin_marca` existe porque hay
- * código detrás que la mira. Aquí se cambian sus valores, no la lista. Por eso
- * no hay botón de «nuevo módulo»: no puede existir lo que no está en el código.
+ * packs existen— son el vocabulario del código. Aquí se cambian sus valores.
  *
- * Las `funciones` de un pack son **su propia lista**, independiente de los
- * módulos: se marcan una a una y cambiar un módulo no cambia ningún pack. Solo
- * se marcan las que el pack **añade sobre Gratis**; las de Gratis no se repiten.
- *
- * Los precios se escriben en dólares y el CUP se calcula con la tasa **viva**
- * de QvaPay (CambioCUP); el campo de tasa de arriba es solo el respaldo que
- * entra si esa fuente no responde. Debajo de cada campo se enseña lo que
- * saldrá en pesos, para no tener que imaginar la multiplicación.
+ * Los precios se escriben en dólares y el CUP se calcula con la tasa viva; el
+ * respaldo solo entra si esa fuente no responde. Los números se editan en texto
+ * aparte para poder vaciar el campo sin que se vuelva un `0`.
  */
-
-const INPUT =
-  "h-11 w-full rounded-xl border border-ink/10 bg-white px-4 text-body text-ink placeholder:text-ink-soft/75 outline-none transition-colors duration-500 ease-outquint focus:border-verde-400 focus:ring-2 focus:ring-verde-400/20 aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive/20";
-const AREA =
-  "w-full rounded-xl border border-ink/10 bg-white px-4 py-3 text-small text-ink placeholder:text-ink-soft/75 outline-none transition-colors duration-500 ease-outquint focus:border-verde-400 focus:ring-2 focus:ring-verde-400/20";
-const LABEL = "font-lv-display text-meta font-semibold text-ink-soft/75";
 
 interface ResumenCatalogo {
   negociosPorPlan: Record<Plan, number>;
@@ -65,157 +64,185 @@ interface ResumenCatalogo {
   totalModulosUsd: number;
 }
 
-/** Añade o quita un valor de una lista, sin mutarla. */
-function alternar<T>(lista: readonly T[], valor: T, dentro: boolean): T[] {
-  if (dentro) return lista.includes(valor) ? [...lista] : [...lista, valor];
-  return lista.filter((x) => x !== valor);
-}
+type Pestana =
+  | "resumen"
+  | "planes"
+  | "modulos"
+  | "packs"
+  | "funciones"
+  | "ofertas"
+  | "historial";
 
-/* Fuera del componente y no dentro: definida en el render, cada pulsación la
-   recreaba, cambiaba su tipo y React remontaba el subárbol entero —las casillas
-   perdían el foco—. */
-function Casillas({
-  claves,
-  textos,
-  lista,
-  onCambio,
-}: {
-  claves: readonly Funcion[];
-  textos: Record<Funcion, FuncionCatalogo>;
-  lista: readonly Funcion[];
-  onCambio: (siguiente: Funcion[]) => void;
-}) {
-  return (
-    <div className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">
-      {claves.map((clave) => (
-        <label
-          key={clave}
-          className="flex min-h-11 cursor-pointer items-start gap-gap-xs text-small text-ink"
-        >
-          <input
-            type="checkbox"
-            checked={lista.includes(clave)}
-            onChange={(e) => onCambio(alternar(lista, clave, e.target.checked))}
-            className="mt-[3px] size-4 shrink-0 accent-verde-500"
-          />
-          <span className="text-pretty">{textos[clave].texto}</span>
-        </label>
-      ))}
-    </div>
-  );
-}
+const PESTANAS: { id: Pestana; texto: string; icono: typeof Gift }[] = [
+  { id: "resumen", texto: "Resumen", icono: LayoutDashboard },
+  { id: "planes", texto: "Planes", icono: Gift },
+  { id: "modulos", texto: "Servicios sueltos", icono: Blocks },
+  { id: "packs", texto: "Packs por categoría", icono: Tags },
+  { id: "funciones", texto: "Funciones", icono: ListChecks },
+  { id: "ofertas", texto: "Ofertas y tasa", icono: Coins },
+  { id: "historial", texto: "Historial", icono: History },
+];
 
 export function PlanesEditor() {
   const cat = useCatalogo();
   const router = useRouter();
 
   /* La copia que se edita. Se siembra del catálogo vigente y no se vuelve a
-     sincronizar: a partir de aquí manda lo que escriba el administrador, y
-     re-sincronizar con cada `refresh` borraría lo escrito. */
+     sincronizar sola: re-sincronizar con cada `refresh` borraría lo escrito. */
   const [borrador, setBorrador] = useState<Catalogo>(cat);
-  const [saving, setSaving] = useState(false);
+  const [pestana, setPestana] = useState<Pestana>("resumen");
   const [resumen, setResumen] = useState<ResumenCatalogo | null>(null);
-  const [confirmando, setConfirmando] = useState(false);
+  const [uso, setUso] = useState<UsoNegocio[]>([]);
+  const [guardando, setGuardando] = useState(false);
+  const [revisando, setRevisando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  /* La versión del catálogo guardado (`undefined` = aún no se sabe). Se manda
-     al guardar: si otro administrador guardó entretanto, el servidor contesta
-     409 en vez de pisarlo. Sin versión no se deja guardar. */
+  /* La versión guardada (`undefined` = aún no se sabe). Sin versión no se deja
+     guardar: es lo que evita pisar lo que otro administrador guardó. */
   const [version, setVersion] = useState<string | null | undefined>(undefined);
   const [falloVersion, setFalloVersion] = useState(false);
 
+  const [numeros, setNumeros] = useState<Record<string, string>>({});
+
   useEffect(() => {
-    let alive = true;
-    fetch("/api/admin/planes")
+    let vivo = true;
+    fetch("/api/admin/planes", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(
         (d: {
           catalogo: Catalogo;
           version: string | null;
           resumen?: ResumenCatalogo;
+          uso?: UsoNegocio[];
         }) => {
-        if (!alive) return;
-        setVersion(d.version);
-        setResumen(d.resumen ?? null);
-        /* Si aún no se tocó nada, el borrador pasa a esta lectura: así versión
-           y datos son de la misma foto, aunque el catálogo de la página llegara
-           de una caché anterior. */
-        setBorrador((prev) => (prev === cat ? d.catalogo : prev));
-      })
+          if (!vivo) return;
+          setVersion(d.version);
+          setResumen(d.resumen ?? null);
+          setUso(d.uso ?? []);
+          setBorrador((prev) => (prev === cat ? d.catalogo : prev));
+        },
+      )
       .catch(() => {
-        if (alive) setFalloVersion(true);
+        if (vivo) setFalloVersion(true);
       });
     return () => {
-      alive = false;
+      vivo = false;
     };
   }, [cat]);
 
-  /* Los números se editan en texto aparte. Con un `value` numérico, vaciar el
-     campo para reescribirlo lo convierte en un `0` que ya no se puede borrar.
-     El texto vive aquí; el número, en el borrador. */
-  const [numeros, setNumeros] = useState<Record<string, string>>({});
-
   const numero = (id: string, valor: number) => numeros[id] ?? String(valor);
-  /* Un texto que no es un número válido **no** se aplica: antes caía a 0 y se
-     guardaba, así que una errata dejaba un pack a 0 USD. Se queda el texto,
-     el campo se marca y guardar se bloquea hasta corregirlo. La tasa además
-     tiene que ser mayor que 0: con 0 todos los precios en CUP serían 0. */
-  const valido = (id: string, texto: string) => {
+  const esValido = (id: string, texto: string) => {
     if (texto.trim() === "") return false;
     const n = Number(texto.replace(",", "."));
-    return Number.isFinite(n) && (id === "tasa" ? n > 0 : n >= 0);
+    return Number.isFinite(n) && (id === "tasaRespaldo" ? n > 0 : n >= 0);
   };
-  const malo = (id: string) => numeros[id] !== undefined && !valido(id, numeros[id]);
-  /* El porqué del rojo, enlazado al campo con `aria-describedby`: sin él un
-     lector de pantalla anuncia «no válido» sin decir qué escribir. */
-  const errorId = (id: string) => (malo(id) ? `${id}-error` : undefined);
+  const malo = (id: string) =>
+    numeros[id] !== undefined && !esValido(id, numeros[id]!);
   const errorDe = (id: string) =>
     malo(id) ? (
-      <p id={`${id}-error`} className="text-meta font-semibold text-destructive-ink">
-        {id === "tasa" ? "Escribe un número mayor que 0." : "Escribe un número, 0 o más."}
+      <p
+        id={`${id}-error`}
+        className="text-meta font-semibold text-destructive-ink"
+      >
+        {id === "tasaRespaldo"
+          ? "Escribe un número mayor que 0."
+          : "Escribe un número, 0 o más."}
       </p>
     ) : null;
-  const escribir = (id: string, texto: string, aplicar: (n: number) => void) => {
+  const escribirNumero = (
+    id: string,
+    texto: string,
+    aplicar: (n: number) => void,
+  ) => {
     setNumeros((prev) => ({ ...prev, [id]: texto }));
-    if (valido(id, texto)) aplicar(Number(texto.replace(",", ".")));
+    if (esValido(id, texto)) aplicar(Number(texto.replace(",", ".")));
   };
 
-  const setFuncion = (clave: Funcion, parche: Partial<FuncionCatalogo>) =>
-    setBorrador((d) => ({
-      ...d,
-      funciones: { ...d.funciones, [clave]: { ...d.funciones[clave], ...parche } },
-    }));
+  const cambios = useMemo(
+    () => cambiosDeCatalogo(cat, borrador),
+    [borrador, cat],
+  );
+  const alertas = useMemo(() => alertasCatalogo(borrador), [borrador]);
+  const impacto = useMemo(
+    () => impactoDeCambio(cat, borrador, uso),
+    [borrador, cat, uso],
+  );
 
-  const setModulo = (clave: ClaveModulo, parche: Partial<ModuloCatalogo>) =>
-    setBorrador((d) => ({
-      ...d,
-      modulos: { ...d.modulos, [clave]: { ...d.modulos[clave], ...parche } },
-    }));
+  const limpiarNumero = (id: string) =>
+    setNumeros((prev) => {
+      if (!(id in prev)) return prev;
+      const { [id]: _, ...resto } = prev;
+      return resto;
+    });
 
-  const setPack = (clave: Pack, parche: Partial<PackCatalogo>) =>
-    setBorrador((d) => ({
-      ...d,
-      packs: { ...d.packs, [clave]: { ...d.packs[clave], ...parche } },
-    }));
+  const set = useCallback(
+    (fn: (d: Catalogo) => Catalogo) => setBorrador((d) => fn(d)),
+    [],
+  );
 
-  async function guardar(confirmado = false) {
-    if (saving || version === undefined) return;
-    const conError = Object.keys(numeros).filter(malo).length;
+  const api: EditorApi = {
+    cat,
+    borrador,
+    set,
+    numero,
+    escribirNumero,
+    limpiarNumero,
+    malo,
+    errorDe,
+    uso,
+    alertas,
+  };
+
+  const conError = Object.keys(numeros).filter(malo).length;
+  const sucio = cambios.length > 0;
+
+  const revisar = () => {
     if (conError > 0) {
       toast.error(
         conError === 1
-          ? "Hay un precio no válido (marcado en rojo). No se guardó nada."
-          : `Hay ${conError} precios no válidos (marcados en rojo). No se guardó nada.`,
+          ? "Hay un número no válido (marcado en rojo). Corrígelo antes de guardar."
+          : `Hay ${conError} números no válidos (marcados en rojo). Corrígelos antes de guardar.`,
       );
       return;
     }
-    /* El catálogo es de todos los negocios: antes de escribirlo se enseña a
-       quién alcanza, y no se guarda hasta que se confirme. */
-    if (!confirmado) {
-      setConfirmando(true);
+    if (version === undefined) {
+      toast.error(
+        "Todavía no se pudo leer la versión guardada. Recarga la página.",
+      );
       return;
     }
-    setConfirmando(false);
-    setSaving(true);
+    setError(null);
+    setRevisando(true);
+  };
+
+  const descartar = () => {
+    setBorrador(cat);
+    setNumeros({});
+    setError(null);
+  };
+
+  /* De una alerta a su pieza: cambia de pestaña y la deja a la vista. */
+  const irAPieza = (tipo: AlertaCatalogo["pieza"]["tipo"], clave: string) => {
+    const destino: Record<AlertaCatalogo["pieza"]["tipo"], Pestana> = {
+      plan: "planes",
+      modulo: "modulos",
+      pack_categoria: "packs",
+      funcion: "funciones",
+      tasa: "ofertas",
+      oferta: "ofertas",
+    };
+    setPestana(destino[tipo]);
+    window.setTimeout(() => {
+      document
+        .getElementById(`pieza-${tipo}-${clave}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 80);
+  };
+
+  async function guardar() {
+    if (guardando || version === undefined) return;
+    setGuardando(true);
+    setError(null);
     try {
       const res = await fetch("/api/admin/planes", {
         method: "PUT",
@@ -225,516 +252,454 @@ export function PlanesEditor() {
         },
         body: JSON.stringify(borrador),
       });
-      const data = (await res.json().catch(() => null)) as
-        | { catalogo?: Catalogo; version?: string; error?: string }
-        | null;
+      const datos = (await res.json().catch(() => null)) as {
+        catalogo?: Catalogo;
+        version?: string;
+        error?: string;
+      } | null;
 
-      if (!res.ok || !data?.catalogo) {
-        toast.error(data?.error ?? "No se pudo guardar el catálogo.");
+      if (!res.ok || !datos?.catalogo) {
+        const mensaje = datos?.error ?? "No se pudo guardar el catálogo.";
+        setError(mensaje);
+        if (res.status === 409) setFalloVersion(true);
         return;
       }
 
-      /* Lo que devuelve el servidor es el catálogo ya **normalizado**: si algo
-         no validó, aquí se ve lo que de verdad quedó guardado, no lo que se
-         escribió. Se re-siembra con eso y se limpian los textos de los números. */
-      setBorrador(data.catalogo);
-      setVersion(data.version ?? null);
+      setBorrador(datos.catalogo);
+      setVersion(datos.version ?? null);
       setNumeros({});
-      toast.success("Catálogo guardado.");
+      setRevisando(false);
+      toast.success("Catálogo guardado. Ya se ve en el panel del negocio.");
       router.refresh();
+      /* El impacto se recalcula con lo que quedó guardado. */
+      fetch("/api/admin/planes", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+        .then((d: { resumen?: ResumenCatalogo; uso?: UsoNegocio[] }) => {
+          setResumen(d.resumen ?? null);
+          setUso(d.uso ?? []);
+        })
+        .catch(() => {});
     } catch {
-      toast.error("No hubo respuesta del servidor. No se cambió nada.");
+      setError("No hubo respuesta del servidor. No se cambió nada.");
     } finally {
-      setSaving(false);
+      setGuardando(false);
     }
   }
 
-  const funciones = Object.keys(borrador.funciones) as Funcion[];
-  const modulos = Object.keys(borrador.modulos) as ClaveModulo[];
+  /* Guardia al salir con cambios sin guardar: el navegador pide confirmar. */
+  useEffect(() => {
+    if (!sucio) return;
+    const alSalir = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", alSalir);
+    return () => window.removeEventListener("beforeunload", alSalir);
+  }, [sucio]);
 
-  const casillas = (lista: readonly Funcion[], onCambio: (s: Funcion[]) => void) => (
-    <Casillas
-      claves={funciones}
-      textos={borrador.funciones}
-      lista={lista}
-      onCambio={onCambio}
-    />
-  );
+  const funcionesDePago = (Object.keys(borrador.funciones) as Funcion[]).filter(
+    (f) => !borrador.gratis.includes(f),
+  ).length;
 
   return (
     <>
-      <div className="mb-gap-md">
-        <h1 className="sr-only">Planes y precios</h1>
-        <p className="text-small text-ink-soft/75">
-          Precios, nombres, lemas y qué trae cada pieza del catálogo. Los cambios
-          se ven en el panel del negocio al guardar, sin desplegar.
-        </p>
-      </div>
-
-      {resumen && (
-        <section className="mb-gap-md rounded-2xl border border-ink/5 bg-white p-gap-md">
-          <div className="flex flex-wrap items-end justify-between gap-gap-sm">
-            <div>
-              <h2 className="font-lv-display text-body font-bold text-ink">
-                Impacto del catálogo hoy
-              </h2>
-              <p className="text-meta text-ink-soft/75">
-                Negocios y módulos vivos con el catálogo guardado. Los cambios
-                se aplican a las próximas renovaciones, no a los cobros ya hechos.
-              </p>
-            </div>
-            <p className="text-meta font-semibold text-ink-soft/75">
-              {resumen.totalModulosUsd.toLocaleString("es-CU", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}{" "}
-              USD/mes en módulos sueltos
+      <div className="mb-gap-md flex flex-col gap-gap-sm">
+        <div className="flex flex-wrap items-end justify-between gap-gap-sm">
+          <div>
+            <h1 className="font-lv-display text-title text-ink">
+              Planes y precios
+            </h1>
+            <p className="max-w-2xl text-small text-ink-soft/75">
+              Precios, nombres, lemas y qué trae cada pieza. Al guardar se ve en
+              el panel del negocio, sin desplegar; los cobros ya hechos no
+              cambian.
             </p>
           </div>
+          {alertas.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPestana("resumen")}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-amber-50 px-4 text-small font-semibold text-amber-900"
+            >
+              <AlertTriangle size={15} />
+              {alertas.length} aviso{alertas.length === 1 ? "" : "s"} del
+              catálogo
+            </button>
+          )}
+        </div>
 
-          <div className="mt-gap-md grid grid-cols-1 gap-gap-md lg:grid-cols-2">
-            <div>
-              <h3 className="font-lv-display text-small font-semibold text-ink">
-                Negocios por plan efectivo
-              </h3>
-              <ul className="mt-gap-xs divide-y divide-ink/5">
-                {PLAN_ORDER.map((plan) => (
-                  <li
-                    key={plan}
-                    className="flex items-center justify-between gap-gap-sm py-gap-xs text-small text-ink"
-                  >
-                    <span>{nombreDe(plan, borrador)}</span>
-                    <b className="tabular-nums">{resumen.negociosPorPlan[plan]}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-lv-display text-small font-semibold text-ink">
-                Ingreso por módulo
-              </h3>
-              <ul className="mt-gap-xs divide-y divide-ink/5">
-                {(Object.keys(borrador.modulos) as ClaveModulo[]).map((clave) => {
-                  const fila = resumen.ingresosModulo[clave];
-                  return (
-                    <li
-                      key={clave}
-                      className="flex items-center justify-between gap-gap-sm py-gap-xs text-small text-ink"
-                    >
-                      <span>
-                        {borrador.modulos[clave].nombre}{" "}
-                        <span className="text-meta text-ink-soft/60">
-                          · {fila.negocios} negocio{fila.negocios === 1 ? "" : "s"}
-                        </span>
-                      </span>
-                      <b className="tabular-nums">
-                        {fila.usdMes.toLocaleString("es-CU", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}{" "}
-                        USD
-                      </b>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <FormSections>
-        <FormSection title="Tasa del CUP" icon={<Coins size={18} strokeWidth={1.8} />}>
-          <p className="text-meta text-ink-soft/75">
-            Pesos cubanos por dólar de <strong className="font-semibold text-ink">respaldo</strong>.
-            Los precios se convierten con la tasa viva de QvaPay (CambioCUP); este
-            valor solo entra si esa fuente no responde. El CUP se redondea a
-            pesos enteros, igual que en el resto del sitio.
+        {falloVersion && (
+          <p className="rounded-xl bg-amber-50 px-4 py-3 text-small text-amber-900">
+            No se pudo leer la versión guardada, así que no se puede guardar
+            desde aquí. Recarga la página para intentarlo otra vez.
           </p>
-          <div className="flex flex-col gap-gap-xs">
-            <label htmlFor="plTasa" className={LABEL}>
-              Pesos por dólar
-            </label>
-            <input
-              id="plTasa"
-              type="number"
-              min={1}
-              value={numero("tasa", borrador.tasaRespaldo)}
-              aria-invalid={malo("tasa")}
-              aria-describedby={errorId("tasa")}
-              onChange={(e) =>
-                escribir("tasa", e.target.value, (n) =>
-                  setBorrador((d) => ({ ...d, tasaRespaldo: n, tasaCup: n })),
-                )
-              }
-              className={cn(INPUT, "cursor-text sm:max-w-[200px]")}
-            />
-            {errorDe("tasa")}
-          </div>
-        </FormSection>
+        )}
 
-        <FormSection
-          title="Lo que ya tienes"
-          icon={<Gift size={18} strokeWidth={1.8} />}
+        <nav
+          aria-label="Secciones del catálogo"
+          className="-mx-1 overflow-x-auto px-1"
         >
-          <p className="text-meta text-ink-soft/75">
-            La pieza Gratis: no es un pack, es lo que trae cualquier negocio por
-            estar en La Verde.
-          </p>
-          <div className="grid grid-cols-1 gap-gap-md lg:grid-cols-2">
-            <div className="flex flex-col gap-gap-xs">
-              <label htmlFor="plGratisNombre" className={LABEL}>
-                Nombre
-              </label>
-              <input
-                id="plGratisNombre"
-                value={borrador.gratisNombre}
-                onChange={(e) =>
-                  setBorrador((d) => ({ ...d, gratisNombre: e.target.value }))
-                }
-                className={cn(INPUT, "cursor-text")}
-              />
-            </div>
-            <div className="flex flex-col gap-gap-xs">
-              <label htmlFor="plGratisLema" className={LABEL}>
-                Lema
-              </label>
-              <input
-                id="plGratisLema"
-                value={borrador.gratisLema}
-                onChange={(e) =>
-                  setBorrador((d) => ({ ...d, gratisLema: e.target.value }))
-                }
-                className={cn(INPUT, "cursor-text")}
-              />
-            </div>
-          </div>
-          <fieldset className="flex flex-col gap-gap-xs">
-            <legend className={LABEL}>Funciones incluidas</legend>
-            {casillas(borrador.gratis, (siguiente) =>
-              setBorrador((d) => ({ ...d, gratis: siguiente })),
-            )}
-          </fieldset>
-        </FormSection>
-
-        <FormSection
-          title="Servicios por separado"
-          icon={<Blocks size={18} strokeWidth={1.8} />}
-        >
-          <p className="text-meta text-ink-soft/75">
-            Se contratan uno a uno, al mes.
-          </p>
-          <div className="flex flex-col gap-gap-md">
-            {modulos.map((clave) => {
-              const m = borrador.modulos[clave];
-              return (
-                <div
-                  key={clave}
-                  className="flex flex-col gap-gap-sm rounded-2xl border border-ink/5 bg-sand/40 p-gap-md"
-                >
-                  <div className="grid grid-cols-1 gap-gap-md lg:grid-cols-2">
-                    <div className="flex flex-col gap-gap-xs">
-                      <label htmlFor={`mNombre-${clave}`} className={LABEL}>
-                        Nombre
-                      </label>
-                      <input
-                        id={`mNombre-${clave}`}
-                        value={m.nombre}
-                        onChange={(e) => setModulo(clave, { nombre: e.target.value })}
-                        className={cn(INPUT, "cursor-text")}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-gap-xs">
-                      <label htmlFor={`mLema-${clave}`} className={LABEL}>
-                        Lema
-                      </label>
-                      <input
-                        id={`mLema-${clave}`}
-                        value={m.lema}
-                        onChange={(e) => setModulo(clave, { lema: e.target.value })}
-                        className={cn(INPUT, "cursor-text")}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-gap-xs">
-                    <label htmlFor={`mUsd-${clave}`} className={LABEL}>
-                      Precio (USD / mes)
-                    </label>
-                    <input
-                      id={`mUsd-${clave}`}
-                      type="number"
-                      min={0}
-                      step={0.5}
-                      value={numero(`m-${clave}`, m.usd)}
-                      aria-invalid={malo(`m-${clave}`)}
-                      aria-describedby={errorId(`m-${clave}`)}
-                      onChange={(e) =>
-                        escribir(`m-${clave}`, e.target.value, (n) =>
-                          setModulo(clave, { usd: n }),
-                        )
-                      }
-                      className={cn(INPUT, "cursor-text sm:max-w-[200px]")}
-                    />
-                    {errorDe(`m-${clave}`)}
-                    <p className="text-meta text-ink-soft/75">
-                      {textoCup(m.usd, borrador)} al mes
-                    </p>
-                  </div>
-                  <fieldset className="flex flex-col gap-gap-xs">
-                    <legend className={LABEL}>Funciones</legend>
-                    {casillas(m.funciones, (siguiente) =>
-                      setModulo(clave, { funciones: siguiente }),
-                    )}
-                  </fieldset>
-                </div>
-              );
-            })}
-          </div>
-        </FormSection>
-
-        <FormSection title="Packs" icon={<Package size={18} strokeWidth={1.8} />}>
-          <p className="text-meta text-ink-soft/75">
-            Las funciones de siempre, juntas y con descuento. Se marcan una a
-            una: el pack no depende de los módulos sueltos.
-          </p>
-          <div className="flex flex-col gap-gap-md">
-            {PACKS_ORDER.map((clave) => {
-              const p = borrador.packs[clave];
-              return (
-                <div
-                  key={clave}
-                  className="flex flex-col gap-gap-sm rounded-2xl border border-ink/5 bg-sand/40 p-gap-md"
-                >
-                  <div className="grid grid-cols-1 gap-gap-md lg:grid-cols-2">
-                    <div className="flex flex-col gap-gap-xs">
-                      <label htmlFor={`pNombre-${clave}`} className={LABEL}>
-                        Nombre
-                      </label>
-                      <input
-                        id={`pNombre-${clave}`}
-                        value={p.nombre}
-                        onChange={(e) => setPack(clave, { nombre: e.target.value })}
-                        className={cn(INPUT, "cursor-text")}
-                      />
-                    </div>
-                    <div className="flex flex-col gap-gap-xs">
-                      <label htmlFor={`pLema-${clave}`} className={LABEL}>
-                        Lema
-                      </label>
-                      <input
-                        id={`pLema-${clave}`}
-                        value={p.lema}
-                        onChange={(e) => setPack(clave, { lema: e.target.value })}
-                        className={cn(INPUT, "cursor-text")}
-                      />
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-gap-xs">
-                    <label htmlFor={`pUsd-${clave}`} className={LABEL}>
-                      Precio (USD / mes)
-                    </label>
-                    <input
-                      id={`pUsd-${clave}`}
-                      type="number"
-                      min={0}
-                      step={0.5}
-                      value={numero(`p-${clave}`, p.usd)}
-                      aria-invalid={malo(`p-${clave}`)}
-                      aria-describedby={errorId(`p-${clave}`)}
-                      onChange={(e) =>
-                        escribir(`p-${clave}`, e.target.value, (n) =>
-                          setPack(clave, { usd: n }),
-                        )
-                      }
-                      className={cn(INPUT, "cursor-text sm:max-w-[200px]")}
-                    />
-                    {errorDe(`p-${clave}`)}
-                    <p className="text-meta text-ink-soft/75">
-                      {textoCup(p.usd, borrador)} al mes
-                    </p>
-                  </div>
-                  <fieldset className="flex flex-col gap-gap-xs">
-                    <legend className={LABEL}>
-                      Funciones{" "}
-                      <span className="font-normal">
-                        (las que añade sobre Gratis)
-                      </span>
-                    </legend>
-                    {casillas(p.funciones, (siguiente) =>
-                      setPack(clave, { funciones: siguiente }),
-                    )}
-                  </fieldset>
-                </div>
-              );
-            })}
-          </div>
-        </FormSection>
-
-        <FormSection
-          title="Funciones"
-          icon={<ListChecks size={18} strokeWidth={1.8} />}
-        >
-          <p className="text-meta text-ink-soft/75">
-            El texto que lee el dueño, su beneficio en /servicios y si ya existe.
-            Una función marcada como «próximamente» no se publica en /servicios
-            y el candado no se abre hasta que exista de verdad; no la pongas en
-            un pack, que no puede cobrar lo que no da.
-          </p>
-          <div className="flex flex-col gap-gap-sm">
-            {funciones.map((clave) => {
-              const f = borrador.funciones[clave];
-              return (
-                <div
-                  key={clave}
-                  className="grid grid-cols-1 items-center gap-gap-sm rounded-2xl border border-ink/5 bg-sand/40 p-gap-md lg:grid-cols-[1fr_auto]"
-                >
-                  <div className="flex flex-col gap-gap-xs">
-                    <label htmlFor={`fTexto-${clave}`} className={LABEL}>
-                      {clave}
-                    </label>
-                    <input
-                      id={`fTexto-${clave}`}
-                      value={f.texto}
-                      onChange={(e) => setFuncion(clave, { texto: e.target.value })}
-                      className={cn(INPUT, "cursor-text")}
-                    />
-                    {/* La línea de resultado que sale en /servicios. Vacía, la
-                        fila va sin línea: mejor nada que un lema que no toca. */}
-                    <label htmlFor={`fBeneficio-${clave}`} className={LABEL}>
-                      Beneficio <span className="font-normal">(lo que gana el dueño, en una línea)</span>
-                    </label>
-                    <input
-                      id={`fBeneficio-${clave}`}
-                      value={f.beneficio ?? ""}
-                      placeholder="Sin línea"
-                      onChange={(e) => setFuncion(clave, { beneficio: e.target.value })}
-                      className={cn(INPUT, "cursor-text")}
-                    />
-                  </div>
-                  <label className="flex cursor-pointer items-center gap-gap-xs text-small text-ink lg:pt-gap-md">
-                    <input
-                      type="checkbox"
-                      checked={!f.disponible}
-                      onChange={(e) =>
-                        setFuncion(clave, { disponible: !e.target.checked })
-                      }
-                      className="size-4 shrink-0 accent-verde-500"
-                    />
-                    Próximamente
-                  </label>
-                </div>
-              );
-            })}
-          </div>
-        </FormSection>
-        <FormSection title="Negocios nuevos" icon={<ListChecks size={18} strokeWidth={1.8} />}>
-          <p className="text-meta text-ink-soft/75">
-            Si está activo, cada negocio que se da de alta entra con {borrador.ofertas.pruebaGratis.dias} días de Pro de prueba.
-            Desactívalo para que los nuevos entren directamente en Gratis.
-          </p>
-          <label className="flex cursor-pointer items-center gap-gap-sm text-small text-ink">
-            <input
-              type="checkbox"
-              checked={borrador.ofertas.pruebaGratis.activa}
-              onChange={(e) =>
-                setBorrador((d) => ({
-                  ...d,
-                  ofertas: {
-                    ...d.ofertas,
-                    pruebaGratis: { ...d.ofertas.pruebaGratis, activa: e.target.checked },
-                  },
-                }))
-              }
-              className="size-4 accent-verde-500"
-            />
-            Prueba gratuita de {borrador.ofertas.pruebaGratis.dias} días de Pro para negocios nuevos
-          </label>
-        </FormSection>
-      </FormSections>
-
-      {confirmando && (
-        <div
-          className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-gap-md"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !saving) setConfirmando(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="confirmar-catalogo"
-            className="w-full max-w-lg rounded-2xl border border-ink/10 bg-white p-gap-lg shadow-xl"
-          >
-            <div className="flex items-start gap-gap-sm">
-              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-700">
-                <AlertTriangle size={20} strokeWidth={1.8} />
-              </span>
-              <div>
-                <h2
-                  id="confirmar-catalogo"
-                  className="font-lv-display text-body font-bold text-ink"
-                >
-                  ¿Guardar estos precios para todos?
-                </h2>
-                <p className="mt-gap-xs text-small text-ink-soft/75">
-                  El catálogo es único para todo el sitio. Se aplicará a los
-                  negocios nuevos y a las renovaciones; los cobros ya registrados
-                  no se modifican.
-                </p>
-                {resumen && (
-                  <p className="mt-gap-sm rounded-xl bg-sand/60 px-gap-sm py-gap-xs text-meta text-ink-soft/75">
-                    Hoy hay {resumen.negociosPorPlan.pro} en Pro,{" "}
-                    {resumen.negociosPorPlan.publicidad_max} en Publicidad Max y{" "}
-                    {resumen.negociosPorPlan.esencial} en Esencial. Los módulos
-                    sueltos suman {resumen.totalModulosUsd.toFixed(2)} USD/mes.
-                  </p>
+          <div className="flex w-max gap-1 rounded-2xl bg-sand/70 p-1">
+            {PESTANAS.map(({ id, texto, icono: Icono }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPestana(id)}
+                aria-current={pestana === id ? "page" : undefined}
+                className={cn(
+                  "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-small font-semibold transition-colors",
+                  pestana === id
+                    ? "bg-white text-ink shadow-sm"
+                    : "text-ink-soft/75 hover:text-ink",
                 )}
-              </div>
+              >
+                <Icono size={16} />
+                {texto}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </div>
+
+      <div className="pb-28">
+        {pestana === "resumen" && (
+          <Resumen
+            api={api}
+            resumen={resumen}
+            funcionesDePago={funcionesDePago}
+            irA={setPestana}
+            irAPieza={irAPieza}
+          />
+        )}
+        {pestana === "planes" && <SeccionPlanes api={api} />}
+        {pestana === "modulos" && <SeccionModulos api={api} />}
+        {pestana === "packs" && <SeccionPacks api={api} />}
+        {pestana === "funciones" && <SeccionFunciones api={api} />}
+        {pestana === "ofertas" && <SeccionOfertas api={api} />}
+        {pestana === "historial" && (
+          <SeccionHistorial
+            version={version ?? null}
+            actual={borrador}
+            onRestaurada={() => {
+              setNumeros({});
+              router.refresh();
+              fetch("/api/admin/planes", { cache: "no-store" })
+                .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+                .then((d: { catalogo: Catalogo; version: string | null }) => {
+                  setBorrador(d.catalogo);
+                  setVersion(d.version);
+                })
+                .catch(() => {});
+            }}
+          />
+        )}
+      </div>
+
+      {/* La barra de guardado: siempre visible y solo cuando hay algo que guardar. */}
+      {sucio && (
+        <div className="sticky bottom-0 z-30 -mx-gap-sm mt-gap-md border-t border-ink/5 bg-sand-warm/95 px-gap-sm py-gap-sm backdrop-blur-[16px] sm:mx-0 sm:rounded-2xl sm:border sm:px-gap-md">
+          <div className="flex flex-col gap-gap-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="font-lv-display text-small font-semibold text-ink">
+                {cambios.length} cambio{cambios.length === 1 ? "" : "s"} sin
+                guardar
+              </p>
+              <p className="text-meta text-ink-soft/75">
+                Se aplican a la próxima renovación, no a los cobros ya hechos.
+              </p>
             </div>
-            <div className="mt-gap-lg flex flex-wrap justify-end gap-gap-sm">
+            <div className="flex gap-gap-sm">
               <button
                 type="button"
-                onClick={() => setConfirmando(false)}
-                disabled={saving}
-                className="inline-flex h-11 cursor-pointer items-center rounded-full border border-ink/10 px-gap-md font-lv-display text-small font-semibold text-ink-soft/75 hover:bg-sand disabled:opacity-60"
+                onClick={descartar}
+                className="min-h-11 flex-1 cursor-pointer rounded-xl border border-ink/10 px-4 text-small font-semibold text-ink transition-colors hover:bg-sand sm:flex-none"
               >
-                Seguir editando
+                Descartar
               </button>
               <button
                 type="button"
-                onClick={() => void guardar(true)}
-                disabled={saving}
-                className="inline-flex h-11 cursor-pointer items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950 hover:bg-verde-300 disabled:opacity-60"
+                onClick={revisar}
+                disabled={conError > 0 || version === undefined}
+                className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-verde-700 px-5 text-small font-semibold text-white transition-colors hover:bg-verde-800 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
               >
-                {saving && <Loader2 size={16} className="animate-spin" />}
-                {saving ? "Guardando…" : "Confirmar y guardar"}
+                <Save size={16} />
+                Revisar y guardar
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="mt-gap-lg flex flex-wrap items-center justify-end gap-gap-sm">
-        {falloVersion && (
-          <p role="alert" className="text-meta font-semibold text-destructive-ink">
-            No se pudo leer la versión del catálogo. Recarga la página antes de guardar.
-          </p>
-        )}
-        <button
-          type="button"
-          onClick={() => void guardar()}
-          disabled={saving || version === undefined}
-          className="inline-flex h-11 cursor-pointer items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition duration-500 ease-outquint hover:bg-verde-300 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
-        >
-          {saving ? (
-            <Loader2 size={16} strokeWidth={1.8} className="animate-spin" />
-          ) : (
-            <Save size={16} strokeWidth={1.8} />
-          )}
-          {saving ? "Guardando…" : "Guardar catálogo"}
-        </button>
-      </div>
+      <DialogoRevisar
+        abierto={revisando}
+        cambios={cambios}
+        impacto={impacto}
+        alertas={alertas}
+        guardando={guardando}
+        error={error}
+        onCerrar={() => {
+          if (!guardando) setRevisando(false);
+        }}
+        onGuardar={() => void guardar()}
+      />
     </>
+  );
+}
+
+/* ── Resumen ──────────────────────────────────────────────────────────────── */
+
+function Resumen({
+  api,
+  resumen,
+  funcionesDePago,
+  irA,
+  irAPieza,
+}: {
+  api: EditorApi;
+  resumen: ResumenCatalogo | null;
+  funcionesDePago: number;
+  irA: (p: Pestana) => void;
+  irAPieza: (tipo: AlertaCatalogo["pieza"]["tipo"], clave: string) => void;
+}) {
+  const { borrador, alertas, uso } = api;
+  const totalModulos = uso.reduce((t, u) => t + u.modulos.length, 0);
+  const conPlan = uso.filter((u) => u.plan !== "gratis").length;
+
+  const cifras = [
+    { texto: "Negocios con plan de pago", valor: String(conPlan) },
+    { texto: "Servicios sueltos contratados", valor: String(totalModulos) },
+    {
+      texto: "Ingreso en módulos",
+      valor: `${(resumen?.totalModulosUsd ?? 0).toLocaleString("es-CU", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })} USD`,
+    },
+    { texto: "Funciones de pago", valor: String(funcionesDePago) },
+  ];
+
+  return (
+    <div className="flex flex-col gap-gap-md">
+      <section className="grid grid-cols-2 gap-gap-sm lg:grid-cols-4">
+        {cifras.map((c) => (
+          <div
+            key={c.texto}
+            className="flex flex-col gap-1 rounded-2xl border border-ink/5 bg-white p-gap-sm"
+          >
+            <p className="font-lv-display text-title font-bold tabular-nums text-ink">
+              {c.valor}
+            </p>
+            <p className="text-meta text-ink-soft/75">{c.texto}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="flex flex-col gap-gap-sm rounded-2xl border border-ink/5 bg-white p-gap-md">
+        <h2 className="font-lv-display text-body font-bold text-ink">
+          Qué hay en el catálogo
+        </h2>
+        <ul className="grid grid-cols-1 gap-gap-xs sm:grid-cols-2">
+          <Fila
+            texto="Precio del plan más caro"
+            valor={`${Math.max(...Object.values(borrador.packs).map((p) => p.usd))} USD`}
+          />
+          <Fila
+            texto="Tasa en uso"
+            valor={`${borrador.tasaCup.toLocaleString("es-CU")} CUP`}
+          />
+          <Fila
+            texto="Respaldo de la tasa"
+            valor={`${borrador.tasaRespaldo} CUP`}
+          />
+          <Fila
+            texto="Ofertas"
+            valor={[
+              borrador.ofertas.dosPorUno.activa ? "2×1 activa" : "2×1 apagada",
+              borrador.ofertas.pruebaGratis.activa
+                ? `${borrador.ofertas.pruebaGratis.dias} días de prueba`
+                : "prueba apagada",
+            ].join(" · ")}
+          />
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-gap-sm rounded-2xl border border-ink/5 bg-white p-gap-md">
+        <div>
+          <h2 className="font-lv-display text-body font-bold text-ink">
+            Cómo va cada pieza
+          </h2>
+          <p className="text-meta text-ink-soft/75">
+            Negocios que la tienen contratada hoy y lo que deja al mes con el
+            precio guardado. Los cobros ya hechos no entran.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-meta">
+            <thead>
+              <tr className="text-left text-ink-soft/75">
+                <th className="py-1 pr-3 font-semibold">Pieza</th>
+                <th className="py-1 pr-3 font-semibold">Negocios</th>
+                <th className="py-1 pr-3 font-semibold">USD / mes</th>
+                <th className="py-1 font-semibold">CUP / mes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-ink/5">
+                <td className="py-2 pr-3">{borrador.gratisNombre}</td>
+                <td className="py-2 pr-3 tabular-nums">
+                  {uso.filter((u) => u.plan === "gratis").length}
+                </td>
+                <td className="py-2 pr-3 tabular-nums">—</td>
+                <td className="py-2 tabular-nums">—</td>
+              </tr>
+              {(Object.keys(borrador.packs) as Pack[]).map((p) => {
+                const negocios = uso.filter((u) => u.plan === p).length;
+                const usd = negocios * borrador.packs[p].usd;
+                return (
+                  <tr key={p} className="border-t border-ink/5">
+                    <td className="py-2 pr-3">{borrador.packs[p].nombre}</td>
+                    <td className="py-2 pr-3 tabular-nums">{negocios}</td>
+                    <td className="py-2 pr-3 tabular-nums">{usd.toFixed(2)}</td>
+                    <td className="py-2 tabular-nums">
+                      {cupDe(usd, borrador).toLocaleString("es-CU")}
+                    </td>
+                  </tr>
+                );
+              })}
+              {(Object.keys(borrador.modulos) as ClaveModulo[]).map((m) => {
+                const fila = resumen?.ingresosModulo[m];
+                return (
+                  <tr key={m} className="border-t border-ink/5">
+                    <td className="py-2 pr-3">{borrador.modulos[m].nombre}</td>
+                    <td className="py-2 pr-3 tabular-nums">
+                      {fila?.negocios ?? 0}
+                    </td>
+                    <td className="py-2 pr-3 tabular-nums">
+                      {(fila?.usdMes ?? 0).toFixed(2)}
+                    </td>
+                    <td className="py-2 tabular-nums">
+                      {cupDe(fila?.usdMes ?? 0, borrador).toLocaleString(
+                        "es-CU",
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-meta text-ink-soft/75">
+          Tasa en uso: {borrador.tasaCup.toLocaleString("es-CU")} CUP/USD
+          {borrador.tasaCupFuente === "cambiocup"
+            ? " (fuente viva)"
+            : " (respaldo)"}
+          {borrador.tasaCupActualizadaEn
+            ? ` · ${new Date(borrador.tasaCupActualizadaEn).toLocaleDateString(
+                "es-CU",
+                {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                },
+              )}`
+            : ""}
+          {" · respaldo "}
+          {borrador.tasaRespaldo.toLocaleString("es-CU")} CUP/USD
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-gap-sm rounded-2xl border border-ink/5 bg-white p-gap-md">
+        <div className="flex flex-wrap items-center justify-between gap-gap-sm">
+          <h2 className="font-lv-display text-body font-bold text-ink">
+            Avisos del catálogo
+          </h2>
+          <span className="text-meta text-ink-soft/75">
+            {alertas.length === 0
+              ? "Ninguno: todo lo caro ahorra y nada depende de lo que no existe."
+              : `${alertas.length} cosa${alertas.length === 1 ? "" : "s"} que quizá quieras revisar`}
+          </span>
+        </div>
+        {alertas.length > 0 && (
+          <ul className="flex flex-col gap-gap-xs">
+            {alertas.map((a) => (
+              <li
+                key={a.id}
+                className={cn(
+                  "rounded-xl px-3 py-2 text-meta",
+                  a.gravedad === "error"
+                    ? "bg-destructive/5 text-destructive-ink"
+                    : "bg-amber-50/70 text-amber-900",
+                )}
+              >
+                <p className="font-semibold">{a.mensaje}</p>
+                <p className="opacity-80">{a.accion}</p>
+                <button
+                  type="button"
+                  onClick={() => irAPieza(a.pieza.tipo, a.pieza.clave)}
+                  className="mt-1 inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-white/70 px-3 text-meta font-semibold text-ink transition-colors hover:bg-white"
+                >
+                  Ir a la pieza
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-wrap gap-gap-sm">
+        <Accion
+          onClick={() => irA("planes")}
+          icono={Gift}
+          texto="Editar planes"
+        />
+        <Accion
+          onClick={() => irA("modulos")}
+          icono={Blocks}
+          texto="Servicios sueltos"
+        />
+        <Accion
+          onClick={() => irA("packs")}
+          icono={Package}
+          texto="Packs por categoría"
+        />
+        <Accion
+          onClick={() => irA("ofertas")}
+          icono={Coins}
+          texto="Ofertas y tasa"
+        />
+      </section>
+    </div>
+  );
+}
+
+function Fila({ texto, valor }: { texto: string; valor: string }) {
+  return (
+    <li className="flex items-baseline justify-between gap-gap-sm rounded-xl bg-sand/50 px-3 py-2">
+      <span className="text-meta text-ink-soft/75">{texto}</span>
+      <span className="text-small font-semibold tabular-nums text-ink">
+        {valor}
+      </span>
+    </li>
+  );
+}
+
+function Accion({
+  onClick,
+  icono: Icono,
+  texto,
+}: {
+  onClick: () => void;
+  icono: typeof Gift;
+  texto: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-ink/10 bg-white px-4 text-small font-semibold text-ink transition-colors hover:bg-sand"
+    >
+      <Icono size={16} className="text-verde-700" />
+      {texto}
+    </button>
   );
 }
