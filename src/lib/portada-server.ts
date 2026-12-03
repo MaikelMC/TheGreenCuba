@@ -81,7 +81,7 @@ export interface Portada {
   domicilio: LugarTop[];
   /** `true` si el primero de `domicilio` es de verdad el de más interacciones. */
   domicilioPrimeroEsTop: boolean;
-  /** Hasta 4 negocios con foto para la tira del hero, los más vistos primero. */
+  /** Todos los negocios con foto para el carrusel del hero, los más vistos primero. */
   fotosHero: LugarTop[];
 }
 
@@ -275,7 +275,7 @@ export async function cargarPortada(): Promise<Portada> {
       top,
       domicilio: domicilio.lista,
       domicilioPrimeroEsTop: domicilio.primeroEsTop,
-      fotosHero: porInteracciones.filter((lugar) => lugar.foto).slice(0, 4),
+      fotosHero: porInteracciones.filter((lugar) => lugar.foto),
     };
   } catch (error) {
     console.error("[portada]", error);

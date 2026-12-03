@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
@@ -58,7 +59,7 @@ export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
 
           {/* El buscador: a la derecha y centrado verticalmente en escritorio;
               en móvil cae justo debajo del texto, en el mismo orden de lectura. */}
-          <div className="mx-auto w-full max-w-xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:max-w-none">
+          <div className="mx-auto w-full min-w-0 max-w-xl lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:max-w-none">
             <form
               action="/home"
               data-evento="landing_search"
@@ -108,7 +109,8 @@ export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
 
             <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-ink-soft/75 lg:justify-start">
               <span>
-                Buscando en: <span className="font-medium text-ink">{CIUDAD}</span>
+                Buscando en:{" "}
+                <span className="font-medium text-ink">{CIUDAD}</span>
               </span>
               <Link
                 href="/home?ubicacion=1"
@@ -119,42 +121,67 @@ export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
               </Link>
             </p>
 
-            {/* Sitios de verdad, no una ilustración: las fotos de los negocios
-                más vistos del mes, cada una con su nombre y un toque a su
-                ficha. Si ninguno tiene foto, la tira no existe. */}
+            {/* Sitios de verdad, no una ilustración: todos los negocios con
+                foto, los más vistos primero, en un carrusel que corre solo
+                (`.lv-carrusel` de globals.css, el mismo de /negocios). La lista
+                va dos veces para que el bucle no se note; la copia no la lee el
+                lector de pantalla ni entra en el tabulador. Se para al tocarlo y,
+                con movimiento reducido, queda como fila que se desliza a mano.
+                Si ninguno tiene foto, la tira no existe. */}
             {fotos.length > 0 && (
-              <ul className="mx-auto mt-5 grid max-w-md grid-cols-4 gap-2 lg:mx-0 lg:max-w-none">
-                {fotos.map((lugar) => (
-                  <li key={lugar.id}>
-                    <Link
-                      href={lugar.href}
-                      data-evento="landing_place_click"
-                      data-negocio={lugar.id}
-                      data-meta-seccion="hero"
-                      className="group block"
-                    >
-                      <span className="relative block aspect-square overflow-hidden rounded-xl bg-verde-50">
-                        <Image
-                          src={lugar.foto!}
-                          alt={`Foto de ${lugar.name}`}
-                          fill
-                          sizes="(min-width: 1024px) 140px, 96px"
-                          className="object-cover transition-transform duration-500 ease-outquint group-hover:scale-[1.04]"
-                        />
-                      </span>
-                      <span className="mt-1.5 block truncate text-xs font-medium text-ink-soft/75 group-hover:text-verde-700">
-                        {lugar.name}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div
+                className="lv-carrusel mx-auto mt-5 max-w-md lg:mx-0 lg:max-w-none"
+                aria-label="Negocios con más visitas"
+                style={
+                  {
+                    "--lv-carrusel-duracion": `${Math.max(20, fotos.length * 4)}s`,
+                  } as CSSProperties
+                }
+              >
+                <ul className="lv-carrusel-pista">
+                  {[...fotos, ...fotos].map((lugar, i) => {
+                    const copia = i >= fotos.length;
+                    return (
+                      <li
+                        key={`${lugar.id}-${i}`}
+                        className="w-24 shrink-0 pr-2 lg:w-[140px]"
+                        {...(copia ? { "aria-hidden": true } : {})}
+                      >
+                        <Link
+                          href={lugar.href}
+                          tabIndex={copia ? -1 : undefined}
+                          data-evento="landing_place_click"
+                          data-negocio={lugar.id}
+                          data-meta-seccion="hero"
+                          className="group block"
+                        >
+                          <span className="relative block aspect-square overflow-hidden rounded-xl bg-verde-50">
+                            <Image
+                              src={lugar.foto!}
+                              alt={`Foto de ${lugar.name}`}
+                              fill
+                              sizes="(min-width: 1024px) 140px, 96px"
+                              className="object-cover transition-transform duration-500 ease-outquint group-hover:scale-[1.04]"
+                            />
+                          </span>
+                          <span className="mt-1.5 block truncate text-xs font-medium text-ink-soft/75 group-hover:text-verde-700">
+                            {lugar.name}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             )}
           </div>
 
           <p className="mx-auto -mt-4 text-center text-sm text-ink-soft/75 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:mt-0 lg:text-left">
             Sin registrarte · gasta muy pocos datos ·{" "}
-            <Link href="/home" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
+            <Link
+              href="/home"
+              className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
+            >
               ver el mapa
             </Link>
           </p>
