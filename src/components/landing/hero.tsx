@@ -125,7 +125,7 @@ export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
                 foto, los más vistos primero, en un carrusel que corre solo
                 (`.lv-carrusel` de globals.css, el mismo de /negocios). La lista
                 va dos veces para que el bucle no se note; la copia no la lee el
-                lector de pantalla ni entra en el tabulador. Se para al tocarlo y,
+                lector de pantalla ni entra en el tabulador. No se para al tocarlo;
                 con movimiento reducido, queda como fila que se desliza a mano.
                 Si ninguno tiene foto, la tira no existe. */}
             {fotos.length > 0 && (
@@ -138,7 +138,12 @@ export function Hero({ fotos = [] }: { fotos?: LugarTop[] }) {
                   } as CSSProperties
                 }
               >
-                <ul className="lv-carrusel-pista">
+                {/* En línea para ganar a la pausa de `.lv-carrusel:hover`:
+                    en el hero el carrusel no se detiene al tocarlo. */}
+                <ul
+                  className="lv-carrusel-pista"
+                  style={{ animationPlayState: "running" }}
+                >
                   {[...fotos, ...fotos].map((lugar, i) => {
                     const copia = i >= fotos.length;
                     return (
