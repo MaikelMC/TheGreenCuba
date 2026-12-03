@@ -87,8 +87,10 @@ export function ServicesPicker({ catalogo }: { catalogo: Catalogo }) {
         </DialogHeader>
 
         {/* Lista con scroll, con fade inferior para indicar que hay más */}
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          <div className="flex h-full flex-col gap-2 overflow-y-auto touch-pan-y px-6 pb-2">
+        {/* flex-1 + min-h-0, no h-full: el padre solo tiene max-h, así que un
+            100 % no se resuelve y la lista crecía entera, recortada y sin scroll. */}
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain touch-pan-y px-6 pb-2">
             {claves.map((clave) => {
               const modulo = catalogo.modulos[clave];
               const activo = elegidos.includes(clave);
