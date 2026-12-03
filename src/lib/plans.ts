@@ -52,8 +52,17 @@ import { cupDeUsd } from "@/lib/cup";
 
 export const FUNCIONES = {
   /* Gratis: lo que ya tiene cualquiera que aparezca en La Verde. */
-  pin: { texto: "Pin en el mapa de La Verde", disponible: true, beneficio: "Te encuentran en el mapa quienes buscan cerca de ti." },
-  perfil: { texto: "Ficha de negocio completa", disponible: true, beneficio: "Horario, contacto, monedas y reseñas a la vista, sin que te pregunten." },
+  pin: {
+    texto: "Pin en el mapa de La Verde",
+    disponible: true,
+    beneficio: "Te encuentran en el mapa quienes buscan cerca de ti.",
+  },
+  perfil: {
+    texto: "Ficha de negocio completa",
+    disponible: true,
+    beneficio:
+      "Horario, contacto, monedas y reseñas a la vista, sin que te pregunten.",
+  },
   /* El tope de productos de Gratis no se escribe aquí: es `limiteProductos` del
      catálogo y `textoFuncion` lo añade al nombre. */
   menu_qr: {
@@ -77,7 +86,11 @@ export const FUNCIONES = {
     disponible: true,
     beneficio: "Quien busca dónde hay corriente sabe que contigo sí.",
   },
-  stats_resumen: { texto: "Contador de visitas del mes", disponible: true, beneficio: "Sabes cuánta gente miró tu ficha este mes." },
+  stats_resumen: {
+    texto: "Contador de visitas del mes",
+    disponible: true,
+    beneficio: "Sabes cuánta gente miró tu ficha este mes.",
+  },
 
   /* Menú Pro. */
   qr_sin_marca: {
@@ -90,7 +103,11 @@ export const FUNCIONES = {
     disponible: true,
     beneficio: "Toda tu carta online, sin tope de productos ni de fotos.",
   },
-  hoy_hay: { texto: "«Hoy hay»: marca lo agotado o lo disponible", disponible: true, beneficio: "Marcas lo agotado y nadie te pide lo que no tienes." },
+  hoy_hay: {
+    texto: "«Hoy hay»: marca lo agotado o lo disponible",
+    disponible: true,
+    beneficio: "Marcas lo agotado y nadie te pide lo que no tienes.",
+  },
   tasa_del_dia: {
     texto: "Precios con tasa del día en CUP",
     disponible: true,
@@ -130,13 +147,21 @@ export const FUNCIONES = {
   },
 
   /* Visibilidad. */
-  verificado: { texto: "Sello de negocio verificado", disponible: true, beneficio: "Un sello que da confianza a quien todavía no te conoce." },
+  verificado: {
+    texto: "Sello de negocio verificado",
+    disponible: true,
+    beneficio: "Un sello que da confianza a quien todavía no te conoce.",
+  },
   prioridad_ia: {
     texto: "Prioridad en las recomendaciones con IA",
     disponible: true,
     beneficio: "Sales antes cuando la IA recomienda negocios.",
   },
-  stats_basicas: { texto: "Estadísticas de visitas y llamadas", disponible: true, beneficio: "Ves cuántos miran tu ficha y cuántos te llaman." },
+  stats_basicas: {
+    texto: "Estadísticas de visitas y llamadas",
+    disponible: true,
+    beneficio: "Ves cuántos miran tu ficha y cuántos te llaman.",
+  },
 
   /* Facebook. La segunda es el mismo permiso con otro ritmo: quien tiene tres a
      la semana publica igual que quien tiene una, así que la trae también, y lo
@@ -144,7 +169,8 @@ export const FUNCIONES = {
   publicaciones_fb: {
     texto: "1 publicación a la semana en grupos de Facebook",
     disponible: true,
-    beneficio: "Tu negocio en los grupos de tu zona cada semana, sin escribir el post.",
+    beneficio:
+      "Tu negocio en los grupos de tu zona cada semana, sin escribir el post.",
     limite: 1,
   },
   publicaciones_fb_3: {
@@ -158,7 +184,11 @@ export const FUNCIONES = {
   eventos: { texto: "Crear o promocionar eventos", disponible: false },
 
   /* Marketing activo. */
-  flyers: { texto: "Flyers automáticos, hasta 10 al mes", disponible: false, limite: 10 },
+  flyers: {
+    texto: "Flyers automáticos, hasta 10 al mes",
+    disponible: false,
+    limite: 10,
+  },
   ofertas_flash: {
     texto: "Sección de Ofertas/Nuevos productos dentro del catálogo",
     disponible: true,
@@ -166,7 +196,8 @@ export const FUNCIONES = {
     limite: 3,
   },
   seguidores: {
-    texto: "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
+    texto:
+      "Avisos a los usuarios conectados con tu negocio sobre tus novedades",
     disponible: true,
     beneficio: "Quien sigue tu negocio se entera de lo nuevo sin buscarte.",
   },
@@ -249,7 +280,13 @@ export const MODULOS = {
        Pro» y `disponibilidad-server` lo dice al comprobar el plan. Faltaba en la
        lista, y eso dejaba la función sin concederla nadie: el candado no se
        abría ni contratando el módulo. */
-    funciones: ["qr_sin_marca", "fotos_ilimitadas", "ofertas_flash", "hoy_hay", "tasa_del_dia"],
+    funciones: [
+      "qr_sin_marca",
+      "fotos_ilimitadas",
+      "ofertas_flash",
+      "hoy_hay",
+      "tasa_del_dia",
+    ],
     requiere: [],
     /* Reservas y pedidos ya trae todo Menú Pro. */
     alternativaA: ["pedidos_reservas"],
@@ -426,7 +463,8 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
     ],
   },
   cliente_frecuente: {
-    beneficio: "Premia a los que repiten con una tarjeta de sellos en el móvil.",
+    beneficio:
+      "Premia a los que repiten con una tarjeta de sellos en el móvil.",
     detalles: [
       "Sellos desde el panel para quien compra en tu local",
       "Premios por número de compras, con canje y ajustes",
@@ -550,7 +588,10 @@ export const PACKS = {
   pro: {
     nombre: "Pro",
     lema: "Todo, sin depender de nadie.",
-    usd: 10,
+    /* 9 y no 10: los módulos sueltos que cubren sus funciones suman 9,5 USD, y
+       un pack más caro que sus piezas no se sostiene. Lo que Pro trae de más
+       —prioridad con IA, soporte, estadísticas— no se vende suelto. */
+    usd: 9,
     orden: 3,
     funciones: PRO,
   },
@@ -579,7 +620,11 @@ export const PLAN_ORDER: readonly Plan[] = [
 ];
 
 /** Los tres packs, en orden, para las tarjetas. */
-export const PACKS_ORDER: readonly Pack[] = ["esencial", "publicidad_max", "pro"];
+export const PACKS_ORDER: readonly Pack[] = [
+  "esencial",
+  "publicidad_max",
+  "pro",
+];
 
 /* ── La tasa del CUP ────────────────────────────────────────────────────────
    Los precios están acordados en dólares y el CUP se calcula, nunca se escribe
@@ -700,22 +745,22 @@ export interface Catalogo {
    módulos que se incluyan entre sí, y si uno depende de otro, lleva los dos. */
 
 const PACKS_CATEGORIA_BASE = {
-"cualquier-negocio": {
+  "cualquier-negocio": {
     nombre: "Base + asistente",
     lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
     modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
   },
-  "alimentos": {
+  alimentos: {
     nombre: "Mipyme que vende",
     lema: "Catálogo, pedidos con domicilio y presencia en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "cafeteria": {
+  cafeteria: {
     nombre: "Cafetería con clientes de siempre",
     lema: "Menú QR, pedidos y una tarjeta de sellos que los hace volver.",
     modulos: ["pedidos_reservas", "cliente_frecuente"],
   },
-  "restaurante": {
+  restaurante: {
     nombre: "Restaurante sin llamadas",
     lema: "Reservas con aforo, pedidos a domicilio y visibilidad en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
@@ -725,22 +770,22 @@ const PACKS_CATEGORIA_BASE = {
     lema: "Pedidos, horario de cocina, encargos por hora y sellos.",
     modulos: ["pedidos_reservas", "pedidos_programados", "cliente_frecuente"],
   },
-  "dulceria": {
+  dulceria: {
     nombre: "Encargos sin perder ninguno",
     lema: "Catálogo, apartados y pedidos programados por fecha.",
     modulos: ["pedidos_reservas", "pedidos_programados"],
   },
-  "bar": {
+  bar: {
     nombre: "Bar con mesa reservada",
     lema: "Carta QR, reservas con aforo y una publicación semanal.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "barberia": {
+  barberia: {
     nombre: "Sillón lleno",
     lema: "Citas, carta de servicios y tarjeta de sellos para el que repite.",
     modulos: ["pedidos_reservas", "cliente_frecuente"],
   },
-  "hostal": {
+  hostal: {
     nombre: "Hostal que se llena",
     lema: "Reservas por WhatsApp y presencia en los grupos de tu zona.",
     modulos: ["pedidos_reservas", "facebook"],
@@ -750,32 +795,32 @@ const PACKS_CATEGORIA_BASE = {
     lema: "Catálogo de servicios, citas y visibilidad en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "taller": {
+  taller: {
     nombre: "Taller organizado",
     lema: "Servicios con precio, citas y presencia en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "ropa": {
+  ropa: {
     nombre: "Tienda que vende sola",
     lema: "Catálogo con «Hoy hay», pedidos, apartados y Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "ferreteria": {
+  ferreteria: {
     nombre: "Ferretería con pedidos",
     lema: "Catálogo, pedidos con transporte y Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  "gimnasio": {
+  gimnasio: {
     nombre: "Alumnos que vuelven",
     lema: "Citas, carta de clases y tarjeta de sellos.",
     modulos: ["pedidos_reservas", "cliente_frecuente"],
   },
-  "transporte": {
+  transporte: {
     nombre: "Transporte que se encuentra",
     lema: "Publicaciones en Facebook y tu negocio desde Telegram.",
     modulos: ["facebook", "asistente_telegram"],
   },
-  "fotografia": {
+  fotografia: {
     nombre: "Agenda de fechas",
     lema: "Reservas, portafolio y una publicación semanal.",
     modulos: ["pedidos_reservas", "facebook"],
@@ -797,17 +842,21 @@ function sumaModulos(modulos: readonly ClaveModulo[]): number {
   return Math.round(total * 100) / 100;
 }
 
-export const PACKS_CATEGORIA: Record<string, PackCategoriaCatalogo> = Object.fromEntries(
-  Object.entries(PACKS_CATEGORIA_BASE).map(([slug, p]) => [
-    slug,
-    {
-      nombre: p.nombre,
-      lema: p.lema,
-      modulos: p.modulos,
-      usd: precioConDescuento(sumaModulos(p.modulos), DESCUENTO_PACK_CATEGORIA_DEFECTO).final,
-    },
-  ]),
-);
+export const PACKS_CATEGORIA: Record<string, PackCategoriaCatalogo> =
+  Object.fromEntries(
+    Object.entries(PACKS_CATEGORIA_BASE).map(([slug, p]) => [
+      slug,
+      {
+        nombre: p.nombre,
+        lema: p.lema,
+        modulos: p.modulos,
+        usd: precioConDescuento(
+          sumaModulos(p.modulos),
+          DESCUENTO_PACK_CATEGORIA_DEFECTO,
+        ).final,
+      },
+    ]),
+  );
 
 /** Las ofertas de fábrica: las dos que había, sin fechas. */
 export const OFERTAS: OfertasCatalogo = {
@@ -845,20 +894,28 @@ export const CATALOGO: Catalogo = {
 /* ── Lectura del catálogo ─────────────────────────────────────────────────── */
 
 /** ¿Se puede usar ya, o es un cartel de «Próximamente»? */
-export function esDisponible(funcion: Funcion, cat: Catalogo = CATALOGO): boolean {
+export function esDisponible(
+  funcion: Funcion,
+  cat: Catalogo = CATALOGO,
+): boolean {
   return cat.funciones[funcion].disponible;
 }
 
 /** Los packs en el orden de las tarjetas (`orden`), de menor a mayor. */
 export function packsEnOrden(cat: Catalogo = CATALOGO): Pack[] {
-  return [...PACKS_ORDER].sort((a, b) => cat.packs[a].orden - cat.packs[b].orden);
+  return [...PACKS_ORDER].sort(
+    (a, b) => cat.packs[a].orden - cat.packs[b].orden,
+  );
 }
 
 /**
  * El nombre de una función para el dueño. El catálogo de Gratis lleva su tope
  * de productos como número (`limiteProductos`) y aquí se le pega al nombre.
  */
-export function textoFuncion(funcion: Funcion, cat: Catalogo = CATALOGO): string {
+export function textoFuncion(
+  funcion: Funcion,
+  cat: Catalogo = CATALOGO,
+): string {
   const texto = cat.funciones[funcion].texto;
   return funcion === "menu_qr"
     ? `${texto} (limitado a ${cat.limiteProductos} productos)`
@@ -876,7 +933,8 @@ export function ofertaVigente(
   if (!oferta.activa) return false;
   const t = ahora.getTime();
   if (oferta.desde && t < Date.parse(`${oferta.desde}T00:00:00Z`)) return false;
-  if (oferta.hasta && t > Date.parse(`${oferta.hasta}T23:59:59.999Z`)) return false;
+  if (oferta.hasta && t > Date.parse(`${oferta.hasta}T23:59:59.999Z`))
+    return false;
   return true;
 }
 
@@ -912,17 +970,28 @@ export function textoCup(usd: number, cat: Catalogo = CATALOGO): string {
    el pack más barato que la traiga. */
 
 /** El módulo más barato que trae esta función, o `null` si solo la trae un pack. */
-export function moduloDe(funcion: Funcion, cat: Catalogo = CATALOGO): ClaveModulo | null {
+export function moduloDe(
+  funcion: Funcion,
+  cat: Catalogo = CATALOGO,
+): ClaveModulo | null {
   const porPrecio = (Object.keys(cat.modulos) as ClaveModulo[]).sort(
     (a, b) => cat.modulos[a].usd - cat.modulos[b].usd,
   );
-  return porPrecio.find((c) => cat.modulos[c].funciones.includes(funcion)) ?? null;
+  return (
+    porPrecio.find((c) => cat.modulos[c].funciones.includes(funcion)) ?? null
+  );
 }
 
 /** El pack más barato que trae esta función, o `null` si ya es de Gratis. */
-export function packDe(funcion: Funcion, cat: Catalogo = CATALOGO): Pack | null {
+export function packDe(
+  funcion: Funcion,
+  cat: Catalogo = CATALOGO,
+): Pack | null {
   if (cat.gratis.includes(funcion)) return null;
-  return packsEnOrden(cat).find((p) => cat.packs[p].funciones.includes(funcion)) ?? null;
+  return (
+    packsEnOrden(cat).find((p) => cat.packs[p].funciones.includes(funcion)) ??
+    null
+  );
 }
 
 /**
@@ -932,7 +1001,10 @@ export function packDe(funcion: Funcion, cat: Catalogo = CATALOGO): Pack | null 
  * pack. Enseñar las dos —«o el módulo, o el pack»— convierte el candado en un
  * párrafo; quien quiera comparar tiene la sección de planes al lado.
  */
-export function textoBloqueo(funcion: Funcion, cat: Catalogo = CATALOGO): string {
+export function textoBloqueo(
+  funcion: Funcion,
+  cat: Catalogo = CATALOGO,
+): string {
   if (!esDisponible(funcion, cat)) return "Próximamente";
   const modulo = moduloDe(funcion, cat);
   if (modulo) return `Está en ${cat.modulos[modulo].nombre}`;
@@ -1018,11 +1090,17 @@ export function lineasIncluye(incluye: IncluyePieza): string[] {
 }
 
 /** Lo que trae un módulo suelto, desde sus funciones. */
-export function incluyeDeModulo(clave: ClaveModulo, cat: Catalogo = CATALOGO): IncluyePieza {
+export function incluyeDeModulo(
+  clave: ClaveModulo,
+  cat: Catalogo = CATALOGO,
+): IncluyePieza {
   const modulo = cat.modulos[clave];
   const otras = (Object.keys(cat.modulos) as ClaveModulo[])
     .filter((c) => c !== clave)
-    .map((c) => ({ frase: `Todo lo de ${cat.modulos[c].nombre}`, funciones: cat.modulos[c].funciones }));
+    .map((c) => ({
+      frase: `Todo lo de ${cat.modulos[c].nombre}`,
+      funciones: cat.modulos[c].funciones,
+    }));
   return {
     ...incluyeDe(modulo.funciones, otras, cat),
     requiere: modulo.requiere.map((c) => cat.modulos[c].nombre),
@@ -1030,27 +1108,41 @@ export function incluyeDeModulo(clave: ClaveModulo, cat: Catalogo = CATALOGO): I
 }
 
 /** Lo que trae un pack, desde sus funciones: Gratis, otros packs y el resto. */
-export function incluyeDePack(pack: Pack, cat: Catalogo = CATALOGO): IncluyePieza {
+export function incluyeDePack(
+  pack: Pack,
+  cat: Catalogo = CATALOGO,
+): IncluyePieza {
   const otras = PACKS_ORDER.filter((p) => p !== pack).map((p) => ({
     frase: `Todo el plan ${cat.packs[p].nombre}`,
     funciones: cat.packs[p].funciones,
   }));
   const r = incluyeDe(cat.packs[pack].funciones, otras, cat);
-  return { ...r, todoDe: [`Todo el plan ${cat.gratisNombre}`, ...r.todoDe], requiere: [] };
+  return {
+    ...r,
+    todoDe: [`Todo el plan ${cat.gratisNombre}`, ...r.todoDe],
+    requiere: [],
+  };
 }
 
 /** Los módulos que no se llevan con este (en las dos direcciones). */
-export function alternativosDe(clave: ClaveModulo, cat: Catalogo = CATALOGO): ClaveModulo[] {
+export function alternativosDe(
+  clave: ClaveModulo,
+  cat: Catalogo = CATALOGO,
+): ClaveModulo[] {
   const claves = Object.keys(cat.modulos) as ClaveModulo[];
   return claves.filter(
     (c) =>
       c !== clave &&
-      (cat.modulos[clave].alternativaA.includes(c) || cat.modulos[c].alternativaA.includes(clave)),
+      (cat.modulos[clave].alternativaA.includes(c) ||
+        cat.modulos[c].alternativaA.includes(clave)),
   );
 }
 
 /** Los módulos que necesitan a este para funcionar. */
-export function dependientesDe(clave: ClaveModulo, cat: Catalogo = CATALOGO): ClaveModulo[] {
+export function dependientesDe(
+  clave: ClaveModulo,
+  cat: Catalogo = CATALOGO,
+): ClaveModulo[] {
   return (Object.keys(cat.modulos) as ClaveModulo[]).filter((c) =>
     cat.modulos[c].requiere.includes(clave),
   );
@@ -1069,7 +1161,6 @@ export type ClaveLimite =
   | "publicaciones_semana"
   | "flyers_mes"
   | "ofertas_vigentes_max";
-
 
 /** El tope de una clave. `null` = sin tope. */
 export function limiteDe(
@@ -1093,11 +1184,15 @@ export function limiteDe(
       if (funciones.has("publicaciones_fb_3")) {
         return cat.funciones.publicaciones_fb_3.limite ?? 0;
       }
-      return funciones.has("publicaciones_fb") ? (cat.funciones.publicaciones_fb.limite ?? 0) : 0;
+      return funciones.has("publicaciones_fb")
+        ? (cat.funciones.publicaciones_fb.limite ?? 0)
+        : 0;
     case "flyers_mes":
       return funciones.has("flyers") ? (cat.funciones.flyers.limite ?? 0) : 0;
     case "ofertas_vigentes_max":
-      return funciones.has("ofertas_flash") ? (cat.funciones.ofertas_flash.limite ?? 0) : 0;
+      return funciones.has("ofertas_flash")
+        ? (cat.funciones.ofertas_flash.limite ?? 0)
+        : 0;
   }
 }
 
@@ -1149,7 +1244,10 @@ export function finDeGracia(fecha: Date): Date {
 }
 
 /** Si algo que vence en `fecha` sigue funcionando: `null` = no vence nunca. */
-export function vigenteConGracia(fecha: Date | null, ahora: Date = new Date()): boolean {
+export function vigenteConGracia(
+  fecha: Date | null,
+  ahora: Date = new Date(),
+): boolean {
   return !fecha || finDeGracia(fecha).getTime() > ahora.getTime();
 }
 
@@ -1230,9 +1328,9 @@ export function pruebaFunciona(
 ): boolean {
   return Boolean(
     suscripcion &&
-      suscripcion.estado === "activa" &&
-      suscripcion.trialHasta &&
-      vigenteConGracia(suscripcion.trialHasta, ahora),
+    suscripcion.estado === "activa" &&
+    suscripcion.trialHasta &&
+    vigenteConGracia(suscripcion.trialHasta, ahora),
   );
 }
 
@@ -1301,9 +1399,9 @@ export function enTrial(
 ): boolean {
   return Boolean(
     suscripcion &&
-      suscripcion.estado === "activa" &&
-      suscripcion.trialHasta &&
-      suscripcion.trialHasta.getTime() > ahora.getTime(),
+    suscripcion.estado === "activa" &&
+    suscripcion.trialHasta &&
+    suscripcion.trialHasta.getTime() > ahora.getTime(),
   );
 }
 
@@ -1452,7 +1550,6 @@ export function precioConDescuento(
     descuentoPct <= 100
       ? descuentoPct
       : 0;
-  const final =
-    pct === 0 ? usd : Math.round(usd * (1 - pct / 100) * 100) / 100;
+  const final = pct === 0 ? usd : Math.round(usd * (1 - pct / 100) * 100) / 100;
   return { original: usd, final, descuentoPct: pct };
 }

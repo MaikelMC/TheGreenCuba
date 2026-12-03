@@ -75,11 +75,12 @@ test("ahorro en USD y en %, y si es igual o más caro", () => {
 const tipos = (cat: Catalogo, tasaViva?: number | null) =>
   alertasCatalogo(cat, { tasaViva }).map((a) => a.tipo);
 
-test("lo de fábrica avisa de Esencial igual y Pro más caro, y de Eventos en próximamente", () => {
+test("lo de fábrica avisa de Esencial igual y de Eventos en próximamente", () => {
   const alertas = alertasCatalogo(CATALOGO);
   const ids = alertas.map((a) => a.id);
   assert.ok(ids.includes("no_ahorra:plan:esencial"));
-  assert.ok(ids.includes("no_ahorra:plan:pro"));
+  /* Pro ya ahorra: cuesta 9 y sus módulos sueltos, 9,5. */
+  assert.ok(!ids.includes("no_ahorra:plan:pro"));
   assert.ok(!ids.includes("no_ahorra:plan:publicidad_max"));
   /* Solo Eventos, que sigue sin existir: ningún plan ni pack lleva lo que no hay. */
   assert.deepEqual(
@@ -87,7 +88,6 @@ test("lo de fábrica avisa de Esencial igual y Pro más caro, y de Eventos en pr
     ["proximamente:modulo:eventos"],
   );
   assert.equal(alertas.find((a) => a.id === "no_ahorra:plan:esencial")!.gravedad, "aviso");
-  assert.equal(alertas.find((a) => a.id === "no_ahorra:plan:pro")!.gravedad, "error");
 });
 
 test("alerta: una pieza de pago con una función en próximamente", () => {
@@ -211,7 +211,7 @@ test("impacto: un módulo cuenta a los que lo tienen con o sin pack", () => {
 test("ingreso mensual por pieza", () => {
   const r = ingresoPorPieza(CATALOGO, USO);
   assert.deepEqual(r.plan.esencial, { negocios: 3, usdMes: 8.75 }); // 3,5 + 3,5 + 1,75
-  assert.deepEqual(r.plan.pro, { negocios: 1, usdMes: 10 });
+  assert.deepEqual(r.plan.pro, { negocios: 1, usdMes: 9 });
   assert.deepEqual(r.modulo.facebook, { negocios: 2, usdMes: 2 });
 });
 

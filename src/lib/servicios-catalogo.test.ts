@@ -199,7 +199,7 @@ test("?modulos= solo admite claves conocidas, sin repetir", () => {
 test("«Te conviene si…» compara con números reales", () => {
   assert.match(teConvieneSi("publicidad_max"), /por separado serían 5 USD y aquí pagas 4/);
   assert.match(teConvieneSi("esencial"), /cuesta lo mismo que por separado, y suma/);
-  assert.match(teConvieneSi("pro"), /9,5 USD por separado/);
+  assert.match(teConvieneSi("pro"), /por separado serían 9,5 USD y aquí pagas 9/);
 });
 
 test("«Incluye:» no repite lo de un módulo que ya va dentro", () => {
