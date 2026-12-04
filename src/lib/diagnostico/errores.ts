@@ -28,6 +28,8 @@ export interface GrupoError {
   primera: string | null;
   ultima: string | null;
   ejemplos: string[];
+  /** Las pilas de lanzamiento, sin datos personales (máx. 2). */
+  pilas: string[];
 }
 
 interface ErrorNormalizado {
@@ -131,6 +133,44 @@ export function normalizarError(mensaje: unknown): ErrorNormalizado {
     };
   }
 
+  /* Fallos de petición (vigilante de `fetch`) y del servidor
+     (`onRequestError`). El mensaje lleva estado, método y ruta: se agrupa por
+     endpoint para que cada uno tenga su propia entrada, no un cajón «API». */
+  const api = original.match(/^API (\d{3}) ([A-Z]+) (\/api\/[^\s:]+)(?::\s*(.*))?$/);
+  if (api) {
+    const estado = Number(api[1]);
+    const metodo = api[2]!;
+    const ruta = api[3]!;
+    return {
+      clave: `api-${estado}-${metodo}-${claveDeTexto(ruta)}`,
+      titulo: `${metodo} ${ruta} · ${estado}`,
+      severidad: estado >= 500 || estado === 429 ? "alta" : "media",
+      causa:
+        estado >= 500
+          ? "El servidor no pudo responder a esa petición. Es un fallo de la API, no del navegador: mira la pila y el endpoint."
+          : estado === 429
+            ? "Se alcanzó el límite de peticiones. Si no es un abuso, el tope es demasiado bajo para ese flujo."
+            : "El acceso o el registro rechazó la petición. El mensaje dice si fue credencial, correo duplicado o validación.",
+    };
+  }
+
+  const servidor = original.match(
+    /^Servidor: (.+?)(?:\s\(([A-Z]+) (\/[^\s)]+)\))?$/,
+  );
+  if (servidor) {
+    const detalle = servidor[1] ?? "";
+    const metodo = servidor[2];
+    const ruta = servidor[3];
+    return {
+      clave: `servidor-${claveDeTexto(`${metodo ?? ""} ${ruta ?? ""}`) || "sin-ruta"}`,
+      titulo: ruta
+        ? `Servidor · ${metodo ?? ""} ${ruta}`.trim()
+        : "Error del servidor",
+      severidad: "alta",
+      causa: `Una ruta o un render del servidor lanzó un error${detalle ? `: ${detalle}` : ""}. La pila y el digest están en el detalle; el contenedor también deja la línea en su log.`,
+    };
+  }
+
   if (
     /hydration|hidrataci[oó]n|react error #418|minified react error #418|text content does not match|server rendered html/.test(
       texto,
@@ -220,6 +260,7 @@ export function agruparErrores(filas: FilaError[]): GrupoError[] {
       primera: null,
       ultima: null,
       ejemplos: [],
+      pilas: [],
       sesionesSet: new Set<string>(),
     };
 
@@ -235,6 +276,8 @@ export function agruparErrores(filas: FilaError[]): GrupoError[] {
     if (datos.appVersion) anadirUnico(actual.versionesApp, String(datos.appVersion));
     if (datos.swVersion) anadirUnico(actual.versionesSw, String(datos.swVersion));
     anadirUnico(actual.ejemplos, mensaje.slice(0, MAX_MENSAJE), 3);
+    const pila = limpiarMensaje(datos.stack, 600);
+    if (pila) anadirUnico(actual.pilas, pila, 2);
 
     const fecha = new Date(fila.creadoEn).toISOString();
     if (!actual.primera || fecha < actual.primera) actual.primera = fecha;

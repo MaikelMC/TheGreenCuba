@@ -8,6 +8,8 @@ import { CampoContrasena } from "@/components/auth/campo-contrasena";
 import { trackClientEvent } from "@/lib/analytics/client";
 import { authClient } from "@/lib/auth/client";
 import { authErrorCode, messageFor } from "@/lib/auth/error-messages";
+import { falloApi } from "@/lib/diagnostico/api";
+import { enviarDiagnostico } from "@/lib/diagnostico/telemetria";
 import { TERMS_VERSION } from "@/lib/legal";
 import {
   readUserPreferences,
@@ -186,6 +188,39 @@ function yaHaEntrado(): boolean {
 type Campo = "email" | "password" | "phone";
 const ERROR_ID = "auth-error";
 
+/**
+ * Deja en el diagnóstico el fallo de acceso o registro.
+ *
+ * El cliente de Better Auth captura `fetch` al cargarse, así que el vigilante
+ * global no ve sus respuestas: este es el punto donde el error llega como dato.
+ * Solo viajan el código del error y el estado HTTP, nunca el correo ni la
+ * contraseña.
+ */
+function reportarFalloAuth(
+  accion: "sign-in" | "sign-up",
+  error: unknown,
+): void {
+  const codigo = authErrorCode(error) || "sin-codigo";
+  const estado =
+    Number((error as { status?: unknown } | null)?.status) || 400;
+  const endpoint = `/api/auth/${accion}/email`;
+  const fallo = falloApi(endpoint, "POST", estado);
+  enviarDiagnostico("api_error", {
+    mensaje: `${fallo?.mensaje ?? `API ${estado} POST ${endpoint}`}: ${codigo}`,
+    endpoint,
+    metodo: "POST",
+    estado,
+  });
+}
+
+/** Un fallo de red o del SDK que no llegó a responder con estado. */
+function reportarAuthSinRed(donde: string, error: unknown): void {
+  const mensaje = error instanceof Error ? error.message : String(error);
+  enviarDiagnostico("error", {
+    mensaje: `Auth (red) ${donde}: ${mensaje}`,
+  });
+}
+
 export function AuthCard({
   mode,
   next,
@@ -276,8 +311,14 @@ export function AuthCard({
         errorCallbackURL,
         ...(mode === "register" ? { newUserCallbackURL: callbackURL } : {}),
       });
-      if (result.error) setError(messageFor(result.error, mode));
+      if (result.error) {
+        enviarDiagnostico("error", {
+          mensaje: `Auth Google: ${authErrorCode(result.error) || "sin-codigo"}`,
+        });
+        setError(messageFor(result.error, mode));
+      }
     } catch (authError) {
+      reportarAuthSinRed("Google", authError);
       setError(messageFor(authError, mode));
     } finally {
       setLoading(false);
@@ -364,6 +405,10 @@ export function AuthCard({
               });
 
         if (result.error) {
+          reportarFalloAuth(
+            mode === "login" ? "sign-in" : "sign-up",
+            result.error,
+          );
           /* El correo existe y la contraseña era la buena: lo que falta es el
              código. El mensaje de siempre diría «correo o contraseña
              incorrectos», que es justo lo contrario de lo que pasa, así que
@@ -411,6 +456,9 @@ export function AuthCard({
            y no después del salto: la carga limpia de abajo se lleva por delante
            lo que quede a medias. */
         if (mode === "register" && !(await saveRegistration(phone, wantsNews))) {
+          enviarDiagnostico("error", {
+            mensaje: "Alta: no se pudo guardar el teléfono y los términos",
+          });
           setFaltaGuardar(true);
           fallo(
             "Tu cuenta está creada, pero no pudimos guardar tu teléfono ni la aceptación de los términos. Pulsa «Reintentar» cuando tengas conexión.",
@@ -448,6 +496,7 @@ export function AuthCard({
         );
         return;
       } catch (error) {
+        reportarAuthSinRed(mode === "login" ? "acceso" : "registro", error);
         fallo(messageFor(error, mode), []);
       } finally {
         setLoading(false);

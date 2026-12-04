@@ -22,6 +22,9 @@ export const dynamic = "force-dynamic";
 
 const DIA = 24 * 60 * 60 * 1000;
 
+/** Los tres tipos que son un error para el usuario: JS, petición y servidor. */
+const TIPOS_ERROR = new Set(["error", "api_error", "servidor"]);
+
 type Fila = typeof diagnosticos.$inferSelect;
 
 function esBot(fila: Fila): boolean {
@@ -134,7 +137,7 @@ function metricas(filas: Fila[], desde: number, hasta: number) {
   const swActual = swPublicada ? (swVersiones.get(swPublicada) ?? 0) : 0;
 
   const errores = agruparErrores(
-    actuales.filter((fila) => fila.tipo === "error" && !esBot(fila)),
+    actuales.filter((fila) => TIPOS_ERROR.has(fila.tipo) && !esBot(fila)),
   );
   const erroresAltos = contarErroresAltos(errores) + erroresMapa.length;
 

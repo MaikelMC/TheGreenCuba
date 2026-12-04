@@ -17,6 +17,7 @@ import {
   type EstadoMapa,
 } from "./mapa";
 import type { MotivoMapa, TipoDiagnostico } from "./eventos";
+import { falloApi } from "./api";
 
 const URL_ENDPOINT = "/api/diagnostico";
 const CLAVE_SESION = "lv_diag_sesion";
@@ -75,9 +76,18 @@ function encolar(evento: EventoPendiente): void {
 }
 
 function datosConContexto(datos: Record<string, unknown>): Record<string, unknown> {
+  const plataforma =
+    datos.plataforma ??
+    detectarPlataforma({
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      maxTouchPoints: navigator.maxTouchPoints,
+    }).plataforma;
+
   return {
     ...datos,
     sesion: sesionDiagnostico(),
+    plataforma,
     ruta:
       typeof window !== "undefined"
         ? window.location.pathname.slice(0, 160)
@@ -394,4 +404,85 @@ export function crearVigilanteMapa(montadoEn: number): VigilanteMapa {
       limpiar();
     },
   };
+}
+
+/* ── Fallos de peticiones ─────────────────────────────────────────────────── */
+
+let vigilanteInstalado = false;
+
+/**
+ * Envuelve `fetch` una sola vez para registrar las respuestas fallidas de la
+ * API, aunque el componente que las pidió las haya tratado con un toast.
+ *
+ * Es el punto que faltaba para «carga de datos» y «login/registro»: el error
+ * global solo ve lo que nadie captura, y un formulario que enseña «credenciales
+ * incorrectas» no lanza nada. Se guarda la respuesta, no la promesa, así que
+ * repetir la misma llamada no duplica el aviso (`yaVistos`).
+ *
+ * Nunca puede romper la petición: todo va en `try`, y el `fetch` original se
+ * devuelve pase lo que pase.
+ */
+export function instalarVigilantePeticiones(): void {
+  if (vigilanteInstalado || typeof window === "undefined") return;
+  vigilanteInstalado = true;
+
+  const original = window.fetch.bind(window);
+  const yaVistos = new Set<string>();
+
+  window.fetch = async (entrada, init) => {
+    const respuesta = await original(entrada, init);
+
+    try {
+      const url = new URL(
+        typeof entrada === "string"
+          ? entrada
+          : entrada instanceof URL
+            ? entrada.href
+            : entrada.url,
+        window.location.origin,
+      );
+      const metodo =
+        init?.method ??
+        (entrada instanceof Request ? entrada.method : "GET");
+      const fallo = falloApi(url.pathname, metodo, respuesta.status);
+      const clave = `${metodo.toUpperCase()} ${url.pathname} ${respuesta.status}`;
+
+      if (fallo && !yaVistos.has(clave) && yaVistos.size < 25) {
+        yaVistos.add(clave);
+        const detalle = await leerDetalle(respuesta);
+        enviarDiagnostico("api_error", {
+          mensaje: detalle ? `${fallo.mensaje}: ${detalle}` : fallo.mensaje,
+          endpoint: fallo.endpoint,
+          metodo: fallo.metodo,
+          estado: fallo.estado,
+        });
+      }
+    } catch {
+      /* La telemetría no puede romper la petición que el usuario espera. */
+    }
+
+    return respuesta;
+  };
+}
+
+/** El mensaje de error del cuerpo JSON, si lo hay. Corto y nunca bloqueante. */
+async function leerDetalle(respuesta: Response): Promise<string | null> {
+  try {
+    if (!respuesta.headers.get("content-type")?.includes("application/json")) {
+      return null;
+    }
+    const cuerpo = (await respuesta.clone().json()) as {
+      error?: unknown;
+      message?: unknown;
+    };
+    const texto =
+      typeof cuerpo.error === "string"
+        ? cuerpo.error
+        : typeof cuerpo.message === "string"
+          ? cuerpo.message
+          : null;
+    return texto ? texto.slice(0, 200) : null;
+  } catch {
+    return null;
+  }
 }

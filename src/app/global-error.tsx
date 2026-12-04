@@ -1,5 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
+import { enviarDiagnostico } from "@/lib/diagnostico/telemetria";
+
 /**
  * Fallback de último recurso: se renderiza cuando falla el propio layout raíz,
  * así que reemplaza a `<html>` y `<body>` y NO puede contar con globals.css ni
@@ -22,6 +25,14 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    enviarDiagnostico("error", {
+      mensaje: `React (layout raíz): ${error.message}`,
+      stack: error.stack,
+      digest: error.digest,
+    });
+  }, [error]);
+
   const verde400 = "#35AF6D";
   const verde300 = "#67C792";
   const verde950 = "#052017";

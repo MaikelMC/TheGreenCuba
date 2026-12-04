@@ -90,3 +90,35 @@ test("agruparErrores cuenta casos, sesiones y ejemplos", () => {
   assert.equal(grupos[0]?.rutas.includes("/place/1"), true);
   assert.equal(grupos[1]?.severidad, "baja");
 });
+
+test("los fallos de API se agrupan por endpoint y estado", () => {
+  const caido = normalizarError("API 500 GET /api/negocios: boom");
+  const falta = normalizarError("API 404 GET /api/negocios");
+  assert.equal(caido.clave, "api-500-GET-api-negocios");
+  assert.equal(caido.severidad, "alta");
+  assert.notEqual(caido.clave, falta.clave);
+  assert.equal(
+    normalizarError("API 401 POST /api/auth/sign-in/email").severidad,
+    "media",
+  );
+  assert.match(normalizarError("API 500 GET /api/negocios").causa, /API/);
+});
+
+test("un error del servidor conserva su ruta y su pila", () => {
+  const normalizado = normalizarError("Servidor: boom (POST /api/pedidos)");
+  assert.equal(normalizado.clave, "servidor-post-api-pedidos");
+  assert.equal(normalizado.severidad, "alta");
+
+  const grupos = agruparErrores([
+    {
+      id: "srv-1",
+      datos: {
+        mensaje: "Servidor: boom (POST /api/pedidos)",
+        stack: "Error: boom\n    at handler (/app/api/pedidos/route.ts:10:5)",
+        sesion: "s1",
+      },
+      creadoEn: "2026-11-04T10:00:00.000Z",
+    },
+  ]);
+  assert.equal(grupos[0]?.pilas[0]?.includes("route.ts:10"), true);
+});

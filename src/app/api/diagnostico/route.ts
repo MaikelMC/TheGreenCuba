@@ -13,7 +13,9 @@ export const dynamic = "force-dynamic";
 
 const TIPOS_VALIDOS = new Set<string>(TIPOS_DIAGNOSTICO);
 
-const LIMITE_PETICIONES = 20;
+/* Antes 20: alcanzaba para la telemetría del mapa, no para registrar además
+   los fallos de peticiones —una carga de datos rota puede encadenar varios—. */
+const LIMITE_PETICIONES = 120;
 const VENTANA_MS = 60 * 60 * 1000; // 1 hora
 const LIMITE_BYTES = 4 * 1024; // 4 KB
 

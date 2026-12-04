@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import {
   enviarDiagnostico,
+  instalarVigilantePeticiones,
   recopilarDatosNavegador,
   sesionDiagnostico,
   vaciarCola,
@@ -32,6 +33,9 @@ export function DiagnosticoPwa() {
 
     /* La sesión existe aunque no se envíe el evento de navegador dos veces. */
     sesionDiagnostico();
+
+    /* Los fallos de fetch no lanzan: hay que mirarlos al responder. */
+    instalarVigilantePeticiones();
 
     if (!sessionStorage.getItem(CLAVE_SESION)) {
       try {

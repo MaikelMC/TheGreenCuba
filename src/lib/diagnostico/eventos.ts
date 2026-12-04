@@ -2,6 +2,8 @@
 export const TIPOS_DIAGNOSTICO = [
   "navegador",
   "error",
+  "api_error",
+  "servidor",
   "mapa_inicio",
   "mapa_cargado",
   "mapa_lento",

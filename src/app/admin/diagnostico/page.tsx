@@ -31,6 +31,7 @@ interface GrupoError {
   primera: string | null;
   ultima: string | null;
   ejemplos: string[];
+  pilas: string[];
 }
 
 interface DatosDiagnostico {
@@ -462,7 +463,7 @@ export default function AdminDiagnosticoPage() {
             ) : (
               <div className="flex flex-col gap-gap-xs">
                 {datos.errores.map((grupo) => {
-                  const texto = grupo.ejemplos.join("\n\n");
+                  const texto = [...grupo.ejemplos, ...grupo.pilas].join("\n\n");
                   return (
                     <details key={grupo.clave} className="rounded-xl border border-ink/5 bg-sand/40">
                       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-gap-sm px-gap-sm py-gap-xs [&::-webkit-details-marker]:hidden">
@@ -483,6 +484,16 @@ export default function AdminDiagnosticoPage() {
                           {Object.entries(grupo.plataformas).map(([clave, total]) => `${ETIQUETA_PLATAFORMA[clave] ?? clave}: ${total}`).join(" · ")}
                           {grupo.rutas.length > 0 ? ` · ${grupo.rutas.join(", ")}` : ""}
                         </p>
+                        {grupo.pilas.length > 0 && (
+                          <div className="mt-gap-sm">
+                            <span className="mb-gap-xs block text-meta font-semibold uppercase tracking-[0.06em] text-ink-soft/60">
+                              Pila
+                            </span>
+                            <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-white p-gap-sm font-mono text-meta leading-relaxed text-ink-soft">
+                              {grupo.pilas.join("\n\n")}
+                            </pre>
+                          </div>
+                        )}
                         {grupo.ejemplos.length > 0 && (
                           <div className="mt-gap-sm">
                             <div className="mb-gap-xs flex items-center justify-between gap-gap-sm">
