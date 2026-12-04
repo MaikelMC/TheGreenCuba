@@ -546,8 +546,12 @@ export function UserMenu({
           : []),
         /* Los pedidos son los que **recibe** el negocio, no un historial de
            compras del usuario. Van en «Tus paneles» y con ese nombre, para que
-           un dueño no los lea como sus propios pedidos. */
-        ...(pendientesPedidos !== null
+           un dueño no los lea como sus propios pedidos.
+
+           A un administrador no se le ofrece esta entrada aunque tenga negocios
+           asignados: llega a los pedidos desde su «Panel de negocio», y en «Tus
+           paneles» lo que usa es el panel de administración. */
+        ...(user.role !== "admin" && pendientesPedidos !== null
           ? [
               {
                 key: "pedidos",
