@@ -7,6 +7,11 @@ import {
   ESQUEMA_CATALOGO,
   normalizarCatalogo,
 } from "@/lib/catalogo-normalizar";
+import {
+  ConflictoDeVersion,
+  restaurarCatalogo,
+  type ResultadoGuardado,
+} from "@/lib/catalogo-restaurar";
 import { db } from "@/lib/db";
 import { catalogoPlanes, CATALOGO_ID } from "@/lib/db/schema/catalogo_planes";
 import { catalogoVersiones } from "@/lib/db/schema/catalogo_versiones";
@@ -26,21 +31,9 @@ import {
  * catálogo. Quien llama ya comprobó que es administrador.
  */
 
-/** Lo que dice el servidor cuando otro administrador guardó mientras tanto. */
-export class ConflictoDeVersion extends Error {
-  constructor() {
-    super(
-      "Otro administrador guardó el catálogo mientras lo editabas. No se guardó nada: recarga la página y repite tus cambios.",
-    );
-  }
-}
-
-export interface ResultadoGuardado {
-  /** La versión del catálogo guardado (su `updated_at`, en ISO). */
-  version: string;
-  versionId: string;
-  cambios: string[];
-}
+/* La restauración y lo que devuelve el guardado viven en `catalogo-restaurar`,
+   sin base de datos; se reexportan porque las rutas ya los importan de aquí. */
+export { ConflictoDeVersion, type ResultadoGuardado } from "@/lib/catalogo-restaurar";
 
 /**
  * Guarda `catalogo` (ya validado) como el vigente y crea su versión.
@@ -178,14 +171,20 @@ export async function catalogoDeVersion(id: string): Promise<Catalogo | null> {
 /**
  * Restaura una versión: no borra nada, guarda su catálogo como una versión
  * nueva (con `restauraDe`) y lo deja vigente.
+ *
+ * La escritura pasa por `guardarCatalogo` —la única que crea versiones y deja
+ * registro de actividad— para que restaurar no tenga un camino propio que se
+ * salte el control de versión ni el historial. El catálogo se lee normalizado
+ * por `catalogoDeVersion`; si el id no existe, no se guarda nada.
  */
 export async function restaurarVersion(
   id: string,
   esperada: Date | null,
 ): Promise<ResultadoGuardado | null> {
-  const catalogo = await catalogoDeVersion(id);
-  if (!catalogo) return null;
-  return guardarCatalogo({ catalogo, esperada, restauraDe: id });
+  return restaurarCatalogo(id, esperada, {
+    catalogoDeVersion,
+    guardarCatalogo,
+  });
 }
 
 /**

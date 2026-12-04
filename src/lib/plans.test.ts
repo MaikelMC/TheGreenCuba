@@ -12,6 +12,7 @@ import {
   PROPUESTA_MODULOS,
   DIAS_GRACIA,
   cupDe,
+  diasDelPrimerPago,
   enGracia,
   enTrial,
   finDeGracia,
@@ -367,4 +368,32 @@ test("el pack más barato que abre una función, para nombrarlo", () => {
   assert.equal(packDe("publicaciones_fb"), "esencial");
   assert.equal(packDe("publicaciones_fb_3"), "publicidad_max");
   assert.equal(packDe("asistente_ia"), "pro");
+});
+
+test("el primer pago son dos meses con el 2×1 vigente y uno sin él", () => {
+  assert.equal(diasDelPrimerPago(CATALOGO, AHORA), 60);
+
+  const apagada = {
+    ...CATALOGO,
+    ofertas: {
+      ...CATALOGO.ofertas,
+      dosPorUno: { ...CATALOGO.ofertas.dosPorUno, activa: false },
+    },
+  };
+  assert.equal(diasDelPrimerPago(apagada, AHORA), 30);
+
+  /* Activa pero fuera de fechas: también es un mes. */
+  const vencida = {
+    ...CATALOGO,
+    ofertas: {
+      ...CATALOGO.ofertas,
+      dosPorUno: {
+        ...CATALOGO.ofertas.dosPorUno,
+        activa: true,
+        desde: null,
+        hasta: "2026-10-01",
+      },
+    },
+  };
+  assert.equal(diasDelPrimerPago(vencida, AHORA), 30);
 });

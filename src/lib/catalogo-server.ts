@@ -70,18 +70,32 @@ async function conTasaDeMercado(cat: Catalogo): Promise<Catalogo> {
 }
 
 /**
- * El catálogo vigente. Es lo que llama la capa servidor.
+ * El catálogo guardado, normalizado, sin la tasa de mercado encima.
+ *
+ * Es lo que necesitan los permisos y las ofertas: que un pack traiga una función
+ * o que el 2×1 siga vigente no depende de la cotización del día. Evita además
+ * pedirle la tasa a CambioCUP en un camino que no la pinta, como un cobro.
  *
  * Si la tabla está vacía o la lectura falla —base caída, red de esta máquina—
  * devuelve el de fábrica: un catálogo de planes que no se puede leer no puede
  * dejar el sitio sin permisos resueltos, que es peor que unos precios viejos.
  */
-export async function cargarCatalogo(): Promise<Catalogo> {
+export async function cargarCatalogoGuardado(): Promise<Catalogo> {
   try {
-    const base =
-      process.env.NODE_ENV === "production" ? await leerCacheado() : await leer();
-    return await conTasaDeMercado(base);
+    return process.env.NODE_ENV === "production"
+      ? await leerCacheado()
+      : await leer();
   } catch {
     return CATALOGO;
   }
+}
+
+/**
+ * El catálogo vigente. Es lo que llama la capa servidor para pintar precios.
+ *
+ * Igual que `cargarCatalogoGuardado`, pero con la tasa de mercado encima: la
+ * guardada es el respaldo, no la fuente.
+ */
+export async function cargarCatalogo(): Promise<Catalogo> {
+  return conTasaDeMercado(await cargarCatalogoGuardado());
 }

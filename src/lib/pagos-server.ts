@@ -1,13 +1,14 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { packsMedida, pagos, suscripciones } from "@/lib/db/schema";
+import { cargarCatalogoGuardado } from "@/lib/catalogo-server";
 import { crearSuscripcion } from "@/lib/plans-server";
 import { invalidarCatalogo } from "@/lib/db/queries";
 import { calcularVencimiento } from "@/lib/pack-medida";
 import { generateId } from "@/lib/utils";
 import {
-  DIAS_PRIMER_PAGO,
   DIAS_RENOVACION,
+  diasDelPrimerPago,
   type Pack,
 } from "@/lib/plans";
 
@@ -24,9 +25,11 @@ type FilaPago = typeof pagos.$inferSelect;
  * ya estaba pagado las dos son un no-op, así que el reintento de QvaPay no
  * suma dos meses.
  *
- * El primer pago de un servicio disfruta del 2×1: cubre dos meses
- * (`DIAS_PRIMER_PAGO`). Las renovaciones —mismo pack aún vigente, módulo ya
- * contratado o pago tras vencer— vuelven al mes.
+ * El primer pago de un servicio cubre lo que diga la oferta vigente del
+ * catálogo: dos meses con el 2×1, uno sin él (`diasDelPrimerPago`). Se lee al
+ * confirmar el pago, no al crear el cobro, para que apagar la oferta en
+ * administración valga desde el siguiente cobro. Las renovaciones —mismo pack
+ * aún vigente, módulo ya contratado o pago tras vencer— vuelven al mes.
  */
 async function aplicarEnBase(pago: FilaPago): Promise<void> {
   const sigueCobrable = sql`exists (
@@ -100,6 +103,7 @@ async function aplicarEnBase(pago: FilaPago): Promise<void> {
   }
 
   if (pago.tipo === "plan") {
+    const primerPago = diasDelPrimerPago(await cargarCatalogoGuardado());
     await db.transaction(async (tx) => {
       await tx
         .insert(suscripciones)
@@ -111,7 +115,7 @@ async function aplicarEnBase(pago: FilaPago): Promise<void> {
           /* Pagar un plan cierra la prueba: si siguiera viva, el plan cobrado
              no entraría en vigor hasta que la prueba terminar. */
           trialHasta: null,
-          venceEn: sql`now() + make_interval(days => ${DIAS_PRIMER_PAGO})`,
+          venceEn: sql`now() + make_interval(days => ${primerPago})`,
         })
         .onConflictDoUpdate({
           target: suscripciones.negocioId,
@@ -129,7 +133,7 @@ async function aplicarEnBase(pago: FilaPago): Promise<void> {
                 then null
               when ${suscripciones.venceEn} is not null
                 then now() + make_interval(days => ${DIAS_RENOVACION})
-              else now() + make_interval(days => ${DIAS_PRIMER_PAGO})
+              else now() + make_interval(days => ${primerPago})
             end`,
           },
           setWhere: sigueCobrable,
@@ -141,6 +145,7 @@ async function aplicarEnBase(pago: FilaPago): Promise<void> {
 
   /* módulo suelto */
   await crearSuscripcion(pago.negocioId);
+  const primerPago = diasDelPrimerPago(await cargarCatalogoGuardado());
 
   const modulos = sql`(
     select coalesce(jsonb_agg(elem), '[]'::jsonb)
@@ -162,7 +167,7 @@ async function aplicarEnBase(pago: FilaPago): Promise<void> {
         select 1
         from jsonb_array_elements(${suscripciones.modulos}) as e
         where e->>'clave' = ${pago.clave}
-      ) then now() + make_interval(days => ${DIAS_PRIMER_PAGO})
+      ) then now() + make_interval(days => ${primerPago})
       when exists (
         select 1
         from jsonb_array_elements(${suscripciones.modulos}) as e

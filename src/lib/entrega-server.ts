@@ -13,14 +13,15 @@
  * pueda reabrir la cocina ni borrar los programados.
  *
  * `guardarEntrega` — lo llama la ruta PATCH. Comprueba el permiso contra el
- * catálogo de fábrica (mismo patrón que `tasa-server.ts`) y delega la escritura.
+ * catálogo de planes vigente y delega la escritura.
  */
 
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { places } from "@/lib/db/schema";
 import { invalidarCatalogo } from "@/lib/db/queries";
-import { CATALOGO, funcionesDe } from "@/lib/plans";
+import { cargarCatalogoGuardado } from "@/lib/catalogo-server";
+import { funcionesDe } from "@/lib/plans";
 import { suscripcionDe } from "@/lib/plans-server";
 import {
   dividirParcheEntrega,
@@ -31,8 +32,11 @@ import {
 } from "@/lib/ficha/entrega";
 
 async function tienePermiso(negocioId: string): Promise<boolean> {
-  const susc = await suscripcionDe(negocioId);
-  return funcionesDe(susc, new Date(), CATALOGO).has("zonas_domicilio");
+  const [susc, cat] = await Promise.all([
+    suscripcionDe(negocioId),
+    cargarCatalogoGuardado(),
+  ]);
+  return funcionesDe(susc, new Date(), cat).has("zonas_domicilio");
 }
 
 /** La configuración de entrega del negocio, sin comprobar el plan. */

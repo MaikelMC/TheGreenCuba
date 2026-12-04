@@ -1205,18 +1205,34 @@ export const TRIAL_DIAS = OFERTAS.pruebaGratis.dias;
 export const DIAS_RENOVACION = 30;
 
 /**
- * El 2×1 del primer pago: pagas un mes y usas dos. Es la **única** fuente: de
- * aquí salen lo que se anuncia (tarjetas, `/servicios`) y lo que se cobra
- * (`DIAS_PRIMER_PAGO`). Antes el anuncio tenía su bandera y el cobro daba 60
- * días siempre: retirar la oferta solo habría quitado el texto.
+ * El 2×1 del primer pago **de fábrica**, para lo que no tiene el catálogo a
+ * mano. Lo que se anuncia y lo que se cobra sale del catálogo vivo:
+ * `ofertaVigente(cat.ofertas.dosPorUno)` y `diasDelPrimerPago`.
  */
 export const OFERTA_2X1_VIGENTE = OFERTAS.dosPorUno.activa;
 
 /**
- * Días que cubre el primer pago de un servicio: dos meses con el 2×1, uno sin
- * él. Las renovaciones vuelven a `DIAS_RENOVACION`.
+ * Los días del primer pago **de fábrica**: dos meses con el 2×1, uno sin él.
+ * Para cobrar se usa `diasDelPrimerPago` con el catálogo vivo. Las renovaciones
+ * vuelven siempre a `DIAS_RENOVACION`.
  */
 export const DIAS_PRIMER_PAGO = OFERTA_2X1_VIGENTE ? 60 : DIAS_RENOVACION;
+
+/**
+ * Los días que cubre el primer pago de un servicio según la oferta vigente.
+ *
+ * Es lo que se cobra: si administración apaga el 2×1 o lo deja fuera de sus
+ * fechas, el primer pago cubre un mes, igual que anuncia la web. Las
+ * renovaciones no pasan por aquí: siempre suman `DIAS_RENOVACION`.
+ */
+export function diasDelPrimerPago(
+  cat: Catalogo,
+  ahora: Date = new Date(),
+): number {
+  return ofertaVigente(cat.ofertas.dosPorUno, ahora)
+    ? DIAS_RENOVACION * 2
+    : DIAS_RENOVACION;
+}
 
 export function trialHastaDesde(ahora: Date, dias: number = TRIAL_DIAS): Date {
   return new Date(ahora.getTime() + dias * 86_400_000);

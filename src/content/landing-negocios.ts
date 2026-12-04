@@ -17,8 +17,9 @@ export const CHAPITA_HERO = {
 };
 
 /**
- * El 2×1 del primer pago. Vive en `plans.ts`, junto a los días que cobra
- * (`DIAS_PRIMER_PAGO`): anuncio y cobro salen de la misma constante.
+ * El valor de fábrica del 2×1, para las tarjetas que no reciben el catálogo.
+ * Lo vigente —activo y fechas— sale de `cat.ofertas.dosPorUno`, y de ahí sale
+ * también lo que se cobra (`diasDelPrimerPago`).
  */
 export { OFERTA_2X1_VIGENTE } from "@/lib/plans";
 

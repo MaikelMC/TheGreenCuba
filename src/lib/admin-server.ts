@@ -1,6 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
+import { isValidAdminKey } from "@/lib/admin-clave";
 import { getAppUser, type AppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
 import { businessOwners } from "@/lib/db/schema";
@@ -10,32 +10,10 @@ import {
   type PermisoNegocio,
 } from "@/lib/permisos-negocio";
 
-/** Clave de administración. Falla en seco si no está configurada (sin fallback). */
-export function getAdminKey(): string | null {
-  const key = process.env.ADMIN_KEY;
-  return key && key.trim().length > 0 ? key.trim() : null;
-}
-
-/**
- * Se comparan los `sha256` y no las cadenas en crudo.
- *
- * `timingSafeEqual` exige dos buffers del mismo tamaño, así que comparando el
- * texto tal cual hace falta un `a.length !== b.length` antes, y ese `return`
- * temprano filtra cuánto mide `ADMIN_KEY`: quien pruebe claves de longitud
- * creciente ve cuál es la buena por el tiempo, sin acertar ni un carácter. Un
- * hash mide siempre 32 bytes, así que la comparación recorre lo mismo pase lo
- * que pase y la longitud deja de ser un dato.
- *
- * El coste es un sha256 de una cadena corta, y esta función corre una vez por
- * petición de administración, por detrás de una consulta a la base.
- */
-export function isValidAdminKey(key: string): boolean {
-  const expected = getAdminKey();
-  if (!expected || !key) return false;
-  const a = createHash("sha256").update(key).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
-}
+/* La clave se comprueba en `admin-clave`, sin base ni sesión, para poder
+   probarla sola; se reexporta aquí porque las rutas y los scripts ya la buscan
+   en este módulo. */
+export { getAdminKey, isValidAdminKey } from "@/lib/admin-clave";
 
 /**
  * Quién puede llamar a las rutas de API de administración. Dos caminos, y solo
