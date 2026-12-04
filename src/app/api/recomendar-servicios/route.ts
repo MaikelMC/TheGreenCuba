@@ -6,6 +6,7 @@ import { chatJSON } from "@/lib/ai";
 import { db } from "@/lib/db";
 import { solicitudesLanding } from "@/lib/db/schema";
 import { rateLimit } from "@/lib/rate-limit";
+import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 import { SERVICIOS } from "@/content/servicios";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import type { Catalogo, ClaveModulo } from "@/lib/plans";
@@ -237,6 +238,13 @@ export async function POST(req: NextRequest) {
       detalle,
       whatsapp,
       recomendacion: respuesta.servicios.length > 0 ? respuesta : null,
+    });
+
+    void avisarSolicitudAdmin({
+      tipo: "landing",
+      titulo: negocio || categoria,
+      detalle: `${categoria} · ${whatsapp}`,
+      enlace: "/admin/solicitudes",
     });
 
     await registrarActividad({

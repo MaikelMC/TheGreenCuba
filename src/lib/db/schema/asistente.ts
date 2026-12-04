@@ -16,7 +16,7 @@ import { users } from "./users";
 /**
  * El asistente de Telegram: quién puede escribirle, qué le pidió y qué hizo.
  *
- * Son cuatro tablas y cada una responde a una pregunta distinta:
+ * Son seis tablas y cada una responde a una pregunta distinta:
  *
  * - `telegram_updates` responde «¿ya vi este mensaje?». Telegram reintenta un
  *   update hasta que le contestas 200, así que sin esta valla un «se acabó el
@@ -28,6 +28,9 @@ import { users } from "./users";
  *   dueño?» con un código de un solo uso que caduca en minutos.
  * - `asistente_log` responde «¿qué cambió y cómo lo deshago?». Es la memoria de
  *   los botones «Deshacer».
+ * - `telegram_admin_vinculos` y `telegram_admin_codigos` responden «¿quién de
+ *   administración puede consultar todo desde este chat?». Van aparte porque no
+ *   pertenecen a ningún negocio.
  *
  * **Sin clave foránea a `users` en los vínculos**: el dueño puede no tener
  * cuenta —perfectamente normal en una ficha que dio de alta la administración—
@@ -217,6 +220,66 @@ export const asistenteLog = pgTable(
     ),
     /* El rate limit por chat, y el deshacer de lo último. */
     chatTsIdx: index("asistente_log_chat_ts_idx").on(table.chatId, table.ts),
+  }),
+);
+
+/**
+ * Los chats de Telegram que pueden usar el modo administración.
+ *
+ * Es una tabla aparte de `telegram_vinculos` a propósito: aquel vínculo apunta
+ * a un negocio y este a una persona con rol `admin`. Mezclarlos obligaría a
+ * inventar un negocio para cada administrador y rompería la regla de que el
+ * negocio de un chat sale siempre de su vínculo.
+ *
+ * El `unique` sobre `chat_id` hace que un chat no pueda ser de dos
+ * administradores: el modo admin se resuelve por chat y no por texto. Si se
+ * revoca el vínculo, el código deja de servir y las alertas paran en el acto.
+ */
+export const telegramAdminVinculos = pgTable(
+  "telegram_admin_vinculos",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    chatId: text("chat_id").notNull(),
+    /** Nombre de Telegram, solo para que el panel sepa cuál es cuál. */
+    nombre: text("nombre"),
+    creadoEn: timestamp("creado_en").defaultNow().notNull(),
+    /** Se actualiza al atender un mensaje; sirve para ver si el chat sigue vivo. */
+    ultimoUsoEn: timestamp("ultimo_uso_en").defaultNow().notNull(),
+  },
+  (table) => ({
+    chatUnique: unique("telegram_admin_vinculos_chat_unique").on(table.chatId),
+    userIdx: index("telegram_admin_vinculos_user_idx").on(table.userId),
+  }),
+);
+
+/**
+ * El código que el panel de administración entrega para vincular el chat.
+ *
+ * Se separa de `asistente_codigos` porque aquel exige un negocio. Comparte la
+ * idea: seis caracteres, diez minutos y un solo uso. `usado_en` se conserva
+ * como prueba de que el vínculo se hizo con un código legítimo.
+ */
+export const telegramAdminCodigos = pgTable(
+  "telegram_admin_codigos",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codigo: text("codigo").notNull(),
+    expiraEn: timestamp("expira_en").notNull(),
+    usadoEn: timestamp("usado_en"),
+    usadoPor: text("usado_por"),
+    creadoEn: timestamp("creado_en").defaultNow().notNull(),
+  },
+  (table) => ({
+    codigoUnique: unique("telegram_admin_codigos_codigo_unique").on(
+      table.codigo,
+    ),
+    userIdx: index("telegram_admin_codigos_user_idx").on(table.userId),
   }),
 );
 

@@ -3,6 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { diagnosticos } from "@/lib/db/schema";
 import { limpiarDatosDiagnostico } from "@/lib/diagnostico/errores";
+import { avisarFalloAdmin } from "@/lib/telegram-admin-server";
 import {
   esTipoDiagnostico,
   TIPOS_DIAGNOSTICO,
@@ -102,11 +103,46 @@ export async function POST(req: NextRequest) {
       : `diag_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
   try {
+    const datosLimpios = limpiarDatosDiagnostico(datos) as Record<
+      string,
+      unknown
+    >;
     await db.insert(diagnosticos).values({
       id: idFinal,
       tipo,
-      datos: limpiarDatosDiagnostico(datos) as Record<string, unknown>,
+      datos: datosLimpios,
     });
+
+    /* Solo los tipos que son un fallo para el usuario; la telemetría del mapa
+       (`mapa_cargado`) no despierta a nadie. */
+    if (tipo === "error" || tipo === "api_error" || tipo === "mapa_error") {
+      void avisarFalloAdmin({
+        tipo:
+          tipo === "error" ? "cliente" : tipo === "api_error" ? "api" : "mapa",
+        mensaje:
+          typeof datosLimpios.mensaje === "string"
+            ? datosLimpios.mensaje
+            : "Error sin mensaje",
+        ruta:
+          typeof datosLimpios.ruta === "string" ? datosLimpios.ruta : null,
+        metodo:
+          typeof datosLimpios.metodo === "string"
+            ? datosLimpios.metodo
+            : null,
+        plataforma:
+          typeof datosLimpios.plataforma === "string"
+            ? datosLimpios.plataforma
+            : null,
+        version:
+          typeof datosLimpios.appVersion === "string"
+            ? datosLimpios.appVersion
+            : null,
+        pila:
+          typeof datosLimpios.stack === "string"
+            ? datosLimpios.stack
+            : null,
+      });
+    }
 
     /* Limpieza asíncrona: no bloquea la respuesta al cliente. */
     void limpiarViejos();

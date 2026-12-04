@@ -294,15 +294,29 @@ async function enviarTelegram(
  * que no cuentan para el tope semanal —no son avisos del negocio, son el bot
  * hablando de sí mismo—.
  */
+/**
+ * Un mensaje suelto con botones inline, sin pasar por la cola de avisos.
+ *
+ * Lo usa el modo administración del bot: sus respuestas no son avisos de un
+ * negocio ni cuentan para la cuota semanal, y necesitan botones de navegación.
+ */
+export async function responderTelegramConBotones(
+  destino: string,
+  texto: string,
+  botones?: BotonAviso[][],
+): Promise<void> {
+  const token = tokenTelegram();
+  if (!token) return;
+  const envio = await enviarTelegram(token, destino, texto, botones);
+  if (!envio.ok)
+    console.error("[seguidores] no se pudo contestar:", envio.error);
+}
+
 export async function responderTelegram(
   destino: string,
   texto: string,
 ): Promise<void> {
-  const token = tokenTelegram();
-  if (!token) return;
-  const envio = await enviarTelegram(token, destino, texto);
-  if (!envio.ok)
-    console.error("[seguidores] no se pudo contestar:", envio.error);
+  await responderTelegramConBotones(destino, texto);
 }
 
 export type ResultadoAviso =

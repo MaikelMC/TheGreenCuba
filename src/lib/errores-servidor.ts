@@ -8,6 +8,7 @@ import {
   limpiarRuta,
 } from "@/lib/diagnostico/errores";
 import { generateId } from "@/lib/utils";
+import { avisarFalloAdmin } from "@/lib/telegram-admin-server";
 
 /**
  * Errores del servidor en `diagnosticos`.
@@ -98,6 +99,18 @@ export async function registrarErrorServidor(
         userAgent: userAgent ? String(userAgent).slice(0, 300) : null,
       }) as Record<string, unknown>,
     });
+
+    /* Al chat de administración, con la misma información que ve el panel. Se
+       lanza sin esperar: un fallo del bot no puede tumbar la petición que ya
+       falló. */
+    void avisarFalloAdmin({
+      tipo: "servidor",
+      mensaje,
+      ruta,
+      metodo,
+      pila: err?.stack ?? null,
+    });
+
     void limpiarViejos();
   } catch (e) {
     console.error(

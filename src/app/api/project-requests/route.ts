@@ -4,6 +4,7 @@ import { getAppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
 import { businessOwners, notifications, places, projectRequests, users } from "@/lib/db/schema";
 import { generateId } from "@/lib/utils";
+import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 
 function text(value: unknown, max = 2000): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
@@ -100,6 +101,13 @@ export async function POST(req: NextRequest) {
   if (!created) {
     return NextResponse.json({ error: "No se pudo crear la solicitud del proyecto." }, { status: 500 });
   }
+
+  void avisarSolicitudAdmin({
+    tipo: "proyecto",
+    titulo: name,
+    detalle: `${provinces.join(", ")} · ${contact}`,
+    enlace: "/admin/proyectos",
+  });
 
   return NextResponse.json(serialize(created), { status: 201 });
 }

@@ -7,6 +7,7 @@ import { businessOwners, notifications, places, users } from "@/lib/db/schema";
 import { toNewPlaceValues, toPlaceValues } from "@/lib/db/mappers";
 import { invalidarCatalogo, resolveCategoryId } from "@/lib/db/queries";
 import { notifyAdminsBusinessSubmission } from "@/lib/email";
+import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 import { crearSuscripcion } from "@/lib/plans-server";
 import { isKnownLocation, locationLabel } from "@/lib/user-preferences-store";
 import { generateId } from "@/lib/utils";
@@ -191,6 +192,13 @@ export async function POST(req: NextRequest) {
         categoryId,
       });
 
+      void avisarSolicitudAdmin({
+        tipo: "negocio",
+        titulo: input.name || "Negocio sin nombre",
+        detalle: `Reenvío tras un rechazo · ${ciudad || "sin ciudad"} · ${user.email}`,
+        enlace: "/admin/solicitudes",
+      });
+
       return NextResponse.json(
         { id: existing.placeId, name: input.name, isActive: false },
         { status: 200 },
@@ -272,6 +280,13 @@ export async function POST(req: NextRequest) {
     address: input.address ?? "",
     barrio: input.barrio ?? "",
     province: input.province ?? "",
+  });
+
+  void avisarSolicitudAdmin({
+    tipo: "negocio",
+    titulo: input.name,
+    detalle: `${ciudad || "sin ciudad"} · ${user.name ?? user.email}`,
+    enlace: "/admin/solicitudes",
   });
 
   invalidarCatalogo();

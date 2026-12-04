@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { supportTickets } from "@/lib/db/schema";
 import { generateId } from "@/lib/utils";
 import { notifyAdmins } from "@/lib/email";
+import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 
 /**
  * Tickets de soporte desde la app.
@@ -68,6 +69,13 @@ export async function POST(req: NextRequest) {
       ["Asunto", subject],
       ["Pantalla", pagePath ?? "—"],
     ],
+  });
+
+  void avisarSolicitudAdmin({
+    tipo: "soporte",
+    titulo: subject,
+    detalle: `${user.name ?? user.email} · ${pagePath ?? "sin pantalla"}`,
+    enlace: "/admin/soporte",
   });
 
   return NextResponse.json({ id: ticketId }, { status: 201 });

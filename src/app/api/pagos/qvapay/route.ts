@@ -17,6 +17,7 @@ import {
 import { aplicarDerecho } from "@/lib/pagos-server";
 import { crearFactura, qvapayConfigurado } from "@/lib/qvapay";
 import { rateLimit } from "@/lib/rate-limit";
+import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 import { generateId } from "@/lib/utils";
 
 /**
@@ -179,6 +180,13 @@ export async function POST(req: NextRequest) {
     montoCentavos,
     montoOriginalCentavos: descuentoPct > 0 ? montoOriginalCentavos : null,
     descuentoPct: descuentoPct > 0 ? descuentoPct : null,
+  });
+
+  void avisarSolicitudAdmin({
+    tipo: "pago",
+    titulo: place.name,
+    detalle: `${nombre} · ${usd} USD · pendiente de confirmar`,
+    enlace: "/admin/ingresos",
   });
 
   try {

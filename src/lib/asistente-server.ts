@@ -58,6 +58,14 @@ import { esBaja, negocioDeStart } from "@/lib/seguidores";
 import { generateId } from "@/lib/utils";
 import * as A from "@/lib/asistente";
 import { agregosDisponibles, esAgrego, nombreConAgregos } from "@/lib/agregos";
+import { apiTelegram, responderCallbackTelegram } from "@/lib/telegram-bot-api";
+import {
+  cargarAdminTelegram,
+  manejarCallbackAdmin,
+  manejarStartAdmin,
+  manejarTextoAdmin,
+} from "@/lib/telegram-admin-server";
+import { ADMIN_START_PREFIX } from "@/lib/telegram-admin";
 
 /**
  * El asistente de Telegram, del lado del servidor: lo que habla con la base, con
@@ -87,42 +95,6 @@ import { agregosDisponibles, esAgrego, nombreConAgregos } from "@/lib/agregos";
    mirando un mensaje que nunca llega— y el `catch`, porque esto es
    best-effort: si Telegram no contesta, el daño es un mensaje que falta, no una
    excepción que suba por el webhook. */
-
-const TG_TIMEOUT_MS = 8000;
-
-function tokenTelegram(): string {
-  return process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
-}
-
-async function apiTelegram(
-  metodo: string,
-  cuerpo: Record<string, unknown>,
-): Promise<unknown> {
-  const token = tokenTelegram();
-  if (!token) return null;
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${token}/${metodo}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(TG_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      const detalle = await res.text().catch(() => "");
-      console.error(
-        `[asistente] Telegram ${metodo} ${res.status}: ${detalle.slice(0, 200)}`,
-      );
-      return null;
-    }
-    return await res.json().catch(() => null);
-  } catch (error) {
-    console.error(
-      `[asistente] Telegram ${metodo} no llegó:`,
-      error instanceof Error ? error.message : error,
-    );
-    return null;
-  }
-}
 
 /** Una fila de botones. Telegram corta a 64 bytes el `callback_data`, así que los
  * identificadores que van ahí son cortos a propósito (`d:agotado:3`, `u:<id>`). */
@@ -195,11 +167,7 @@ async function responderCallback(
   texto: string,
   alerta = false,
 ): Promise<void> {
-  await apiTelegram("answerCallbackQuery", {
-    callback_query_id: callbackId,
-    text: texto,
-    show_alert: alerta,
-  });
+  await responderCallbackTelegram(callbackId, texto, alerta);
 }
 
 /* ── el menú de comandos ──────────────────────────────────────────────────
@@ -1216,11 +1184,40 @@ async function manejarTexto(update: A.ParsedTelegram): Promise<void> {
 
   const parseo = A.parseComando(texto);
   const comando = parseo?.comando;
+  const resto = parseo?.resto ?? "";
+
+  /* Los códigos de administración se distinguen por el prefijo. Se atienden
+     antes de resolver el vínculo del negocio: este chat puede no tener ninguno. */
+  if (
+    comando === "start" &&
+    resto.trim().toLowerCase().startsWith(ADMIN_START_PREFIX)
+  ) {
+    await manejarStartAdmin(update.chat_id, resto);
+    return;
+  }
+
+  /* Un chat de administración vinculado entra en modo admin antes de `baja` y
+     antes de buscar negocio. El rol se comprueba en cada mensaje. */
+  const admin = await cargarAdminTelegram(update.chat_id);
+  if (admin) {
+    if (comando === "start") {
+      await manejarStartAdmin(update.chat_id, "");
+      return;
+    }
+    /* Un administrador puede seguir negocios con el mismo chat: la baja sigue
+       funcionando aunque el modo admin tenga prioridad para lo demás. */
+    if (esBaja(texto)) {
+      await manejarBaja(update.chat_id);
+      return;
+    }
+    await manejarTextoAdmin(admin, update, comando, resto);
+    return;
+  }
 
   /* `/start` no pide vínculo: es justo el que lo crea, y en un chat de seguidor
      es el que lo da de alta. */
   if (comando === "start") {
-    await manejarStart(update.chat_id, parseo?.resto ?? "");
+    await manejarStart(update.chat_id, resto);
     return;
   }
 
@@ -3826,6 +3823,12 @@ async function manejarCallback(update: A.ParsedTelegram): Promise<void> {
      «este chat ya no está unido» —justo en el botón para irse—. */
   if (tipo === "s") {
     await manejarCallbackSeguidor(update, callbackId, resto);
+    return;
+  }
+
+  /* Los botones del modo admin no dependen de ningún negocio vinculado. */
+  if (tipo === "adm") {
+    await manejarCallbackAdmin(update, callbackId, resto);
     return;
   }
 
