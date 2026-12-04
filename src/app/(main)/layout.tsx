@@ -17,6 +17,7 @@ function useShowGlobalHeader() {
     !pathname.startsWith("/profile") &&
     !pathname.startsWith("/place") &&
     !pathname.startsWith("/notifications") &&
+    !pathname.startsWith("/tarjetas") &&
     !pathname.startsWith("/servicios")
   );
 }
