@@ -26,7 +26,7 @@ Run from repository root.
 
 | Command                    | Purpose                                                                  |
 | -------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`              | Start Next.js dev server (http://localhost:3000)                         |
+| `npm run dev`              | Start Next.js dev server (http://localhost:4000)                         |
 | `npm run build`            | Production build                                                         |
 | `npm run start`            | Start production server                                                  |
 | `npm run lint`             | Run ESLint via Next.js (`next lint`)                                     |

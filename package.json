@@ -5,7 +5,7 @@
   "description": "La Verde — Plataforma de descubrimiento de lugares en Cuba con IA",
   "scripts": {
     "prebuild": "node scripts/sw-version.js",
-    "dev": "next dev",
+    "dev": "next dev -p 4000",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
