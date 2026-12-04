@@ -36,10 +36,17 @@ RUN npm run build
 FROM node:22-alpine AS run
 WORKDIR /app
 
+# Commit desplegado, para /api/salud. La imagen no lleva .git, así que el dato
+# solo puede entrar aquí: docker build --build-arg GIT_COMMIT_SHA=$(git rev-parse HEAD)
+# Si no se pasa, /api/salud devuelve commit: null y el buildId sigue identificando
+# el despliegue.
+ARG GIT_COMMIT_SHA
+
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    NEXT_TELEMETRY_DISABLED=1
+    NEXT_TELEMETRY_DISABLED=1 \
+    GIT_COMMIT_SHA=$GIT_COMMIT_SHA
 
 # Usuario sin privilegios
 RUN addgroup -S nodejs && adduser -S nextjs -G nodejs

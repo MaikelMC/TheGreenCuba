@@ -191,6 +191,122 @@ H=/etc/laverde/cron.header
 15 4 1 * * curl -fsS -m 120 -H @"$H" "$LV/api/cron/ranking"       >>/var/log/laverde-cron.log 2>&1
 ```
 
+## Logs del contenedor en el VPS
+
+Los errores de usuario ya se guardan en la base (`diagnosticos`) y se ven en
+`/admin/diagnostico`. El log del contenedor sigue siendo el sitio donde mirar
+arranques, caídas y avisos de Next. El contenedor es el de `Dockerfile`
+(`node server.js`, puerto 3000); el nombre lo pone quien lo crea, así que se
+busca en vez de suponerlo.
+
+### Ver
+
+```bash
+# Nombre, imagen y estado
+docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+
+# Las últimas 200 líneas, siguiendo en vivo
+docker logs -f --tail=200 --timestamps <contenedor>
+
+# Un rango concreto, sin seguir
+docker logs --since 30m <contenedor>
+docker logs --since 2026-12-04T08:00:00 --until 2026-12-04T12:00:00 <contenedor>
+
+# Los errores que registra el servidor (onRequestError)
+docker logs --tail=500 <contenedor> 2>&1 | grep '\[servidor\]'
+```
+
+`stdout` y `stderr` van al mismo flujo; `2>&1` hace que los errores de Next y
+los `console.error` aparezcan juntos, en orden.
+
+### Qué build está sirviendo producción
+
+`/api/salud` responde `{ ok: true, version: { buildId, builtAt, commit, entorno } }`.
+El `buildId` es el `.next/BUILD_ID` de la imagen: cambia en cada `next build`, así
+que al terminar un despliegue se consulta y se compara con el build anterior
+antes de dar por bueno un arreglo. Un `buildId` repetido significa que sigue la
+imagen vieja, aunque el contenedor se haya recreado.
+
+```bash
+curl -s https://laverde.kynari.dev/api/salud
+```
+
+`builtAt` sale de la fecha de ese archivo y `commit` del `GIT_COMMIT_SHA` con el
+que se construyó la imagen. Como la imagen no lleva `.git`, el commit hay que
+pasarlo al construir:
+
+```bash
+docker build -t laverde \
+  --build-arg GIT_COMMIT_SHA="$(git rev-parse --short HEAD)" .
+```
+
+Si no se pasa, `commit` sale `null`; el `buildId` sigue distinguiendo un
+despliegue de otro. Las imágenes ya construidas sin ese argumento no se pueden
+rellenar a posteriori: hace falta un build nuevo. La respuesta va con
+`Cache-Control: no-store`, para que nginx no repita la versión anterior.
+
+### Que no llenen el disco ni se pierdan al recrear
+
+Por defecto Docker usa el driver `json-file` sin tope: el archivo crece y
+desaparece al borrar el contenedor. Dos niveles:
+
+1. **Rotación en el host.** En `/etc/docker/daemon.json`:
+
+   ```json
+   {
+     "log-driver": "local",
+     "log-opts": { "max-size": "20m", "max-file": "10" }
+   }
+   ```
+
+   `local` rota solo. Después `sudo systemctl restart docker` —reinicia los
+   contenedores— y **recrea** el de La Verde: la configuración no se aplica a
+   contenedores ya creados. También se puede fijar por contenedor al arrancarlo,
+   con `--log-opt max-size=20m --log-opt max-file=10`.
+
+2. **Conservarlos fuera del contenedor.** Si hace falta el log después de un
+   `docker rm`, `journald` es la vía sin añadir dependencias: arrancar con
+   `--log-driver journald` y leer con
+   `journalctl CONTAINER_NAME=<contenedor>`. Rota según
+   `/etc/systemd/journald.conf` (por ejemplo `SystemMaxUse=1G`). Si el VPS usa
+   Compose, se fija en el servicio con `logging: { driver: journald }`.
+
+   Con `json-file`, el archivo está en la ruta que da
+   `docker inspect --format '{{.LogPath}}' <contenedor>` (bajo
+   `/var/lib/docker/containers/...`), pero solo existe mientras viva el
+   contenedor.
+
+### Lo que no está en ese log
+
+- **Errores de usuario**: `diagnosticos` en Postgres, retención de 30 días y
+  pantalla `/admin/diagnostico`. Incluye errores de JS, peticiones fallidas
+  (5xx, 429 y acceso/registro), errores de render y los no capturados del
+  servidor, agrupados con rutas, pila y `digest`.
+- **Crons**: `/var/log/laverde-cron.log` (ver la sección anterior). Conviene
+  rotarlo:
+
+  ```bash
+  sudo tee /etc/logrotate.d/laverde >/dev/null <<'EOF'
+  /var/log/laverde-cron.log {
+    weekly
+    rotate 8
+    compress
+    missingok
+    notifempty
+    copytruncate
+  }
+  EOF
+  ```
+
+- **Nginx**: `/var/log/nginx/access.log` y `error.log`; el paquete ya los rota.
+  `tail -f` para el presente y `zgrep` para los archivos `.gz`.
+
+El log del contenedor no sustituye al registro en base: una excepción que Next
+captura y devuelve como `500` puede no imprimirse, y por eso los errores no
+capturados se guardan en `diagnosticos`. Para una incidencia de un usuario,
+empieza por `/admin/diagnostico` y usa el `digest` para cruzarla con el log del
+contenedor.
+
 ## Convenciones
 
 - **Rutas:** Next.js App Router con route groups `(auth)`, `(main)`
