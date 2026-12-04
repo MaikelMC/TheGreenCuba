@@ -74,6 +74,12 @@ export function messageFor(error: unknown, mode: AuthErrorMode): string {
   if (errorCode === "PASSWORD_TOO_SHORT" || errorText.includes("password too short")) {
     return "La contraseña necesita al menos 8 caracteres.";
   }
+  /* Google encuentra una cuenta con ese correo, pero Better Auth no la vincula
+     sola porque la cuenta local aún no ha verificado el correo. Antes caía en
+     el «no se pudo entrar» genérico, que no dice qué hacer. */
+  if (errorCode === "ACCOUNT_NOT_LINKED" || errorText.includes("account_not_linked")) {
+    return "Ese correo ya tiene una cuenta. Entra con tu contraseña o verifica el correo antes de usar Google.";
+  }
   /* 401 ANTES que el chequeo de formato: «INVALID_EMAIL_OR_PASSWORD» contiene
      la subcadena «invalid email» y sin este orden el login con contraseña mal
      decía «el correo no tiene un formato válido». */

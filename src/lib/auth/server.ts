@@ -89,11 +89,26 @@ async function enviarCorreoDeAcceso(input: {
    su dominio y nada más entra. Pero al probar en local, `baseURL` apunta al
    dominio de producción y el navegador manda `http://localhost:3000`, que no
    casa. Por eso, y **solo fuera de producción**, se añade localhost a los
-   orígenes de confianza; en producción la lista es solo el dominio real. */
+   orígenes de confianza; en producción la lista es solo el dominio real.
+
+   `BETTER_AUTH_TRUSTED_ORIGINS` añade dominios que también sirven la app —por
+   ejemplo, el dominio de pruebas que sigue detrás de Nginx—. Sin esto, quien
+   entra por ese host recibe «Invalid origin» en **todo** el flujo de acceso:
+   contraseña, Google y recuperación. Va separado por comas y sin barra final. */
+const extraOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter((origin) => /^https?:\/\/[^/]+$/.test(origin));
+
 const trustedOrigins =
   process.env.NODE_ENV === "production"
-    ? [APP_ORIGIN]
-    : [APP_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000"];
+    ? [APP_ORIGIN, ...extraOrigins]
+    : [
+        APP_ORIGIN,
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        ...extraOrigins,
+      ];
 
 /* Google es opcional: sin las dos variables el resto del acceso funciona y el
    botón de Google devuelve el error del proveedor. Las credenciales se crean
