@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
+import { slugProducto } from "@/lib/productos";
 import { provinciaDeSlog } from "@/lib/map/provincias";
 import { GUIAS_PUBLICADAS, guiaPath } from "@/content/guias";
 import {
@@ -30,7 +31,9 @@ import { CATEGORIAS, SLUG_GENERAL } from "@/content/servicios-categorias";
  */
 export const revalidate = 3600;
 
-function latest(dates: (number | string | Date | undefined)[]): Date | undefined {
+function latest(
+  dates: (number | string | Date | undefined)[],
+): Date | undefined {
   const times = dates
     .filter((value): value is number | string | Date => Boolean(value))
     .map((value) => new Date(value).getTime())
@@ -105,7 +108,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const places = (await listPlaces({ onlyActive: true, limit: 500 })).filter(
-      (place) => place.reviewStatus === "approved" && !FILLER_PLACE_IDS.has(place.id),
+      (place) =>
+        place.reviewStatus === "approved" && !FILLER_PLACE_IDS.has(place.id),
     );
 
     /* El slug real de la categoría: «Vida nocturna» es `discoteca`, y
@@ -115,12 +119,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     let categorySlugByName = new Map<string, string>();
     try {
       categorySlugByName = new Map(
-        (await listCategories()).map((category) => [category.label, category.value]),
+        (await listCategories()).map((category) => [
+          category.label,
+          category.value,
+        ]),
       );
     } catch {
       /* Sin categorías se publican fichas y ciudades; el archivo sigue válido. */
     }
     const categorySlugs = new Set(categorySlugByName.values());
+
+    /* Cada producto visible tiene su página pública (`/producto/[slug]`),
+       también cuando solo lo vende un negocio: es la URL que se comparte y la
+       que puede aparecer en una búsqueda de internet. */
+    const productos = new Map<string, (number | undefined)[]>();
 
     for (const place of places) {
       if (place.status === "active") {
@@ -139,14 +151,44 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.6,
         });
       }
+
+      /* Una entrada por producto y negocio, no por fila de la carta: el dueño
+         puede repetir el mismo nombre en dos categorías. El conteo de negocios
+         decide si la página comparadora tiene algo que comparar. */
+      const vistos = new Set<string>();
+      for (const item of place.menu) {
+        if (item.oculto) continue;
+        const slug = slugProducto(item.name);
+        if (!slug || vistos.has(slug)) continue;
+        vistos.add(slug);
+
+        const dates = productos.get(slug);
+        if (dates) dates.push(place.updatedAt);
+        else productos.set(slug, [place.updatedAt]);
+      }
+    }
+
+    for (const [slug, dates] of productos) {
+      entries.push({
+        url: absoluteUrl(`/producto/${slug}`),
+        lastModified: latest(dates),
+        changeFrequency: "weekly",
+        priority: 0.4,
+      });
     }
 
     const categories = new Map<
       string,
       { slug: string; dates: (number | undefined)[] }
     >();
-    const cities = new Map<string, { slug: string; dates: (number | undefined)[] }>();
-    const provinces = new Map<string, { slug: string; name: string; dates: (number | undefined)[] }>();
+    const cities = new Map<
+      string,
+      { slug: string; dates: (number | undefined)[] }
+    >();
+    const provinces = new Map<
+      string,
+      { slug: string; name: string; dates: (number | undefined)[] }
+    >();
     const combos = new Map<
       string,
       { category: string; city: string; dates: (number | undefined)[] }
@@ -161,11 +203,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const citySlug = slugify(place.city ?? "");
       /* Solo provincias de verdad: la ruta de raíz da 404 a cualquier otra. */
       const provinceSlugRaw = slugify(place.province ?? "");
-      const provinceSlug = provinciaDeSlog(provinceSlugRaw) ? provinceSlugRaw : "";
+      const provinceSlug = provinciaDeSlog(provinceSlugRaw)
+        ? provinceSlugRaw
+        : "";
       if (categorySlug) {
         const entry = categories.get(categorySlug);
         if (entry) entry.dates.push(place.updatedAt);
-        else categories.set(categorySlug, { slug: categorySlug, dates: [place.updatedAt] });
+        else
+          categories.set(categorySlug, {
+            slug: categorySlug,
+            dates: [place.updatedAt],
+          });
       }
       if (citySlug) {
         const entry = cities.get(citySlug);
@@ -177,7 +225,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (entry) {
           entry.dates.push(place.updatedAt);
           entry.name = entry.name || (place.province ?? "");
-        } else provinces.set(provinceSlug, { slug: provinceSlug, name: place.province ?? "", dates: [place.updatedAt] });
+        } else
+          provinces.set(provinceSlug, {
+            slug: provinceSlug,
+            name: place.province ?? "",
+            dates: [place.updatedAt],
+          });
       }
       if (categorySlug && citySlug) {
         const key = `${categorySlug}/${citySlug}`;

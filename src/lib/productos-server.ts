@@ -1,9 +1,21 @@
-import { and, asc, eq, getTableColumns, inArray, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  inArray,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db, lote, type Tx } from "@/lib/db";
 import { novedades, ofertas, places, productos } from "@/lib/db/schema";
 import { DEV_PLACE_ID, devPlace } from "@/lib/dev-place";
 import { generateId } from "@/lib/utils";
 import {
+  claveProducto,
   CON_TILDE,
   itemDeFila,
   LINEAS_IA_POR_NEGOCIO,
@@ -11,6 +23,7 @@ import {
   planMigracion,
   puntosCoincidencia,
   SIN_TILDE,
+  slugProducto,
   terminosDeBusqueda,
   type FilaProducto,
   type PlanNegocio,
@@ -38,13 +51,70 @@ import type { UserPlaceMenuItem } from "@/lib/places-store";
 
 /* ── Lectura ─────────────────────────────────────────────────────────── */
 
-/** La carta de varios negocios, en su orden, también los ocultos. */
+/** Un producto canónico junto al negocio que lo vende. */
+export interface ProductoCanonico {
+  placeId: string;
+  placeSlug: string;
+  placeName: string;
+  item: UserPlaceMenuItem;
+}
+
+/**
+ * Todas las ofertas públicas de un producto, una por negocio.
+ *
+ * El producto se identifica por su slug (`slugProducto`), no por el `id` de
+ * una fila: la página compara el mismo plato en negocios distintos, y cada
+ * negocio tiene su propia fila. Si un negocio vende dos entradas con el mismo
+ * nombre (dos categorías, por ejemplo), se queda la primera por `orden`.
+ *
+ * Solo entran negocios activos y aprobados: una carta pública no debe mostrar
+ * precios de un negocio que ya no está publicado.
+ */
+export async function productosCanonicos(
+  nombre: string,
+): Promise<ProductoCanonico[]> {
+  const slug = slugProducto(nombre);
+  if (!slug) return [];
+
+  const filas = await db
+    .select({
+      negocioId: places.id,
+      negocioSlug: places.slug,
+      negocioNombre: places.name,
+      ...getTableColumns(productos),
+    })
+    .from(productos)
+    .innerJoin(places, eq(places.id, productos.placeId))
+    .where(
+      and(
+        eq(places.isActive, true),
+        eq(places.reviewStatus, "approved"),
+        eq(productos.oculto, false),
+      ),
+    )
+    .orderBy(asc(places.name), asc(productos.orden));
+
+  const porNegocio = new Map<string, ProductoCanonico>();
+  for (const fila of filas) {
+    if (slugProducto(fila.nombre) !== slug) continue;
+    if (porNegocio.has(fila.negocioId)) continue;
+    porNegocio.set(fila.negocioId, {
+      placeId: fila.negocioId,
+      placeSlug: fila.negocioSlug,
+      placeName: fila.negocioNombre,
+      item: itemDeFila(fila),
+    });
+  }
+  return [...porNegocio.values()];
+}
+
 export async function cartasPorNegocio(
   placeIds: readonly string[],
 ): Promise<Map<string, UserPlaceMenuItem[]>> {
   const cartas = new Map<string, UserPlaceMenuItem[]>();
   const reales = placeIds.filter((id) => id !== DEV_PLACE_ID);
-  if (placeIds.includes(DEV_PLACE_ID)) cartas.set(DEV_PLACE_ID, devPlace().menu);
+  if (placeIds.includes(DEV_PLACE_ID))
+    cartas.set(DEV_PLACE_ID, devPlace().menu);
   if (reales.length === 0) return cartas;
 
   const filas = await db
@@ -59,7 +129,9 @@ export async function cartasPorNegocio(
 }
 
 /** La carta de un negocio. Incluye los ocultos: filtra quien pinta. */
-export async function productosDe(placeId: string): Promise<UserPlaceMenuItem[]> {
+export async function productosDe(
+  placeId: string,
+): Promise<UserPlaceMenuItem[]> {
   return (await cartasPorNegocio([placeId])).get(placeId) ?? [];
 }
 
@@ -94,15 +166,32 @@ export async function buscarProductos(
       and(
         inArray(productos.placeId, reales),
         eq(productos.oculto, false),
-        or(...terminos.map((termino) => sql`${normalizado} like ${`%${termino}%`}`)),
+        or(
+          ...terminos.map(
+            (termino) => sql`${normalizado} like ${`%${termino}%`}`,
+          ),
+        ),
       ),
     )
     .limit(MAX_COINCIDENCIAS);
 
+  const vistos = new Set<string>();
   const puntuadas = filas
-    .map((fila) => ({ fila, puntos: puntosCoincidencia(fila.nombre, terminos) }))
+    .map((fila) => ({
+      fila,
+      puntos: puntosCoincidencia(fila.nombre, terminos),
+    }))
     .filter((x) => x.puntos > 0)
-    .sort((a, b) => b.puntos - a.puntos || a.fila.orden - b.fila.orden);
+    .sort((a, b) => b.puntos - a.puntos || a.fila.orden - b.fila.orden)
+    /* Dos entradas con el mismo nombre y categoría en el mismo negocio son una
+       sola: se queda la que mejor puntuó. La clave lleva el negocio delante
+       porque la misma pizza en dos negocios sí son dos resultados. */
+    .filter(({ fila }) => {
+      const clave = `${fila.placeId}|${claveProducto(fila.nombre, fila.categoria)}`;
+      if (vistos.has(clave)) return false;
+      vistos.add(clave);
+      return true;
+    });
   for (const { fila } of puntuadas) {
     const lista = coincidencias.get(fila.placeId) ?? [];
     lista.push(itemDeFila(fila));
@@ -137,7 +226,10 @@ export async function lineasIAPorNegocio(
   const numerados = db
     .select({
       ...getTableColumns(productos),
-      puesto: sql<number>`row_number() over (partition by ${productos.placeId} order by ${productos.orden})`.as("puesto"),
+      puesto:
+        sql<number>`row_number() over (partition by ${productos.placeId} order by ${productos.orden})`.as(
+          "puesto",
+        ),
     })
     .from(productos)
     .where(and(inArray(productos.placeId, reales), eq(productos.oculto, false)))
@@ -158,7 +250,11 @@ export async function lineasIAPorNegocio(
   for (const id of reales) {
     const delante = coincidencias.get(id) ?? [];
     const carta = [...delante, ...(porNegocio.get(id) ?? [])];
-    const negocio = lineasMenuIA(carta, LINEAS_IA_POR_NEGOCIO, delante.map((p) => p.id ?? ""));
+    const negocio = lineasMenuIA(
+      carta,
+      LINEAS_IA_POR_NEGOCIO,
+      delante.map((p) => p.id ?? ""),
+    );
     if (negocio.length > 0) lineas.set(id, negocio);
   }
   return lineas;
@@ -193,7 +289,9 @@ const CONTENIDO = [
 
 const tupla = (prefijo: string) =>
   CONTENIDO.map((columna) => `${prefijo}."${columna}"`).join(", ");
-const CAMBIO = sql.raw(`(${tupla('"productos"')}) is distinct from (${tupla("excluded")})`);
+const CAMBIO = sql.raw(
+  `(${tupla('"productos"')}) is distinct from (${tupla("excluded")})`,
+);
 /** `excluded."columna"`: el valor que traía el insert que chocó. */
 const ex = (columna: string) => sql.raw(`excluded."${columna}"`);
 
@@ -235,7 +333,12 @@ function upsert(q: Tx, filas: FilaProducto[]) {
 }
 
 export type ResultadoSincronizacion =
-  | { ok: true; plan: PlanNegocio; remapeoOfertas: number; remapeoNovedades: number }
+  | {
+      ok: true;
+      plan: PlanNegocio;
+      remapeoOfertas: number;
+      remapeoNovedades: number;
+    }
   | { ok: false; motivo: "no_existe" | "carta_cambio" };
 
 /**
@@ -263,27 +366,45 @@ export async function sincronizarNegocio(
   if (!lugar) return { ok: false, motivo: "no_existe" };
 
   const original = lugar.menu ?? null;
-  if (menuEsperado !== undefined && JSON.stringify(original) !== JSON.stringify(menuEsperado)) {
+  if (
+    menuEsperado !== undefined &&
+    JSON.stringify(original) !== JSON.stringify(menuEsperado)
+  ) {
     return { ok: false, motivo: "carta_cambio" };
   }
 
   const menu = (original ?? []) as UserPlaceMenuItem[];
-  const idsCarta = menu.map((item) => item.id?.trim()).filter((id): id is string => Boolean(id));
+  const idsCarta = menu
+    .map((item) => item.id?.trim())
+    .filter((id): id is string => Boolean(id));
 
   const [refsOfertas, refsNovedades, ajenos] = await Promise.all([
     db
-      .select({ id: ofertas.id, negocioId: ofertas.negocioId, productoId: ofertas.productoId })
+      .select({
+        id: ofertas.id,
+        negocioId: ofertas.negocioId,
+        productoId: ofertas.productoId,
+      })
       .from(ofertas)
       .where(eq(ofertas.negocioId, placeId)),
     db
-      .select({ id: novedades.id, negocioId: novedades.negocioId, productoId: novedades.productoId })
+      .select({
+        id: novedades.id,
+        negocioId: novedades.negocioId,
+        productoId: novedades.productoId,
+      })
       .from(novedades)
       .where(eq(novedades.negocioId, placeId)),
     idsCarta.length > 0
       ? db
           .select({ id: productos.id })
           .from(productos)
-          .where(and(inArray(productos.id, idsCarta), ne(productos.placeId, placeId)))
+          .where(
+            and(
+              inArray(productos.id, idsCarta),
+              ne(productos.placeId, placeId),
+            ),
+          )
       : Promise.resolve([] as { id: string }[]),
   ]);
 
@@ -300,7 +421,12 @@ export async function sincronizarNegocio(
     const escrito = await db
       .update(places)
       .set({ menu: negocio.menu })
-      .where(and(eq(places.id, placeId), sql`${places.menu} = ${JSON.stringify(original)}::jsonb`))
+      .where(
+        and(
+          eq(places.id, placeId),
+          sql`${places.menu} = ${JSON.stringify(original)}::jsonb`,
+        ),
+      )
       .returning({ id: places.id });
     if (escrito.length === 0) return { ok: false, motivo: "carta_cambio" };
   }

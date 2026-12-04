@@ -24,6 +24,7 @@ import {
   breadcrumbJsonLd,
   categoryPath,
   fichaPath,
+  menuJsonLd,
   menuUrl,
   placeJsonLd,
 } from "@/lib/structured-data";
@@ -59,7 +60,11 @@ import {
 } from "@/components/menu/pedido-whatsapp";
 import { EventosMenu } from "@/components/menu/eventos-menu";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
-import { cartaConAgregos, opcionesDeAgregos, sinAgregosSueltos } from "@/lib/agregos";
+import {
+  cartaConAgregos,
+  opcionesDeAgregos,
+  sinAgregosSueltos,
+} from "@/lib/agregos";
 import { PildoraTarjeta } from "@/components/menu/pildora-tarjeta";
 import { configFidelidadDe } from "@/lib/fidelidad-server";
 import { CartaMenu, type CartaGrupo } from "@/components/menu/carta-menu";
@@ -148,7 +153,9 @@ const getPlace = cache(async (slug: string, overrideFor?: string) => {
 const getCategorySlug = cache(async (name: string) => {
   try {
     const categories = await listCategories();
-    return categories.find((category) => category.label === name)?.value ?? null;
+    return (
+      categories.find((category) => category.label === name)?.value ?? null
+    );
   } catch {
     return null;
   }
@@ -599,7 +606,11 @@ export default async function MenuPage({
           const minimo = Math.min(...zonasActivas.map((z) => z.monto));
           const partes: string[] = [];
           if (configEntrega?.domicilio) {
-            partes.push(minimo === 0 ? "Domicilio gratis" : `Domicilio desde ${minimo} ${zonasActivas[0]!.moneda}`);
+            partes.push(
+              minimo === 0
+                ? "Domicilio gratis"
+                : `Domicilio desde ${minimo} ${zonasActivas[0]!.moneda}`,
+            );
           }
           if (configEntrega?.recogida) partes.push("Recogida en local");
           return partes.length > 0 ? { texto: partes.join(" · ") } : null;
@@ -716,6 +727,15 @@ export default async function MenuPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(placeJsonLd(place)).replace(/</g, "\\u003c"),
+        }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(menuJsonLd(place, menu)).replace(
+            /</g,
+            "\\u003c",
+          ),
         }}
       />
       <script

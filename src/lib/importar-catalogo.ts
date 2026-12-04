@@ -18,6 +18,8 @@
  * cada producto del jsonb, y deshacerla es reescribir el array sin ellos.
  */
 
+import { claveProducto } from "@/lib/productos";
+
 export const MAX_FILAS = 500;
 export const MAX_BYTES = 1024 * 1024;
 
@@ -290,7 +292,7 @@ export function validarFilas(
     const categoria = p.categoria?.trim();
     if (categoria) canonicas.set(clave(categoria), categoria);
     const nombre = p.nombre?.trim();
-    if (nombre) vistos.add(`${clave(nombre)}|${clave(p.categoria ?? "")}`);
+    if (nombre) vistos.add(claveProducto(nombre, p.categoria));
   }
 
   return filas.map((fila): FilaValidada => {
@@ -330,7 +332,7 @@ export function validarFilas(
       canonicas.set(clave(categoriaCruda), categoriaCruda);
     }
 
-    const marca = `${clave(nombre)}|${clave(categoria)}`;
+    const marca = claveProducto(nombre, categoria);
     if (vistos.has(marca)) {
       return {
         ...base,

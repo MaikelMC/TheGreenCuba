@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { UserPlaceMenuItem } from "./places-store";
 import {
+  claveProducto,
   CON_TILDE,
   convertirPrecio,
   palabrasClave,
@@ -9,6 +10,7 @@ import {
   raiz,
   SIN_TILDE,
   sinTildes,
+  slugProducto,
   terminosDeBusqueda,
   esIdPosicional,
   filaDeItem,
@@ -22,7 +24,13 @@ import {
 } from "./productos";
 
 function item(extra: Partial<UserPlaceMenuItem> = {}): UserPlaceMenuItem {
-  return { name: "Café", description: "", price: "250", currency: "CUP", ...extra };
+  return {
+    name: "Café",
+    description: "",
+    price: "250",
+    currency: "CUP",
+    ...extra,
+  };
 }
 
 /** Ids predecibles para las pruebas: `n1`, `n2`… */
@@ -34,24 +42,59 @@ function contador() {
 /* ── convertirPrecio ─────────────────────────────────────────────────── */
 
 test("convierte las cifras inequívocas", () => {
-  assert.deepEqual(convertirPrecio("250", "CUP"), { precio: 250, tipoPrecio: "fijo" });
-  assert.deepEqual(convertirPrecio("3.50", "USD"), { precio: 3.5, tipoPrecio: "fijo" });
-  assert.deepEqual(convertirPrecio("3,50", "USD"), { precio: 3.5, tipoPrecio: "fijo" });
-  assert.deepEqual(convertirPrecio(" 3 USD ", "USD"), { precio: 3, tipoPrecio: "fijo" });
-  assert.deepEqual(convertirPrecio("3usd", "USD"), { precio: 3, tipoPrecio: "fijo" });
+  assert.deepEqual(convertirPrecio("250", "CUP"), {
+    precio: 250,
+    tipoPrecio: "fijo",
+  });
+  assert.deepEqual(convertirPrecio("3.50", "USD"), {
+    precio: 3.5,
+    tipoPrecio: "fijo",
+  });
+  assert.deepEqual(convertirPrecio("3,50", "USD"), {
+    precio: 3.5,
+    tipoPrecio: "fijo",
+  });
+  assert.deepEqual(convertirPrecio(" 3 USD ", "USD"), {
+    precio: 3,
+    tipoPrecio: "fijo",
+  });
+  assert.deepEqual(convertirPrecio("3usd", "USD"), {
+    precio: 3,
+    tipoPrecio: "fijo",
+  });
 });
 
 test("los precios ambiguos se quedan sin número", () => {
   assert.equal(convertirPrecio("3–5", "USD").precio, null, "rango");
-  assert.equal(convertirPrecio("3-5 USD", "USD").precio, null, "rango con moneda");
-  assert.equal(convertirPrecio("100 a 400", "CUP").precio, null, "rango con «a»");
+  assert.equal(
+    convertirPrecio("3-5 USD", "USD").precio,
+    null,
+    "rango con moneda",
+  );
+  assert.equal(
+    convertirPrecio("100 a 400", "CUP").precio,
+    null,
+    "rango con «a»",
+  );
   assert.equal(convertirPrecio("Desde 8", "USD").precio, null, "desde");
   assert.equal(convertirPrecio("A convenir", "CUP").precio, null, "sin cifra");
   assert.equal(convertirPrecio("", "CUP").precio, null, "vacío");
-  assert.equal(convertirPrecio("1.200", "CUP").precio, null, "¿mil doscientos o uno con dos?");
-  assert.equal(convertirPrecio("1,200", "CUP").precio, null, "lo mismo con coma");
+  assert.equal(
+    convertirPrecio("1.200", "CUP").precio,
+    null,
+    "¿mil doscientos o uno con dos?",
+  );
+  assert.equal(
+    convertirPrecio("1,200", "CUP").precio,
+    null,
+    "lo mismo con coma",
+  );
   assert.equal(convertirPrecio("3 USD", "CUP").precio, null, "moneda distinta");
-  assert.equal(convertirPrecio("3$", "USD").precio, null, "el $ no dice qué moneda");
+  assert.equal(
+    convertirPrecio("3$", "USD").precio,
+    null,
+    "el $ no dice qué moneda",
+  );
   assert.equal(convertirPrecio("250 por persona", "CUP").precio, null, "frase");
 });
 
@@ -61,7 +104,43 @@ test("el tipo se deduce del texto, y el guardado manda", () => {
   assert.equal(convertirPrecio("A convenir", "CUP").tipoPrecio, "consultar");
   assert.equal(convertirPrecio("", "CUP").tipoPrecio, "consultar");
   assert.equal(convertirPrecio("1.200", "CUP").tipoPrecio, "fijo");
-  assert.deepEqual(convertirPrecio("8", "USD", "desde"), { precio: 8, tipoPrecio: "desde" });
+  assert.deepEqual(convertirPrecio("8", "USD", "desde"), {
+    precio: 8,
+    tipoPrecio: "desde",
+  });
+});
+
+test("claveProducto unifica tildes, mayúsculas, espacios y signos", () => {
+  assert.equal(
+    claveProducto("  Café   con leche ", "Bebidas"),
+    claveProducto("cafe con leche", "bebidas"),
+  );
+  assert.equal(
+    claveProducto("Pizza - Familiar", "Comidas"),
+    claveProducto("pizza familiar", "comidas"),
+  );
+  assert.equal(
+    claveProducto("Café\uFFFD", "Bebidas"),
+    claveProducto("Cafe", "Bebidas"),
+  );
+});
+
+test("claveProducto no junta productos de categorías distintas ni pierde cifras", () => {
+  assert.notEqual(
+    claveProducto("Pollo 1/4", "Comida"),
+    claveProducto("Pollo 1/2", "Comida"),
+  );
+  assert.notEqual(
+    claveProducto("Agua", "Bebidas"),
+    claveProducto("Agua", "Extras"),
+  );
+});
+
+test("slugProducto produce una URL estable y sin signos", () => {
+  assert.equal(slugProducto("Café con leche"), "cafe-con-leche");
+  assert.equal(slugProducto("  Pizza - Familiar  "), "pizza-familiar");
+  assert.equal(slugProducto("Pollo 1/4"), "pollo-1-4");
+  assert.equal(slugProducto("Café\uFFFD"), "cafe");
 });
 
 test("esIdPosicional", () => {
@@ -124,7 +203,12 @@ test("la fila no pierde ningún campo del jsonb", () => {
 });
 
 test("la fila vacía las cadenas en blanco y pone moneda por defecto", () => {
-  const fila = filaDeItem(item({ currency: "", category: "  ", image: "" }), "n", 0, "x");
+  const fila = filaDeItem(
+    item({ currency: "", category: "  ", image: "" }),
+    "n",
+    0,
+    "x",
+  );
   assert.equal(fila.moneda, "MLC");
   assert.equal(fila.categoria, null);
   assert.equal(fila.imagen, null);
@@ -138,7 +222,11 @@ test("los ids estables se conservan y los posicionales se reasignan", () => {
     {
       id: "a",
       name: "A",
-      menu: [item({ id: "estable-1" }), item({ id: "1" }), item({ name: "Sin id" })],
+      menu: [
+        item({ id: "estable-1" }),
+        item({ id: "1" }),
+        item({ name: "Sin id" }),
+      ],
     },
   ];
 
@@ -151,11 +239,17 @@ test("los ids estables se conservan y los posicionales se reasignan", () => {
   );
   assert.deepEqual(
     a!.reasignados.map((r) => [r.antes, r.despues]),
-    [["1", "n1"], ["2", "n2"]],
+    [
+      ["1", "n1"],
+      ["2", "n2"],
+    ],
     "el que no tenía id usaba su índice, como hacía `conIds`",
   );
   assert.equal(a!.cambiaMenu, true);
-  assert.deepEqual(a!.menu.map((m) => m.id), ["estable-1", "n1", "n2"]);
+  assert.deepEqual(
+    a!.menu.map((m) => m.id),
+    ["estable-1", "n1", "n2"],
+  );
 });
 
 test("el mismo índice en dos negocios no choca en la tabla", () => {
@@ -192,7 +286,11 @@ test("un id estable repetido en otro negocio se reasigna allí", () => {
 test("las ofertas y novedades se remapean dentro de su negocio", () => {
   const plan = planMigracion(
     [
-      { id: "a", name: "A", menu: [item({ id: "estable" }), item({ id: "1" })] },
+      {
+        id: "a",
+        name: "A",
+        menu: [item({ id: "estable" }), item({ id: "1" })],
+      },
       { id: "b", name: "B", menu: [item({ id: "1" })] },
     ],
     [
@@ -296,7 +394,9 @@ test("ida y vuelta de un producto mínimo: no aparecen campos que no tenía", ()
 });
 
 test("un precio sin número se enseña tal cual, sin «Desde» delante (D4)", () => {
-  const leido = itemDeFila(filaDeItem(item({ id: "r", price: "100-400" }), "n", 0, "r"));
+  const leido = itemDeFila(
+    filaDeItem(item({ id: "r", price: "100-400" }), "n", 0, "r"),
+  );
   assert.equal(leido.price, "100-400");
   assert.equal(leido.tipoPrecio, undefined);
 });
@@ -318,26 +418,43 @@ test("lineasMenuIA: el mismo formato que tenía el home, sin ocultos, hasta 12",
   ];
   const lineas = lineasMenuIA(items);
   assert.equal(lineas.length, 12);
-  assert.deepEqual(lineas.slice(0, 3), ["Ropa Vieja: 12 MLC", "Mojito (2x1): 5 MLC", "Wi-Fi"]);
+  assert.deepEqual(lineas.slice(0, 3), [
+    "Ropa Vieja: 12 MLC",
+    "Mojito (2x1): 5 MLC",
+    "Wi-Fi",
+  ]);
   assert.ok(!lineas.some((l) => l.startsWith("Oculto")));
 });
 
 test("sincronizar un negocio no roba un id que ya es de otro negocio", () => {
   const plan = planMigracion(
-    [{ id: "b", name: "B", menu: [item({ id: "ajeno" }), item({ id: "propio" })] }],
+    [
+      {
+        id: "b",
+        name: "B",
+        menu: [item({ id: "ajeno" }), item({ id: "propio" })],
+      },
+    ],
     [{ id: "of", negocioId: "b", productoId: "ajeno" }],
     [],
     contador(),
     new Set(["ajeno"]),
   );
-  assert.deepEqual(plan.negocios[0]!.filas.map((f) => f.id), ["n1", "propio"]);
+  assert.deepEqual(
+    plan.negocios[0]!.filas.map((f) => f.id),
+    ["n1", "propio"],
+  );
   assert.deepEqual(plan.remapeoOfertas, [{ id: "of", de: "ajeno", a: "n1" }]);
 });
 
 /* ── Búsqueda por producto y menuIndice ──────────────────────────────── */
 
 test("palabrasClave: sin tildes, en minúscula, sin vacías ni repetidas", () => {
-  assert.deepEqual(palabrasClave("Café con Leche de la Casa y café"), ["cafe", "leche", "casa"]);
+  assert.deepEqual(palabrasClave("Café con Leche de la Casa y café"), [
+    "cafe",
+    "leche",
+    "casa",
+  ]);
   assert.deepEqual(palabrasClave("Pizza para el niño"), ["pizza", "nino"]);
 });
 
@@ -353,7 +470,12 @@ test("terminosDeBusqueda quita el plural y lo que no dice qué se busca", () => 
   assert.equal(raiz("dulces"), "dulce");
   assert.equal(raiz("mes"), "mes", "no deja menos de tres letras");
   assert.equal(raiz("croquetas"), "croqueta");
-  assert.deepEqual(terminosDeBusqueda("¿Dónde hay pizzas con jamón?"), ["donde", "hay", "pizza", "jamon"]);
+  assert.deepEqual(terminosDeBusqueda("¿Dónde hay pizzas con jamón?"), [
+    "donde",
+    "hay",
+    "pizza",
+    "jamon",
+  ]);
   assert.deepEqual(terminosDeBusqueda("y de la"), []);
 });
 
@@ -365,17 +487,28 @@ test("puntosCoincidencia: acentos y mayúsculas no importan", () => {
 });
 
 test("el producto buscado entra en las líneas aunque esté al fondo de la carta", () => {
-  const carta = Array.from({ length: 85 }, (_, i) => item({ id: `p${i}`, name: `Plato ${i}` }));
+  const carta = Array.from({ length: 85 }, (_, i) =>
+    item({ id: `p${i}`, name: `Plato ${i}` }),
+  );
   carta[80] = item({ id: "p80", name: "Croqueta de jamón", price: "50" });
   const coincidentes = [carta[80]!];
 
   const sin = lineasMenuIA(carta);
-  const con = lineasMenuIA([...coincidentes, ...carta.slice(0, 12)], 12, ["p80"]);
+  const con = lineasMenuIA([...coincidentes, ...carta.slice(0, 12)], 12, [
+    "p80",
+  ]);
 
-  assert.ok(!sin.some((l) => l.startsWith("Croqueta")), "antes no llegaba al modelo");
+  assert.ok(
+    !sin.some((l) => l.startsWith("Croqueta")),
+    "antes no llegaba al modelo",
+  );
   assert.equal(con[0], "Croqueta de jamón: 50 CUP", "ahora va la primera");
   assert.equal(con.length, 12);
-  assert.equal(new Set(con).size, 12, "sin repetir el que ya iba en los primeros");
+  assert.equal(
+    new Set(con).size,
+    12,
+    "sin repetir el que ya iba en los primeros",
+  );
 });
 
 test("menuIndice: palabras únicas, sin vacías, sin tildes y sin ocultos", () => {
@@ -389,10 +522,17 @@ test("menuIndice: palabras únicas, sin vacías, sin tildes y sin ocultos", () =
 });
 
 test("menuIndice respeta el tope de 2 KB y corta por palabra entera", () => {
-  const items = Array.from({ length: 400 }, (_, i) => item({ name: `Producto ${i}x${i}` }));
+  const items = Array.from({ length: 400 }, (_, i) =>
+    item({ name: `Producto ${i}x${i}` }),
+  );
   const indice = indiceMenu(items);
   assert.ok(new TextEncoder().encode(indice).length <= TOPE_INDICE_BYTES);
   assert.equal(TOPE_INDICE_BYTES, 2048);
-  for (const palabra of indice.split(" ")) assert.match(palabra, /^(producto|[0-9]+x[0-9]+)$/);
-  assert.equal(totalVisibles(items), 400, "el total cuenta todos aunque el índice se corte");
+  for (const palabra of indice.split(" "))
+    assert.match(palabra, /^(producto|[0-9]+x[0-9]+)$/);
+  assert.equal(
+    totalVisibles(items),
+    400,
+    "el total cuenta todos aunque el índice se corte",
+  );
 });

@@ -1,9 +1,11 @@
 import { siteConfig } from "@/config/site";
 import { MIN_RESENAS_PARA_NOTA } from "@/config/ficha";
 import { contactLinks } from "@/lib/contact-links";
+import { estaAgotado } from "@/lib/disponibilidad";
 import { DIAS_SEMANA, type DiaSemana, type Horario } from "@/lib/ficha/horario";
 import { etiquetaPago } from "@/lib/ficha/pagos";
-import type { UserPlace } from "@/lib/places-store";
+import { parsePrecio, parseRango } from "@/lib/ofertas";
+import type { UserPlace, UserPlaceMenuItem } from "@/lib/places-store";
 import { provinciaDeSlog } from "@/lib/map/provincias";
 import { slugify } from "@/lib/utils";
 
@@ -316,6 +318,108 @@ function openingHoursSpecification(
  */
 export function menuUrl(slug: string): string {
   return `${siteConfig.url.replace(/\/$/, "")}/m/${slug}`;
+}
+
+/** Una moneda ISO 4217 para `Offer`. La MLC se cobra en dólares y no es un
+    código ISO; el resto solo se emite si tiene forma de código de tres letras. */
+function monedaIso(currency: string | undefined): string | undefined {
+  const value = currency?.trim().toUpperCase();
+  if (!value) return undefined;
+  if (value === "MLC") return "USD";
+  return /^[A-Z]{3}$/.test(value) ? value : undefined;
+}
+
+/** URL absoluta para las imágenes que ya vienen del bucket o de una ruta local. */
+function imagenAbsoluta(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  return /^https?:\/\//i.test(url) ? url : absoluteUrl(url);
+}
+
+/**
+ * El `Menu` de una carta pública.
+ *
+ * El `placeJsonLd` ya declara `hasMenu` con la URL; esto añade lo que hay dentro
+ * de esa URL: secciones por categoría y `MenuItem` con su `Offer`. Solo sale lo
+ * que la carta enseña —los ocultos se filtran— y el precio se emite únicamente
+ * cuando el texto libre se puede leer sin inventar una cifra.
+ *
+ * Se usa `MenuItem` y no `Product` a propósito: es el tipo que schema.org define
+ * para una entrada de menú, y su `Offer` sigue siendo el mismo objeto de precio.
+ */
+export function menuJsonLd(
+  place: UserPlace,
+  items: readonly UserPlaceMenuItem[] = place.menu,
+): Record<string, unknown> {
+  const sections = new Map<string, Record<string, unknown>[]>();
+  const sueltos: Record<string, unknown>[] = [];
+
+  for (const item of items) {
+    if (item.oculto || !item.name?.trim()) continue;
+
+    const currency = monedaIso(item.currency);
+    const precio = item.tipoPrecio === "consultar" ? null : parsePrecio(item.price);
+    const rango = item.tipoPrecio === "consultar" ? null : parseRango(item.price);
+    const desde =
+      item.tipoPrecio === "desde" && precio !== null
+        ? {
+            "@type": "PriceSpecification",
+            minPrice: precio,
+            priceCurrency: currency,
+          }
+        : undefined;
+    const priceSpecification = rango
+      ? {
+          "@type": "PriceSpecification",
+          minPrice: rango[0],
+          maxPrice: rango[1],
+          priceCurrency: currency,
+        }
+      : desde;
+    const offers =
+      currency && (precio !== null || priceSpecification)
+        ? {
+            "@type": "Offer",
+            priceCurrency: currency,
+            ...(precio !== null && !priceSpecification ? { price: precio } : {}),
+            ...(priceSpecification ? { priceSpecification } : {}),
+            availability: estaAgotado(item)
+              ? "https://schema.org/SoldOut"
+              : "https://schema.org/InStock",
+          }
+        : undefined;
+
+    const node: Record<string, unknown> = {
+      "@type": "MenuItem",
+      name: item.name.trim(),
+      description: item.description?.trim() || undefined,
+      image: imagenAbsoluta(item.image),
+      offers,
+    };
+
+    const category = item.category?.trim();
+    if (category) {
+      const section = sections.get(category);
+      if (section) section.push(node);
+      else sections.set(category, [node]);
+    } else {
+      sueltos.push(node);
+    }
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Menu",
+    "@id": `${menuUrl(place.slug)}#menu`,
+    url: menuUrl(place.slug),
+    name: `Menú de ${place.name}`,
+    inLanguage: "es",
+    hasMenuSection: [...sections].map(([name, hasMenuItem]) => ({
+      "@type": "MenuSection",
+      name,
+      hasMenuItem,
+    })),
+    hasMenuItem: sueltos.length > 0 ? sueltos : undefined,
+  };
 }
 
 export function placeJsonLd(

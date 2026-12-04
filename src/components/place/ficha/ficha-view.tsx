@@ -27,7 +27,11 @@ import {
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import type { PlaceDetailProps, PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
+import type {
+  PlaceDetailProps,
+  PlaceMenu,
+  PlacePhoto,
+} from "@/lib/ficha/place-data";
 import { COPY, tituloCatalogo } from "@/config/ficha";
 import {
   isSaved as isPlaceSaved,
@@ -41,14 +45,27 @@ import { trackEvento } from "@/lib/eventos-client";
 import { fetchMe } from "@/lib/session-client";
 import { guardarLugar, quitarLugar } from "@/lib/saved-places-client";
 import { toast } from "sonner";
-import { PedidoProvider, useCarritoPedido } from "@/components/menu/pedido-whatsapp";
-import { convertirPrecio, monedaBase, monedasVista, type MonedaVista } from "@/lib/precios";
+import {
+  PedidoProvider,
+  useCarritoPedido,
+} from "@/components/menu/pedido-whatsapp";
+import {
+  convertirPrecio,
+  monedaBase,
+  monedasVista,
+  MONEDAS_VISTA,
+  type MonedaVista,
+} from "@/lib/precios";
 import { etiquetaPago } from "@/lib/ficha/pagos";
 import { etiquetaEnergia } from "@/lib/energia";
 import type { CostoEntrega } from "@/lib/ficha/entrega";
 import { unirPartes } from "@/lib/texto-lugar";
 import { estaAgotado } from "@/lib/disponibilidad";
-import { cartaConAgregos, opcionesDeAgregos, sinAgregosSueltos } from "@/lib/agregos";
+import {
+  cartaConAgregos,
+  opcionesDeAgregos,
+  sinAgregosSueltos,
+} from "@/lib/agregos";
 import { estadoCocina } from "@/lib/ficha/cocina";
 import { OfferBanner } from "../offer-banner";
 import { ReviewDialog } from "../review-dialog";
@@ -60,12 +77,14 @@ import { DelMenu } from "./del-menu";
 import { Distintivos } from "./distintivos";
 import { EstadoApertura } from "./estado-apertura";
 import { Galeria } from "./galeria";
+import { ProductoModal } from "./producto-modal";
 import { PortadaMarca } from "./portada-marca";
 import { ResenasResumen } from "./resenas-resumen";
 import { TarjetaClave } from "./tarjeta-clave";
 
 /* Las piezas de la demo de Yoyi (`/demo/yoyi`), en tokens. */
-const CARD = "flex flex-col gap-[10px] rounded-2xl border border-ink/5 bg-white p-gap-md";
+const CARD =
+  "flex flex-col gap-[10px] rounded-2xl border border-ink/5 bg-white p-gap-md";
 const H2 = "font-lv-display text-[20px] font-semibold text-ink";
 const H3 = "font-lv-display text-body font-semibold text-ink";
 const LINK =
@@ -86,7 +105,10 @@ const BTN_PORTADA =
 
 type Pestana = "todo" | "menu" | "fotos" | "resenas" | "info";
 
-const RED: Record<"website" | "instagram" | "facebook", { label: string; Icono: LucideIcon }> = {
+const RED: Record<
+  "website" | "instagram" | "facebook",
+  { label: string; Icono: LucideIcon }
+> = {
   website: { label: COPY.sitioWeb, Icono: Globe },
   instagram: { label: "Instagram", Icono: Instagram },
   facebook: { label: "Facebook", Icono: Facebook },
@@ -121,7 +143,9 @@ function rangoPresupuesto(menu: PlaceMenu[], moneda: string): string | null {
         item.tipoPrecio !== "consultar" &&
         !estaAgotado(item, ahora),
     )
-    .map((item) => Number((item.oferta?.por ?? item.price).replace(/[^\d.]/g, "")))
+    .map((item) =>
+      Number((item.oferta?.por ?? item.price).replace(/[^\d.]/g, "")),
+    )
     .filter((n) => Number.isFinite(n) && n > 0);
   if (cifras.length === 0) return null;
   const nf = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 });
@@ -136,8 +160,14 @@ function rangoPresupuesto(menu: PlaceMenu[], moneda: string): string | null {
 function Fila({ Icono, children }: { Icono: LucideIcon; children: ReactNode }) {
   return (
     <div className="flex items-start gap-[14px]">
-      <Icono size={22} strokeWidth={1.8} className="shrink-0 text-ink-soft/75" />
-      <div className="min-w-0 text-[15px] leading-snug text-ink">{children}</div>
+      <Icono
+        size={22}
+        strokeWidth={1.8}
+        className="shrink-0 text-ink-soft/75"
+      />
+      <div className="min-w-0 text-[15px] leading-snug text-ink">
+        {children}
+      </div>
     </div>
   );
 }
@@ -188,6 +218,9 @@ function FichaContenido({
     carrito[linea.id] = (carrito[linea.id] ?? 0) + linea.qty;
   }
   const [monedaVista, setMonedaVista] = useState<MonedaVista | null>(null);
+  const [productoAbierto, setProductoAbierto] = useState<PlaceMenu | null>(
+    null,
+  );
 
   useEffect(() => {
     fetchMe<{ authenticated: boolean; user: { id?: string } | null }>()
@@ -216,7 +249,14 @@ function FichaContenido({
       category: place.category,
       barrio: place.barrio,
     });
-  }, [place.id, place.name, place.category, place.barrio, userId, sesionResuelta]);
+  }, [
+    place.id,
+    place.name,
+    place.category,
+    place.barrio,
+    userId,
+    sesionResuelta,
+  ]);
 
   useEffect(() => {
     setSaved(isPlaceSaved(place.id, userId));
@@ -230,14 +270,18 @@ function FichaContenido({
      tiene a qué apuntar y se quita. */
   const conAgregos = cartaConAgregos(place.menu);
   const menuLista = sinAgregosSueltos(place.menu).map((item) =>
-    conAgregos || !item.admiteAgregos ? item : { ...item, admiteAgregos: undefined },
+    conAgregos || !item.admiteAgregos
+      ? item
+      : { ...item, admiteAgregos: undefined },
   );
 
   /* Moneda elegida en el selector del menú: la carta se pinta convertida con
      la tasa del dueño. Solo afecta a lo que se ve; el carrito y el pedido por
      WhatsApp siguen con los precios originales, que son los que cobra. */
   const base = monedaBase(menuLista);
-  const convertibles = monedasVista(place.payments, configTasa).filter((m) => m !== base);
+  const convertibles = monedasVista(place.payments, configTasa).filter(
+    (m) => m !== base,
+  );
   const menuVista =
     monedaVista && configTasa
       ? menuLista.map((item) => {
@@ -248,7 +292,8 @@ function FichaContenido({
             de: conv(item.oferta.de),
             por: conv(item.oferta.por),
           };
-          if (price === null || (oferta && (!oferta.de || !oferta.por))) return item;
+          if (price === null || (oferta && (!oferta.de || !oferta.por)))
+            return item;
           return {
             ...item,
             price,
@@ -259,6 +304,29 @@ function FichaContenido({
       : menuLista;
   /* Con la carta convertida, la línea secundaria (USD↔CUP) sobraría. */
   const tasaCatalogo = monedaVista ? null : configTasa;
+
+  /* El modal siempre trabaja con la entrada original y la tasa del negocio:
+     aunque la carta esté convertida a otra moneda, el precio que se compara es
+     el que escribió el dueño. Además de las monedas que acepta, entran las que
+     de verdad aparecen en la carta (precios mixtos). */
+  const monedasMenu = [
+    ...new Set(menuLista.map((item) => item.currency)),
+  ].filter((moneda): moneda is MonedaVista =>
+    MONEDAS_VISTA.includes(moneda as MonedaVista),
+  );
+  const monedasModal: MonedaVista[] = MONEDAS_VISTA.filter(
+    (moneda) =>
+      moneda === base ||
+      convertibles.includes(moneda) ||
+      monedasMenu.includes(moneda),
+  );
+
+  function abrirProducto(item: PlaceMenu) {
+    const original =
+      menuLista.find((candidato) => candidato.id && candidato.id === item.id) ??
+      menuLista.find((candidato) => candidato.name === item.name);
+    setProductoAbierto(original ?? item);
+  }
 
   const titulo = tituloCatalogo(place.catalogoTitulo, place.tipoNegocio);
   const ofertas = place.ofertas ?? [];
@@ -364,18 +432,22 @@ function FichaContenido({
      larga; «Ver más» abre la descripción entera. */
   const corto = place.shortDescription?.trim() ?? "";
   const largo = place.description?.trim() || corto;
-  const introCorta = corto || (largo.length > 96 ? `${largo.slice(0, 96).trim()}…` : largo);
+  const introCorta =
+    corto || (largo.length > 96 ? `${largo.slice(0, 96).trim()}…` : largo);
   const hayMasIntro = largo !== introCorta;
 
   const direccion = unirPartes([place.address, place.barrio], ", ");
   const hayHorario = Boolean(place.horario || place.schedule?.trim());
   const reparto =
-    place.modulosActivos.includes("domicilio") && place.entrega && place.entrega.domicilio !== false
+    place.modulosActivos.includes("domicilio") &&
+    place.entrega &&
+    place.entrega.domicilio !== false
       ? place.entrega
       : null;
   const energia = etiquetaEnergia(place.energiaRespaldo);
   /* El rango escrito a mano manda; si no hay, se calcula de la carta. */
-  const presupuesto = place.priceLabel?.trim() || rangoPresupuesto(menuLista, base);
+  const presupuesto =
+    place.priceLabel?.trim() || rangoPresupuesto(menuLista, base);
   const pagos = place.payments.map(etiquetaPago);
   const servicios = [
     reparto && "A domicilio",
@@ -393,14 +465,26 @@ function FichaContenido({
      «Más», que abre la hoja con el resto. */
   const principal: ReactNode =
     menuLista.length > 0 ? (
-      <button type="button" onClick={() => irA("menu")} className={cn(BTN_PRI, "h-12 text-[15px]")}>
+      <button
+        type="button"
+        onClick={() => irA("menu")}
+        className={cn(BTN_PRI, "h-12 text-[15px]")}
+      >
         <ShoppingBag size={18} strokeWidth={1.8} />
         {carritoActivo ? COPY.pedir : titulo}
       </button>
     ) : place.reserva ? (
-      <ReservaWhatsApp reserva={place.reserva} negocioId={place.id} className="h-12 w-full rounded-full" />
+      <ReservaWhatsApp
+        reserva={place.reserva}
+        negocioId={place.id}
+        className="h-12 w-full rounded-full"
+      />
     ) : (
-      <button type="button" onClick={handleNavigate} className={cn(BTN_PRI, "h-12 text-[15px]")}>
+      <button
+        type="button"
+        onClick={handleNavigate}
+        className={cn(BTN_PRI, "h-12 text-[15px]")}
+      >
         <MapPin size={18} strokeWidth={1.8} />
         {COPY.comoLlegar}
       </button>
@@ -419,11 +503,19 @@ function FichaContenido({
       {COPY.whatsapp}
     </a>
   ) : place.phone ? (
-    <a href={`tel:${place.phone.replace(/\s+/g, "")}`} className={cn(BTN_SEC, "h-12 text-[15px]")}>
+    <a
+      href={`tel:${place.phone.replace(/\s+/g, "")}`}
+      className={cn(BTN_SEC, "h-12 text-[15px]")}
+    >
       {COPY.llamar}
     </a>
   ) : (
-    <button type="button" onClick={handleSave} aria-pressed={saved} className={cn(BTN_SEC, "h-12 text-[15px]")}>
+    <button
+      type="button"
+      onClick={handleSave}
+      aria-pressed={saved}
+      className={cn(BTN_SEC, "h-12 text-[15px]")}
+    >
       {saved ? COPY.guardado : COPY.guardar}
     </button>
   );
@@ -433,7 +525,9 @@ function FichaContenido({
       <div className="grid size-9 shrink-0 place-items-center rounded-2xl bg-destructive/10">
         <Clock size={18} strokeWidth={1.8} className="text-destructive" />
       </div>
-      <div className="text-small leading-snug text-ink">{place.closedMessage}</div>
+      <div className="text-small leading-snug text-ink">
+        {place.closedMessage}
+      </div>
     </div>
   );
 
@@ -448,7 +542,8 @@ function FichaContenido({
     />
   );
 
-  const filaHoja = "flex min-h-[52px] w-full items-center rounded-xl px-gap-xs text-left text-[15px] font-semibold text-ink transition-colors hover:bg-sand-deep";
+  const filaHoja =
+    "flex min-h-[52px] w-full items-center rounded-xl px-gap-xs text-left text-[15px] font-semibold text-ink transition-colors hover:bg-sand-deep";
 
   return (
     <div className={cn("min-h-dvh bg-sand-warm font-lv text-ink", className)}>
@@ -465,17 +560,32 @@ function FichaContenido({
             onVerFotos={fotos.length > 0 ? () => irA("fotos") : undefined}
           />
           <div className="safe-top pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-[14px]">
-            <button type="button" onClick={onBack} aria-label="Volver" className={BTN_PORTADA}>
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Volver"
+              className={BTN_PORTADA}
+            >
               <ArrowLeft size={20} strokeWidth={1.8} />
             </button>
             <div className="flex gap-gap-xs">
               <ThemeToggle className={BTN_PORTADA} />
               {onShare && (
-                <button type="button" onClick={onShare} aria-label={COPY.compartir} className={BTN_PORTADA}>
+                <button
+                  type="button"
+                  onClick={onShare}
+                  aria-label={COPY.compartir}
+                  className={BTN_PORTADA}
+                >
                   <Share2 size={18} strokeWidth={1.8} />
                 </button>
               )}
-              <button type="button" onClick={() => setHoja(true)} aria-label="Más acciones" className={BTN_PORTADA}>
+              <button
+                type="button"
+                onClick={() => setHoja(true)}
+                aria-label="Más acciones"
+                className={BTN_PORTADA}
+              >
                 <MoreHorizontal size={20} strokeWidth={1.8} />
               </button>
             </div>
@@ -495,7 +605,10 @@ function FichaContenido({
           />
           {estadoCocinaActual && !estadoCocinaActual.abierta && (
             <span className="mt-gap-xs inline-flex items-center gap-[7px] font-lv-display text-small font-semibold text-amber-700">
-              <span aria-hidden className="size-[7px] rounded-full bg-amber-500" />
+              <span
+                aria-hidden
+                className="size-[7px] rounded-full bg-amber-500"
+              />
               {estadoCocinaActual.texto}
             </span>
           )}
@@ -553,7 +666,9 @@ function FichaContenido({
                   onClick={() => setPestana(clave)}
                   className={cn(
                     "h-10 shrink-0 rounded-full px-gap-md font-lv-display text-[15px] font-semibold transition-colors duration-500 ease-outquint",
-                    activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75 hover:text-verde-600",
+                    activa
+                      ? "bg-verde-50 text-verde-700"
+                      : "text-ink-soft/75 hover:text-verde-600",
                   )}
                 >
                   {etiqueta}
@@ -589,7 +704,11 @@ function FichaContenido({
               <div className={cn(CARD, "gap-[14px]")}>
                 <div className="flex items-center justify-between">
                   <h2 className={H2}>Resumen</h2>
-                  <button type="button" onClick={() => irA("info")} className={LINK}>
+                  <button
+                    type="button"
+                    onClick={() => irA("info")}
+                    className={LINK}
+                  >
                     Ver todo
                   </button>
                 </div>
@@ -597,19 +716,29 @@ function FichaContenido({
                     horario completo en Información. */}
                 {direccion && <Fila Icono={MapPin}>{direccion}</Fila>}
                 {presupuesto && (
-                  <Fila Icono={Wallet}>Presupuesto estimado: {presupuesto}</Fila>
+                  <Fila Icono={Wallet}>
+                    Presupuesto estimado: {presupuesto}
+                  </Fila>
                 )}
                 {reparto && (
                   <Fila Icono={Truck}>
-                    A domicilio en {reparto.tiempo.min}–{reparto.tiempo.max} min · {textoEnvio(reparto.costo)}
+                    A domicilio en {reparto.tiempo.min}–{reparto.tiempo.max} min
+                    · {textoEnvio(reparto.costo)}
                   </Fila>
                 )}
-                {pagos.length > 0 && <Fila Icono={CreditCard}>Aceptan {pagos.join(", ")}</Fila>}
+                {pagos.length > 0 && (
+                  <Fila Icono={CreditCard}>Aceptan {pagos.join(", ")}</Fila>
+                )}
                 {energia && <Fila Icono={Zap}>{energia}</Fila>}
-                {(servicios.length > 0 || place.atributos.length > 0 || place.selloVerificado || place.topDelMes) && (
+                {(servicios.length > 0 ||
+                  place.atributos.length > 0 ||
+                  place.selloVerificado ||
+                  place.topDelMes) && (
                   <div className="flex flex-wrap gap-[6px] pt-[2px]">
                     {servicios.map((s) => (
-                      <span key={s} className={CHIP}>{s}</span>
+                      <span key={s} className={CHIP}>
+                        {s}
+                      </span>
                     ))}
                     <Distintivos
                       atributos={place.atributos}
@@ -621,7 +750,9 @@ function FichaContenido({
                 )}
                 {redes.length > 0 && (
                   <div className="flex items-center gap-gap-xs border-t border-ink/5 pt-[10px]">
-                    <span className="flex-1 text-small text-ink-soft/75">Síguelos</span>
+                    <span className="flex-1 text-small text-ink-soft/75">
+                      Síguelos
+                    </span>
                     {redes.map(({ red, href }) => {
                       const { label, Icono } = RED[red];
                       return (
@@ -633,7 +764,9 @@ function FichaContenido({
                           aria-label={label}
                           onClick={() =>
                             trackClientEvent(
-                              red === "website" ? "business_website_clicked" : "business_social_clicked",
+                              red === "website"
+                                ? "business_website_clicked"
+                                : "business_social_clicked",
                               { businessId: place.id },
                             )
                           }
@@ -654,6 +787,7 @@ function FichaContenido({
                   carrito={carritoActivo ? carrito : undefined}
                   onAgregar={carritoActivo ? agregarAlCarrito : undefined}
                   onVerTodo={() => irA("menu")}
+                  onVerProducto={abrirProducto}
                 />
               )}
 
@@ -661,7 +795,11 @@ function FichaContenido({
                 <section className="flex flex-col gap-[10px]">
                   <div className="flex items-center justify-between">
                     <h2 className={H2}>{COPY.galeria}</h2>
-                    <button type="button" onClick={() => irA("fotos")} className={LINK}>
+                    <button
+                      type="button"
+                      onClick={() => irA("fotos")}
+                      className={LINK}
+                    >
                       Ver las {fotos.length}
                     </button>
                   </div>
@@ -708,10 +846,13 @@ function FichaContenido({
               onQuitar={carritoActivo ? quitarDelCarrito : undefined}
               whatsappCita={whatsappCita}
               configTasa={tasaCatalogo}
+              onVerProducto={abrirProducto}
               monedas={
                 convertibles.length > 0 ? (
                   <div className="mb-gap-sm flex items-center gap-gap-xs">
-                    <span className="shrink-0 text-meta text-ink-soft/75">Precios en</span>
+                    <span className="shrink-0 text-meta text-ink-soft/75">
+                      Precios en
+                    </span>
                     <div className="flex min-w-0 gap-[2px] overflow-x-auto rounded-full border border-ink/5 bg-sand-deep p-[3px] [scrollbar-width:none]">
                       {[null, ...convertibles].map((m) => {
                         const activa = monedaVista === m;
@@ -723,7 +864,9 @@ function FichaContenido({
                             aria-pressed={activa}
                             className={cn(
                               "h-7 shrink-0 rounded-full px-gap-sm font-lv-display text-meta font-semibold",
-                              activa ? "bg-verde-50 text-verde-700" : "text-ink-soft/75",
+                              activa
+                                ? "bg-verde-50 text-verde-700"
+                                : "text-ink-soft/75",
                             )}
                           >
                             {m ? etiquetaPago(m) : etiquetaPago(base)}
@@ -741,7 +884,9 @@ function FichaContenido({
               Con sesión lleva el aviso de vuelta (ver `MarcaCarta`). */}
           {pestana === "menu" && menuLista.length > 0 && (
             <Link
-              href={userId ? `/m/${place.slug}?volver=home` : `/m/${place.slug}`}
+              href={
+                userId ? `/m/${place.slug}?volver=home` : `/m/${place.slug}`
+              }
               className="mx-auto inline-flex min-h-11 items-center gap-[6px] px-gap-sm font-lv-display text-small font-semibold text-ink-soft/75 underline-offset-4 transition-colors duration-500 ease-outquint hover:text-verde-700 hover:underline"
             >
               Ver carta online
@@ -776,7 +921,11 @@ function FichaContenido({
                     {COPY.verEnMapa}
                   </button>
                   <p className="text-[15px] leading-snug">{direccion}</p>
-                  <button type="button" onClick={handleNavigate} className={cn(BTN_SEC, "h-11 text-small")}>
+                  <button
+                    type="button"
+                    onClick={handleNavigate}
+                    className={cn(BTN_SEC, "h-11 text-small")}
+                  >
                     {COPY.comoLlegar}
                   </button>
                 </div>
@@ -793,7 +942,9 @@ function FichaContenido({
                     nowIso={nowIso}
                   />
                   {place.schedule?.trim() && (
-                    <p className="text-[15px] text-ink-soft/75">{place.schedule}</p>
+                    <p className="text-[15px] text-ink-soft/75">
+                      {place.schedule}
+                    </p>
                   )}
                 </div>
               )}
@@ -810,17 +961,27 @@ function FichaContenido({
               {configPedido?.fidelidad && (
                 <div className={CARD}>
                   <div className="flex items-center gap-[10px]">
-                    <Stamp size={20} strokeWidth={1.8} className="text-verde-600" />
+                    <Stamp
+                      size={20}
+                      strokeWidth={1.8}
+                      className="text-verde-600"
+                    />
                     <h3 className={H3}>{configPedido.fidelidad.nombre}</h3>
                   </div>
                   <div className="flex justify-between gap-[10px] text-small">
-                    <span className="text-ink-soft/75">{configPedido.fidelidad.metaSellos} sellos</span>
-                    <span className="font-semibold">{configPedido.fidelidad.premio}</span>
+                    <span className="text-ink-soft/75">
+                      {configPedido.fidelidad.metaSellos} sellos
+                    </span>
+                    <span className="font-semibold">
+                      {configPedido.fidelidad.premio}
+                    </span>
                   </div>
                 </div>
               )}
 
-              {(place.contact.whatsapp || place.phone || (place.reserva && !reservaEnPrincipal)) && (
+              {(place.contact.whatsapp ||
+                place.phone ||
+                (place.reserva && !reservaEnPrincipal)) && (
                 <div className={CARD}>
                   <h3 className={H3}>{COPY.contacto}</h3>
                   <div className="flex gap-gap-xs">
@@ -845,7 +1006,11 @@ function FichaContenido({
                     )}
                   </div>
                   {place.reserva && !reservaEnPrincipal && (
-                    <ReservaWhatsApp reserva={place.reserva} negocioId={place.id} className="w-full" />
+                    <ReservaWhatsApp
+                      reserva={place.reserva}
+                      negocioId={place.id}
+                      className="w-full"
+                    />
                   )}
                 </div>
               )}
@@ -863,20 +1028,33 @@ function FichaContenido({
                         rel="noopener noreferrer"
                         onClick={() =>
                           trackClientEvent(
-                            red === "website" ? "business_website_clicked" : "business_social_clicked",
+                            red === "website"
+                              ? "business_website_clicked"
+                              : "business_social_clicked",
                             { businessId: place.id },
                           )
                         }
-                        className={cn("flex min-h-14 items-center gap-gap-sm", i > 0 && "border-t border-ink/5")}
+                        className={cn(
+                          "flex min-h-14 items-center gap-gap-sm",
+                          i > 0 && "border-t border-ink/5",
+                        )}
                       >
                         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-verde-50 text-verde-600">
                           <Icono size={20} strokeWidth={1.8} />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
-                          <span className="text-[15px] font-semibold text-ink">{label}</span>
-                          <span className="truncate text-[13px] text-ink-soft/75">{textoRed(href)}</span>
+                          <span className="text-[15px] font-semibold text-ink">
+                            {label}
+                          </span>
+                          <span className="truncate text-[13px] text-ink-soft/75">
+                            {textoRed(href)}
+                          </span>
                         </span>
-                        <ChevronRight size={18} strokeWidth={1.8} className="shrink-0 text-ink-soft/75" />
+                        <ChevronRight
+                          size={18}
+                          strokeWidth={1.8}
+                          className="shrink-0 text-ink-soft/75"
+                        />
                       </a>
                     );
                   })}
@@ -889,14 +1067,18 @@ function FichaContenido({
                   {pagos.length > 0 && (
                     <div className="flex flex-wrap gap-[6px]">
                       {pagos.map((p, i) => (
-                        <span key={p} className={i === 0 ? CHIP_FUERTE : CHIP}>{p}</span>
+                        <span key={p} className={i === 0 ? CHIP_FUERTE : CHIP}>
+                          {p}
+                        </span>
                       ))}
                     </div>
                   )}
                   {servicios.length > 0 && (
                     <div className="flex flex-wrap gap-[6px]">
                       {servicios.map((s) => (
-                        <span key={s} className={CHIP}>{s}</span>
+                        <span key={s} className={CHIP}>
+                          {s}
+                        </span>
                       ))}
                     </div>
                   )}
@@ -913,20 +1095,41 @@ function FichaContenido({
 
       {/* ─── Hoja «Más acciones» ─── */}
       <Sheet open={hoja} onOpenChange={setHoja}>
-        <SheetContent side="bottom" className="mx-auto max-w-[440px] rounded-t-3xl px-gutter pb-gap-lg pt-gap-sm">
-          <div aria-hidden className="mx-auto mb-gap-xs h-[5px] w-10 rounded-full bg-ink/15" />
+        <SheetContent
+          side="bottom"
+          className="mx-auto max-w-[440px] rounded-t-3xl px-gutter pb-gap-lg pt-gap-sm"
+        >
+          <div
+            aria-hidden
+            className="mx-auto mb-gap-xs h-[5px] w-10 rounded-full bg-ink/15"
+          />
           <SheetTitle className="sr-only">Más acciones</SheetTitle>
           <div className="flex flex-col gap-[4px]">
             {onNavigate && (
-              <button type="button" onClick={() => { setHoja(false); handleNavigate(); }} className={filaHoja}>
+              <button
+                type="button"
+                onClick={() => {
+                  setHoja(false);
+                  handleNavigate();
+                }}
+                className={filaHoja}
+              >
                 {COPY.comoLlegar}
               </button>
             )}
-            <button type="button" onClick={handleSave} aria-pressed={saved} className={filaHoja}>
+            <button
+              type="button"
+              onClick={handleSave}
+              aria-pressed={saved}
+              className={filaHoja}
+            >
               {saved ? "Guardado en tus lugares" : "Guardar en mis lugares"}
             </button>
             {place.phone && place.contact.whatsapp && (
-              <a href={`tel:${place.phone.replace(/\s+/g, "")}`} className={filaHoja}>
+              <a
+                href={`tel:${place.phone.replace(/\s+/g, "")}`}
+                className={filaHoja}
+              >
                 {COPY.llamar}
               </a>
             )}
@@ -939,13 +1142,27 @@ function FichaContenido({
               />
             )}
             {onShare && (
-              <button type="button" onClick={() => { setHoja(false); onShare(); }} className={filaHoja}>
+              <button
+                type="button"
+                onClick={() => {
+                  setHoja(false);
+                  onShare();
+                }}
+                className={filaHoja}
+              >
                 {COPY.compartir}
               </button>
             )}
           </div>
         </SheetContent>
       </Sheet>
+
+      <ProductoModal
+        item={productoAbierto}
+        monedas={monedasModal}
+        configTasa={configTasa}
+        onClose={() => setProductoAbierto(null)}
+      />
 
       <ReviewDialog
         open={reviewOpen}

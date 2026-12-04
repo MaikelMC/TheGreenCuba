@@ -362,6 +362,46 @@ export function normalizarTexto(texto: string): string {
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
+/**
+ * La forma canónica de un nombre de producto para compararlo consigo mismo.
+ *
+ * Quita tildes, mayúsculas, signos y espacios de más, y descarta el carácter
+ * de reemplazo que deja una codificación rota («Caf�»). No se usa para pintar:
+ * la carta conserva la grafía del dueño; esto solo decide si dos entradas son
+ * la misma a efectos de duplicados y búsqueda.
+ */
+export function normalizarProducto(texto: string): string {
+  return normalizarTexto(texto ?? "")
+    .replace(/\uFFFD/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * La clave de identidad de un producto **dentro de un negocio**: nombre y
+ * categoría normalizados. Dos negocios pueden vender la misma pizza sin que
+ * eso sea un duplicado; por eso la clave no incluye el negocio y quien agrupa
+ * tiene que añadirlo al ámbito.
+ */
+export function claveProducto(
+  nombre: string,
+  categoria?: string | null,
+): string {
+  return `${normalizarProducto(nombre)}|${normalizarProducto(categoria ?? "")}`;
+}
+
+/**
+ * El slug público de un producto canónico: el nombre normalizado con guiones.
+ *
+ * Es estable mientras el nombre normalizado no cambie y sirve para agrupar
+ * ofertas del mismo producto en negocios distintos. No incluye el negocio: la
+ * página de producto es precisamente la comparación entre negocios.
+ */
+export function slugProducto(nombre: string): string {
+  return normalizarProducto(nombre).replace(/\s+/g, "-");
+}
+
 /* `TextEncoder` y no `Buffer`: este módulo también se importa en el navegador. */
 const BYTES = new TextEncoder();
 

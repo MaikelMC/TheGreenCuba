@@ -16,13 +16,30 @@ import {
   Utensils,
   type LucideIcon,
 } from "lucide-react";
-import { cn, formatMenuPrice, menuTagFallback, menuTagStyles } from "@/lib/utils";
+import {
+  cn,
+  formatMenuPrice,
+  menuTagFallback,
+  menuTagStyles,
+} from "@/lib/utils";
 import { estaAgotado, separarAgotados } from "@/lib/disponibilidad";
 import { preciosDeItem, type ConfigTasa } from "@/lib/precios";
 import { iconoDeProducto } from "@/lib/ficha/iconos-producto";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
 import type { PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
-import { familiaDe, type EspecialDelDia, type ExistenciasModo, type MenuCategoria, type ModuloFicha, type TipoNegocio } from "@/lib/ficha/tipos";
+import {
+  AbrirProductoProvider,
+  useAbrirProducto,
+  type AbrirProducto,
+} from "./producto-modal";
+import {
+  familiaDe,
+  type EspecialDelDia,
+  type ExistenciasModo,
+  type MenuCategoria,
+  type ModuloFicha,
+  type TipoNegocio,
+} from "@/lib/ficha/tipos";
 import { ordenarCategorias, COPY } from "@/config/ficha";
 
 /* ── Tokens de estilo compartidos ─────────────────────────────────────── */
@@ -30,7 +47,8 @@ import { ordenarCategorias, COPY } from "@/config/ficha";
 const CHIP =
   "h-10 shrink-0 whitespace-nowrap px-gap-md rounded-full border font-lv-display text-small font-semibold cursor-pointer transition duration-300";
 const CHIP_ON = "bg-verde-50 border-verde-200 text-verde-700";
-const CHIP_OFF = "bg-white border-ink/15 text-ink hover:border-verde-300 hover:text-verde-600";
+const CHIP_OFF =
+  "bg-white border-ink/15 text-ink hover:border-verde-300 hover:text-verde-600";
 
 const AGOTADO_LABEL = "text-[12px] font-bold text-[#8A2F1F]";
 
@@ -67,6 +85,36 @@ export function SinFoto({
     >
       <Icono size={size} strokeWidth={1.5} />
     </div>
+  );
+}
+
+/**
+ * La foto de un producto como disparador del modal.
+ *
+ * Si no hay modal disponible (por ejemplo una vista previa sin ficha), se pinta
+ * el mismo bloque sin botón: la foto nunca deja de verse.
+ */
+function FotoProducto({
+  item,
+  className,
+  children,
+}: {
+  item: PlaceMenu;
+  className?: string;
+  children: ReactNode;
+}) {
+  const abrir = useAbrirProducto();
+  if (!abrir) return <div className={className}>{children}</div>;
+
+  return (
+    <button
+      type="button"
+      onClick={() => abrir(item)}
+      aria-label={`Ver ${item.name}`}
+      className={cn("block cursor-zoom-in text-left", className)}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -110,10 +158,18 @@ export function formatPrecioItem(item: PlaceMenu): string {
   return item.tipoPrecio === "desde" ? `Desde ${raw}` : raw;
 }
 
-function stockTexto(item: PlaceMenu, modo: ExistenciasModo): string | undefined {
+function stockTexto(
+  item: PlaceMenu,
+  modo: ExistenciasModo,
+): string | undefined {
   if (modo === "ninguna") return undefined;
   if (estaAgotado(item)) return undefined;
-  if (modo === "pocas" && item.stock !== undefined && item.stock > 0 && item.stock < 5)
+  if (
+    modo === "pocas" &&
+    item.stock !== undefined &&
+    item.stock > 0 &&
+    item.stock < 5
+  )
     return COPY.pocas;
   if (modo === "exacta" && item.stock !== undefined && item.stock > 0)
     return COPY.quedan(item.stock);
@@ -162,10 +218,16 @@ export function BtnCarrito({
           qty > 0
             ? "border border-verde-400 bg-verde-400 text-verde-950 hover:bg-verde-300"
             : "bg-verde-400 text-verde-950 hover:bg-verde-300",
-          size === "sm" ? "h-8 px-[10px] text-meta" : "h-11 px-[14px] text-small",
+          size === "sm"
+            ? "h-8 px-[10px] text-meta"
+            : "h-11 px-[14px] text-small",
         )}
       >
-        <ShoppingCart size={size === "sm" ? 14 : 17} strokeWidth={2} className="shrink-0" />
+        <ShoppingCart
+          size={size === "sm" ? 14 : 17}
+          strokeWidth={2}
+          className="shrink-0"
+        />
         {qty > 0 ? `En tu pedido · ${qty}` : "Añadir"}
       </button>
     );
@@ -180,10 +242,16 @@ export function BtnCarrito({
         aria-label={`Añadir ${item.name} al pedido`}
         className={cn(
           "inline-flex shrink-0 items-center justify-center gap-[6px] rounded-full bg-verde-400 font-lv-display font-semibold text-verde-950 transition-colors duration-300 hover:bg-verde-300 active:scale-95",
-          size === "sm" ? "h-8 px-[10px] text-meta" : "h-11 px-[14px] text-small",
+          size === "sm"
+            ? "h-8 px-[10px] text-meta"
+            : "h-11 px-[14px] text-small",
         )}
       >
-        <ShoppingCart size={size === "sm" ? 14 : 17} strokeWidth={2} className="shrink-0" />
+        <ShoppingCart
+          size={size === "sm" ? 14 : 17}
+          strokeWidth={2}
+          className="shrink-0"
+        />
         Añadir
       </button>
     );
@@ -269,10 +337,10 @@ function FilaConFoto({
       )}
     >
       {/* Miniatura — siempre presente; sin foto, un icono según el producto */}
-      <div
+      <FotoProducto
+        item={item}
         className={cn(
-          "relative shrink-0 overflow-hidden rounded-[12px] bg-sand-deep",
-          "size-14",
+          "relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-sand-deep",
         )}
       >
         {tieneFoto ? (
@@ -287,7 +355,7 @@ function FilaConFoto({
         ) : (
           <SinFoto nombre={item.name} className={cn(agotado && "grayscale")} />
         )}
-      </div>
+      </FotoProducto>
 
       {/* Texto */}
       <div className="min-w-0 flex-1">
@@ -311,7 +379,9 @@ function FilaConFoto({
             {item.description}
           </p>
         )}
-        {item.admiteAgregos && !agotado && <MarcaAgregos className="mt-[2px]" />}
+        {item.admiteAgregos && !agotado && (
+          <MarcaAgregos className="mt-[2px]" />
+        )}
         {precio && !agotado && (
           <>
             <p className="mt-[2px] font-lv-display text-small font-semibold text-ink">
@@ -329,7 +399,9 @@ function FilaConFoto({
               )}
             </p>
             {(() => {
-              const src = item.oferta ? { price: item.oferta.por, currency: item.currency } : item;
+              const src = item.oferta
+                ? { price: item.oferta.por, currency: item.currency }
+                : item;
               const { secundario } = preciosDeItem(src, configTasa);
               return secundario ? (
                 <span className="mt-[2px] block tabular-nums text-[13px] leading-none text-ink-soft/60">
@@ -388,7 +460,10 @@ function FilaTexto({
           igual que en la vista de domicilio. Sin foto va un icono según el
           producto: muchos platos no la tienen y un cuadro vacío se leería como
           algo roto. `sizes` en 56 px: no crece. */}
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-sand-deep">
+      <FotoProducto
+        item={item}
+        className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-sand-deep"
+      >
         {item.image ? (
           <Image
             src={item.image}
@@ -405,7 +480,7 @@ function FilaTexto({
             className={cn(agotado && "grayscale")}
           />
         )}
-      </div>
+      </FotoProducto>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-[5px]">
@@ -424,9 +499,13 @@ function FilaTexto({
           )}
         </div>
         {item.description && (
-          <p className="truncate text-[13px] text-[#5B6660]">{item.description}</p>
+          <p className="truncate text-[13px] text-[#5B6660]">
+            {item.description}
+          </p>
         )}
-        {item.admiteAgregos && !agotado && <MarcaAgregos className="mt-[2px]" />}
+        {item.admiteAgregos && !agotado && (
+          <MarcaAgregos className="mt-[2px]" />
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-gap-sm">
@@ -492,7 +571,10 @@ function Paginador({
       </button>
 
       {/* Los puntos de la demo: el de la página actual se estira. */}
-      <span className="flex items-center gap-[6px]" aria-label={`Página ${pagina + 1} de ${total}`}>
+      <span
+        className="flex items-center gap-[6px]"
+        aria-label={`Página ${pagina + 1} de ${total}`}
+      >
         {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
@@ -570,8 +652,10 @@ function GrupoTexto({
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.1}
             onDragEnd={(_, info) => {
-              if (info.offset.x < -50 || info.velocity.x < -400) irA(actual + 1);
-              else if (info.offset.x > 50 || info.velocity.x > 400) irA(actual - 1);
+              if (info.offset.x < -50 || info.velocity.x < -400)
+                irA(actual + 1);
+              else if (info.offset.x > 50 || info.velocity.x > 400)
+                irA(actual - 1);
             }}
             className="px-gap-md"
           >
@@ -601,7 +685,9 @@ function GrupoTexto({
 }
 
 function DestacadosScroll({ items }: { items: PlaceMenu[] }) {
-  const destacados = items.filter((i) => i.destacado && i.image && !estaAgotado(i));
+  const destacados = items.filter(
+    (i) => i.destacado && i.image && !estaAgotado(i),
+  );
   if (destacados.length === 0) return null;
 
   return (
@@ -615,7 +701,7 @@ function DestacadosScroll({ items }: { items: PlaceMenu[] }) {
             key={item.id ?? item.name}
             className="w-[140px] shrink-0 overflow-hidden rounded-[16px] border border-[#E4E1D8] bg-white"
           >
-            <div className="relative h-[100px] w-full">
+            <FotoProducto item={item} className="relative h-[100px] w-full">
               <Image
                 src={item.image!}
                 alt={item.name}
@@ -624,7 +710,7 @@ function DestacadosScroll({ items }: { items: PlaceMenu[] }) {
                 className="object-cover"
                 loading="lazy"
               />
-            </div>
+            </FotoProducto>
             <div className="p-[8px]">
               <p className="truncate font-lv-display text-[13px] font-bold text-[#1C2620]">
                 {item.name}
@@ -670,7 +756,10 @@ function TarjetaCuadricula({
         agotado && "opacity-60",
       )}
     >
-      <div className="relative mb-[6px] aspect-square w-full overflow-hidden rounded-[10px]">
+      <FotoProducto
+        item={item}
+        className="relative mb-[6px] aspect-square w-full overflow-hidden rounded-[10px]"
+      >
         {tieneFoto ? (
           <Image
             src={item.image!}
@@ -688,7 +777,7 @@ function TarjetaCuadricula({
             className={cn(agotado && "grayscale")}
           />
         )}
-      </div>
+      </FotoProducto>
       <p className="line-clamp-2 font-lv-display text-[13px] font-bold leading-snug text-[#1C2620]">
         {item.name}
       </p>
@@ -739,7 +828,8 @@ function FilaServicio({
     .filter(Boolean)
     .join(" · ");
 
-  const href = whatsappCita && !agotado ? hrefCitaItem(whatsappCita, item) : null;
+  const href =
+    whatsappCita && !agotado ? hrefCitaItem(whatsappCita, item) : null;
 
   return (
     <div
@@ -751,7 +841,10 @@ function FilaServicio({
       {/* La foto del servicio le da atractivo a la ficha igual que la carta.
           Sin foto va el cuadro con un icono sugerente, como el resto de vistas.
           Genérico `Sparkles`: un servicio no tiene icono de plato que le pegue. */}
-      <div className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-sand-deep">
+      <FotoProducto
+        item={item}
+        className="relative size-14 shrink-0 overflow-hidden rounded-[12px] bg-sand-deep"
+      >
         {item.image ? (
           <Image
             src={item.image}
@@ -769,14 +862,12 @@ function FilaServicio({
             className={cn(agotado && "grayscale")}
           />
         )}
-      </div>
+      </FotoProducto>
       <div className="min-w-0 flex-1">
         <p className="truncate font-lv-display text-[15px] font-bold text-[#1C2620]">
           {item.name}
         </p>
-        {detalle && (
-          <p className="text-[13px] text-[#5B6660]">{detalle}</p>
-        )}
+        {detalle && <p className="text-[13px] text-[#5B6660]">{detalle}</p>}
         {(() => {
           const { secundario } = preciosDeItem(item, configTasa);
           return secundario ? (
@@ -807,7 +898,9 @@ function FilaServicio({
 /* ── Especial del día (cafetería) ────────────────────────────────────── */
 
 function EspecialBanner({ especial }: { especial: EspecialDelDia }) {
-  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Havana" }).format(new Date());
+  const hoy = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Havana",
+  }).format(new Date());
   if (especial.hasta < hoy) return null;
 
   return (
@@ -878,11 +971,27 @@ function GrupoAgotados({
 
     const contenido = visibles.map((item) =>
       vista === "servicios" ? (
-        <FilaServicio key={item.id ?? item.name} item={item} whatsappCita={whatsappCita} agotado configTasa={configTasa} />
+        <FilaServicio
+          key={item.id ?? item.name}
+          item={item}
+          whatsappCita={whatsappCita}
+          agotado
+          configTasa={configTasa}
+        />
       ) : vista === "lista_foto" ? (
-        <FilaConFoto key={item.id ?? item.name} item={item} agotado configTasa={configTasa} />
+        <FilaConFoto
+          key={item.id ?? item.name}
+          item={item}
+          agotado
+          configTasa={configTasa}
+        />
       ) : (
-        <FilaTexto key={item.id ?? item.name} item={item} agotado configTasa={configTasa} />
+        <FilaTexto
+          key={item.id ?? item.name}
+          item={item}
+          agotado
+          configTasa={configTasa}
+        />
       ),
     );
 
@@ -900,8 +1009,10 @@ function GrupoAgotados({
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.1}
             onDragEnd={(_, info) => {
-              if (info.offset.x < -50 || info.velocity.x < -400) irA(paginaActual + 1);
-              else if (info.offset.x > 50 || info.velocity.x > 400) irA(paginaActual - 1);
+              if (info.offset.x < -50 || info.velocity.x < -400)
+                irA(paginaActual + 1);
+              else if (info.offset.x > 50 || info.velocity.x > 400)
+                irA(paginaActual - 1);
             }}
             className="px-gap-md"
           >
@@ -994,6 +1105,7 @@ export function Catalogo({
   onQuitar,
   whatsappCita,
   configTasa = null,
+  onVerProducto,
   className,
 }: {
   items: PlaceMenu[];
@@ -1011,6 +1123,8 @@ export function Catalogo({
   onQuitar?: (id: string) => void;
   whatsappCita?: string;
   configTasa?: ConfigTasa | null;
+  /** Abre la ficha del producto en el modal de la ficha. */
+  onVerProducto?: AbrirProducto;
   className?: string;
 }) {
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -1021,7 +1135,9 @@ export function Catalogo({
   const vista = determinarVista(tipoNegocio, modulosActivos);
 
   /* Categorías ordenadas */
-  const estructuradas = ordenarCategorias(categoriasProp ?? []).map((c) => c.nombre);
+  const estructuradas = ordenarCategorias(categoriasProp ?? []).map(
+    (c) => c.nombre,
+  );
   const autodetectadas: string[] = [];
   for (const item of items) {
     const c = item.category?.trim();
@@ -1067,216 +1183,237 @@ export function Catalogo({
   const conCarrito = Boolean(carrito && onAgregar && onQuitar);
 
   return (
-    <section className={cn("min-w-0", className)}>
-      {/* Cabecera, como la demo: título y cuántos productos hay hoy. Los
+    <AbrirProductoProvider abrir={onVerProducto}>
+      <section className={cn("min-w-0", className)}>
+        {/* Cabecera, como la demo: título y cuántos productos hay hoy. Los
           agotados van plegados al final, con su número. */}
-      <div className="mb-gap-sm flex items-baseline justify-between gap-gap-xs">
-        <h2 className="font-lv-display text-[20px] font-semibold text-ink">{titulo}</h2>
-        <span className="text-meta text-ink-soft/75">
-          {disponibles.length} disponibles
-        </span>
-      </div>
-
-      {monedas}
-
-      {/* "Actualizado hace X" — tienda */}
-      {vista === "cuadricula" && actualizadoHace && (
-        <p className="mb-gap-sm text-[12px] text-[#5B6660]">
-          Precios y existencias actualizados {actualizadoHace}
-        </p>
-      )}
-
-      {/* Especial del día — cafetería */}
-      {vista === "lista_texto" && especialDia && (
-        <EspecialBanner especial={especialDia} />
-      )}
-
-      {/* Destacados — cafetería */}
-      {vista === "lista_texto" && <DestacadosScroll items={items} />}
-
-      {/* Buscador — tienda */}
-      {vista === "cuadricula" && (
-        <div className="relative mb-gap-md">
-          <Search
-            size={16}
-            strokeWidth={1.8}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft/50 pointer-events-none"
-          />
-          <input
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar productos…"
-            className="h-11 w-full rounded-xl border border-ink/10 bg-white pl-10 pr-4 font-lv text-small text-ink outline-none transition-colors focus:border-verde-400"
-          />
+        <div className="mb-gap-sm flex items-baseline justify-between gap-gap-xs">
+          <h2 className="font-lv-display text-[20px] font-semibold text-ink">
+            {titulo}
+          </h2>
+          <span className="text-meta text-ink-soft/75">
+            {disponibles.length} disponibles
+          </span>
         </div>
-      )}
 
-      {/* Chips de categoría */}
-      <ChipsCategorias
-        categorias={todasLasCategorias}
-        filtro={filtro}
-        onChange={(v) => { setFiltro(v); setPaginaFoto(0); }}
-      />
+        {monedas}
 
-      {/* Todo agotado */}
-      {todoAgotado && (
-        <div className="mb-gap-md rounded-xl border border-ink/5 bg-sand-warm px-gap-md py-gap-sm">
-          <p className="text-[13px] text-[#5B6660]">
-            Hoy no queda nada disponible. Vuelve a consultar más tarde.
+        {/* "Actualizado hace X" — tienda */}
+        {vista === "cuadricula" && actualizadoHace && (
+          <p className="mb-gap-sm text-[12px] text-[#5B6660]">
+            Precios y existencias actualizados {actualizadoHace}
           </p>
-        </div>
-      )}
+        )}
 
-      {/* ─── Contenido por vista ───────────────────────────────────────── */}
+        {/* Especial del día — cafetería */}
+        {vista === "lista_texto" && especialDia && (
+          <EspecialBanner especial={especialDia} />
+        )}
 
-      {vista === "lista_foto" && (() => {
-        const totalPaginas = Math.max(1, Math.ceil(filtradosDisp.length / PAGE_FOTO));
-        const paginaActual = Math.min(paginaFoto, totalPaginas - 1);
-        const visiblesFoto = filtradosDisp.slice(
-          paginaActual * PAGE_FOTO,
-          (paginaActual + 1) * PAGE_FOTO,
-        );
-        const irA = (siguiente: number) =>
-          setPaginaFoto(Math.max(0, Math.min(totalPaginas - 1, siguiente)));
+        {/* Destacados — cafetería */}
+        {vista === "lista_texto" && <DestacadosScroll items={items} />}
 
-        return (
-          <>
-            <div className="relative overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white">
-              <AnimatePresence initial={false} mode="popLayout" custom={paginaActual}>
-                <motion.div
-                  key={paginaActual}
-                  initial={{ opacity: 0, x: 40 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -40 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  drag={totalPaginas > 1 ? "x" : false}
-                  dragDirectionLock
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.1}
-                  onDragEnd={(_, info) => {
-                    if (info.offset.x < -50 || info.velocity.x < -400)
-                      irA(paginaActual + 1);
-                    else if (info.offset.x > 50 || info.velocity.x > 400)
-                      irA(paginaActual - 1);
-                  }}
-                  className="px-gap-md"
-                >
-                  {filtradosDisp.length === 0 && !todoAgotado && (
-                    <p className="py-gap-md text-[13px] text-ink-soft/60">
-                      No hay productos en esta categoría.
-                    </p>
-                  )}
-                  {visiblesFoto.map((item) => (
-                    <FilaConFoto
-                      key={item.id ?? item.name}
-                      item={item}
-                      carrito={conCarrito ? carrito : undefined}
-                      onAgregar={conCarrito ? onAgregar : undefined}
-                      onQuitar={conCarrito ? onQuitar : undefined}
-                      agotado={false}
-                      configTasa={configTasa}
-                    />
-                  ))}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            <Paginador
-              pagina={paginaActual}
-              total={totalPaginas}
-              onChange={irA}
-              etiqueta="la carta"
+        {/* Buscador — tienda */}
+        {vista === "cuadricula" && (
+          <div className="relative mb-gap-md">
+            <Search
+              size={16}
+              strokeWidth={1.8}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft/50 pointer-events-none"
             />
-          </>
-        );
-      })()}
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar productos…"
+              className="h-11 w-full rounded-xl border border-ink/10 bg-white pl-10 pr-4 font-lv text-small text-ink outline-none transition-colors focus:border-verde-400"
+            />
+          </div>
+        )}
 
-      {vista === "lista_texto" && (() => {
-        /* Agrupa por categoría manteniendo el orden de todasLasCategorias.
+        {/* Chips de categoría */}
+        <ChipsCategorias
+          categorias={todasLasCategorias}
+          filtro={filtro}
+          onChange={(v) => {
+            setFiltro(v);
+            setPaginaFoto(0);
+          }}
+        />
+
+        {/* Todo agotado */}
+        {todoAgotado && (
+          <div className="mb-gap-md rounded-xl border border-ink/5 bg-sand-warm px-gap-md py-gap-sm">
+            <p className="text-[13px] text-[#5B6660]">
+              Hoy no queda nada disponible. Vuelve a consultar más tarde.
+            </p>
+          </div>
+        )}
+
+        {/* ─── Contenido por vista ───────────────────────────────────────── */}
+
+        {vista === "lista_foto" &&
+          (() => {
+            const totalPaginas = Math.max(
+              1,
+              Math.ceil(filtradosDisp.length / PAGE_FOTO),
+            );
+            const paginaActual = Math.min(paginaFoto, totalPaginas - 1);
+            const visiblesFoto = filtradosDisp.slice(
+              paginaActual * PAGE_FOTO,
+              (paginaActual + 1) * PAGE_FOTO,
+            );
+            const irA = (siguiente: number) =>
+              setPaginaFoto(Math.max(0, Math.min(totalPaginas - 1, siguiente)));
+
+            return (
+              <>
+                <div className="relative overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white">
+                  <AnimatePresence
+                    initial={false}
+                    mode="popLayout"
+                    custom={paginaActual}
+                  >
+                    <motion.div
+                      key={paginaActual}
+                      initial={{ opacity: 0, x: 40 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -40 }}
+                      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                      drag={totalPaginas > 1 ? "x" : false}
+                      dragDirectionLock
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.1}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -50 || info.velocity.x < -400)
+                          irA(paginaActual + 1);
+                        else if (info.offset.x > 50 || info.velocity.x > 400)
+                          irA(paginaActual - 1);
+                      }}
+                      className="px-gap-md"
+                    >
+                      {filtradosDisp.length === 0 && !todoAgotado && (
+                        <p className="py-gap-md text-[13px] text-ink-soft/60">
+                          No hay productos en esta categoría.
+                        </p>
+                      )}
+                      {visiblesFoto.map((item) => (
+                        <FilaConFoto
+                          key={item.id ?? item.name}
+                          item={item}
+                          carrito={conCarrito ? carrito : undefined}
+                          onAgregar={conCarrito ? onAgregar : undefined}
+                          onQuitar={conCarrito ? onQuitar : undefined}
+                          agotado={false}
+                          configTasa={configTasa}
+                        />
+                      ))}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                <Paginador
+                  pagina={paginaActual}
+                  total={totalPaginas}
+                  onChange={irA}
+                  etiqueta="la carta"
+                />
+              </>
+            );
+          })()}
+
+        {vista === "lista_texto" &&
+          (() => {
+            /* Agrupa por categoría manteniendo el orden de todasLasCategorias.
            Los sin categoría van en un grupo al final. */
-        const sinFiltroDeCategoria = filtradosDisp;
-        const gruposOrdenados: Array<{ cat: string | null; items: PlaceMenu[] }> =
-          todasLasCategorias.length > 1
-            ? todasLasCategorias
-                .map((cat) => ({
-                  cat: cat as string | null,
-                  items: sinFiltroDeCategoria.filter(
-                    (i) => i.category?.trim() === cat,
-                  ),
-                }))
-                .filter((g) => g.items.length > 0)
-            : [{ cat: null, items: sinFiltroDeCategoria }];
+            const sinFiltroDeCategoria = filtradosDisp;
+            const gruposOrdenados: Array<{
+              cat: string | null;
+              items: PlaceMenu[];
+            }> =
+              todasLasCategorias.length > 1
+                ? todasLasCategorias
+                    .map((cat) => ({
+                      cat: cat as string | null,
+                      items: sinFiltroDeCategoria.filter(
+                        (i) => i.category?.trim() === cat,
+                      ),
+                    }))
+                    .filter((g) => g.items.length > 0)
+                : [{ cat: null, items: sinFiltroDeCategoria }];
 
-        const sinCat = sinFiltroDeCategoria.filter((i) => !i.category?.trim());
-        if (sinCat.length > 0 && todasLasCategorias.length > 1) {
-          gruposOrdenados.push({ cat: null, items: sinCat });
-        }
+            const sinCat = sinFiltroDeCategoria.filter(
+              (i) => !i.category?.trim(),
+            );
+            if (sinCat.length > 0 && todasLasCategorias.length > 1) {
+              gruposOrdenados.push({ cat: null, items: sinCat });
+            }
 
-        return (
-          <div className="flex flex-col gap-gap-md">
-            {gruposOrdenados.map((grupo) => (
-              <GrupoTexto
-                key={grupo.cat ?? "__sin__"}
-                cat={grupo.cat}
-                items={grupo.items}
-                carrito={conCarrito ? carrito : undefined}
-                onAgregar={conCarrito ? onAgregar : undefined}
-                onQuitar={conCarrito ? onQuitar : undefined}
+            return (
+              <div className="flex flex-col gap-gap-md">
+                {gruposOrdenados.map((grupo) => (
+                  <GrupoTexto
+                    key={grupo.cat ?? "__sin__"}
+                    cat={grupo.cat}
+                    items={grupo.items}
+                    carrito={conCarrito ? carrito : undefined}
+                    onAgregar={conCarrito ? onAgregar : undefined}
+                    onQuitar={conCarrito ? onQuitar : undefined}
+                    configTasa={configTasa}
+                  />
+                ))}
+              </div>
+            );
+          })()}
+
+        {vista === "cuadricula" && (
+          <div className="grid grid-cols-2 gap-[10px]">
+            {filtradosDisp.map((item) => (
+              <TarjetaCuadricula
+                key={item.id ?? item.name}
+                item={item}
+                existenciasModo={existenciasModo}
+                agotado={false}
+                configTasa={configTasa}
+              />
+            ))}
+            {filtradosDisp.length === 0 && !todoAgotado && (
+              <p className="col-span-2 py-gap-md text-[13px] text-ink-soft/60">
+                Sin resultados para «{busqueda}».
+              </p>
+            )}
+          </div>
+        )}
+
+        {vista === "servicios" && (
+          <div className="overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white px-gap-md">
+            {filtradosDisp.map((item) => (
+              <FilaServicio
+                key={item.id ?? item.name}
+                item={item}
+                whatsappCita={whatsappCita}
+                agotado={false}
                 configTasa={configTasa}
               />
             ))}
           </div>
-        );
-      })()}
+        )}
 
-      {vista === "cuadricula" && (
-        <div className="grid grid-cols-2 gap-[10px]">
-          {filtradosDisp.map((item) => (
-            <TarjetaCuadricula
-              key={item.id ?? item.name}
-              item={item}
-              existenciasModo={existenciasModo}
-              agotado={false}
-              configTasa={configTasa}
-            />
-          ))}
-          {filtradosDisp.length === 0 && !todoAgotado && (
-            <p className="col-span-2 py-gap-md text-[13px] text-ink-soft/60">
-              Sin resultados para «{busqueda}».
-            </p>
-          )}
-        </div>
-      )}
+        {/* Grupo de agotados — siempre al final */}
+        <GrupoAgotados
+          items={agotados}
+          vista={vista}
+          existenciasModo={existenciasModo}
+          whatsappCita={whatsappCita}
+          configTasa={configTasa}
+        />
 
-      {vista === "servicios" && (
-        <div className="overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white px-gap-md">
-          {filtradosDisp.map((item) => (
-            <FilaServicio
-              key={item.id ?? item.name}
-              item={item}
-              whatsappCita={whatsappCita}
-              agotado={false}
-              configTasa={configTasa}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Grupo de agotados — siempre al final */}
-      <GrupoAgotados
-        items={agotados}
-        vista={vista}
-        existenciasModo={existenciasModo}
-        whatsappCita={whatsappCita}
-        configTasa={configTasa}
-      />
-
-      {/* "Actualizado hace X" — no tienda (tienda lo muestra arriba) */}
-      {vista !== "cuadricula" && actualizadoHace && (
-        <p className="mt-gap-sm text-right font-lv-display text-meta text-ink-soft/50">
-          {COPY.actualizadoHace} {actualizadoHace}
-        </p>
-      )}
-    </section>
+        {/* "Actualizado hace X" — no tienda (tienda lo muestra arriba) */}
+        {vista !== "cuadricula" && actualizadoHace && (
+          <p className="mt-gap-sm text-right font-lv-display text-meta text-ink-soft/50">
+            {COPY.actualizadoHace} {actualizadoHace}
+          </p>
+        )}
+      </section>
+    </AbrirProductoProvider>
   );
 }

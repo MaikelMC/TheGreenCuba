@@ -11,6 +11,8 @@ import {
   fichaPath,
   idDeFichaAntigua,
   itemListJsonLd,
+  menuJsonLd,
+  menuUrl,
   monedasAceptadas,
   placeJsonLd,
   provinceCategoryPath,
@@ -144,6 +146,109 @@ test("LocalBusiness de una ficha: URL legible, dirección, geo y monedas", () =>
   assert.equal(ld.currenciesAccepted, "CUP, USD");
   /* Sin reseñas reales no hay nota. */
   assert.equal(ld.aggregateRating, undefined);
+});
+
+test("el menú emite Menu, secciones y MenuItem con Offer", () => {
+  const base = devPlace();
+  const place = {
+    ...base,
+    menu: [
+      {
+        name: "Café de la casa",
+        description: "Tostado aquí.",
+        price: "150",
+        currency: "CUP",
+        category: "Cafés",
+        image: "/menu/cafe.jpg",
+      },
+      {
+        name: "Sándwich",
+        description: "Pan fresco.",
+        price: "2.50",
+        currency: "MLC",
+        category: "Para picar",
+        disponibilidad: "agotado" as const,
+        agotadoHasta: null,
+      },
+      {
+        name: "Combo",
+        description: "",
+        price: "3–5 USD",
+        currency: "USD",
+        category: "Para picar",
+      },
+      {
+        name: "A consultar",
+        description: "",
+        price: "",
+        currency: "CUP",
+        tipoPrecio: "consultar" as const,
+      },
+      {
+        name: "Secreto",
+        description: "",
+        price: "999",
+        currency: "CUP",
+        oculto: true,
+      },
+      {
+        name: "Agua",
+        description: "",
+        price: "1",
+        currency: "USD",
+      },
+    ],
+  };
+
+  const ld = menuJsonLd(place, place.menu);
+  assert.equal(ld["@type"], "Menu");
+  assert.equal(ld.url, menuUrl(place.slug));
+  assert.equal(ld.name, `Menú de ${place.name}`);
+
+  const secciones = ld.hasMenuSection as {
+    name: string;
+    hasMenuItem: Record<string, unknown>[];
+  }[];
+  const cafes = secciones.find((seccion) => seccion.name === "Cafés");
+  assert.ok(cafes);
+  assert.equal(cafes.hasMenuItem.length, 1);
+
+  const cafe = cafes.hasMenuItem[0] as Record<string, unknown>;
+  assert.equal(cafe["@type"], "MenuItem");
+  assert.equal(cafe.name, "Café de la casa");
+  assert.equal(cafe.image, absoluteUrl("/menu/cafe.jpg"));
+  const ofertaCafe = cafe.offers as Record<string, unknown>;
+  assert.equal(ofertaCafe.price, 150);
+  assert.equal(ofertaCafe.priceCurrency, "CUP");
+  assert.equal(ofertaCafe.availability, "https://schema.org/InStock");
+
+  const paraPicar = secciones.find((seccion) => seccion.name === "Para picar");
+  assert.ok(paraPicar);
+  const sandwich = paraPicar.hasMenuItem.find((item) => item.name === "Sándwich") as Record<
+    string,
+    unknown
+  >;
+  const ofertaSandwich = sandwich.offers as Record<string, unknown>;
+  assert.equal(ofertaSandwich.priceCurrency, "USD");
+  assert.equal(ofertaSandwich.availability, "https://schema.org/SoldOut");
+
+  const combo = paraPicar.hasMenuItem.find((item) => item.name === "Combo") as Record<
+    string,
+    unknown
+  >;
+  const ofertaCombo = combo.offers as Record<string, unknown>;
+  const especificacion = ofertaCombo.priceSpecification as Record<string, unknown>;
+  assert.equal(especificacion.minPrice, 3);
+  assert.equal(especificacion.maxPrice, 5);
+
+  assert.ok(!JSON.stringify(ld).includes("Secreto"));
+  const sueltos = ld.hasMenuItem as Record<string, unknown>[];
+  assert.deepEqual(
+    sueltos.map((item) => item.name),
+    ["A consultar", "Agua"],
+  );
+  const consultar = sueltos.find((item) => item.name === "A consultar");
+  assert.equal(consultar?.offers, undefined);
 });
 
 test("aggregateRating solo con reseñas reales suficientes", () => {

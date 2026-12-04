@@ -4,7 +4,11 @@ import { PlaceView } from "@/app/(main)/place/[id]/place-view";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getAppUser } from "@/lib/auth/user";
 import { getPlaceById, listCategories } from "@/lib/db/queries";
-import { DEV_PLACE_ID, canViewDevPlace, devPlaceIndexable } from "@/lib/dev-place";
+import {
+  DEV_PLACE_ID,
+  canViewDevPlace,
+  devPlaceIndexable,
+} from "@/lib/dev-place";
 import { configPedidoDe } from "@/lib/pedido-config-server";
 import type { UserPlace } from "@/lib/places-store";
 import { provinciaDeSlog } from "@/lib/map/provincias";
@@ -79,15 +83,19 @@ export async function metadataDeFicha(place: UserPlace): Promise<Metadata> {
   const { slugs } = await contexto(place);
   const { title, description } = describirFicha(place);
   const path = fichaPath(place, slugs);
-  /* La tarjeta generada siempre: 1200×630 con la portada o el logo, el nombre,
-     el tipo, la ciudad y la marca. Un logo cuadrado suelto se recortaba mal en
-     la vista previa de WhatsApp. */
-  const imagen = {
-    url: `/api/og?place=${encodeURIComponent(place.id)}`,
-    width: 1200,
-    height: 630,
-    alt: title,
-  };
+  /* La misma portada que usa la carta online: el logo del negocio manda y, si
+     no hay, su primera foto. La tarjeta generada queda como último recurso,
+     para un negocio sin imágenes. Antes la ficha siempre generaba la tarjeta,
+     así que la miniatura al compartir no coincidía con la del catálogo. */
+  const cover = place.logoUrl ?? place.photos?.[0]?.url;
+  const imagen = cover
+    ? { url: cover, alt: title }
+    : {
+        url: `/api/og?place=${encodeURIComponent(place.id)}`,
+        width: 1200,
+        height: 630,
+        alt: title,
+      };
 
   return {
     title,
@@ -117,16 +125,22 @@ export async function metadataDeFicha(place: UserPlace): Promise<Metadata> {
 
 export async function FichaPagina({ place }: { place: UserPlace }) {
   /* La configuración del pedido solo si el negocio recibe pedidos. */
-  const [{ slugs, categorySlug }, configTasa, configPedido] = await Promise.all([
-    contexto(place),
-    configTasaDe(place.id),
-    place.pedidosHabilitado ? configPedidoDe(place.id).catch(() => null) : null,
-  ]);
+  const [{ slugs, categorySlug }, configTasa, configPedido] = await Promise.all(
+    [
+      contexto(place),
+      configTasaDe(place.id),
+      place.pedidosHabilitado
+        ? configPedidoDe(place.id).catch(() => null)
+        : null,
+    ],
+  );
 
   /* Migas: Inicio › Provincia › Categoría en la provincia › Negocio. Son las
      páginas que existen y enlazan de vuelta a esta. */
   const provinciaSlugRaw = slugify(place.province ?? "");
-  const provinciaSlug = provinciaDeSlog(provinciaSlugRaw) ? provinciaSlugRaw : "";
+  const provinciaSlug = provinciaDeSlog(provinciaSlugRaw)
+    ? provinciaSlugRaw
+    : "";
   const migas: { name: string; path: string }[] = [
     { name: "Inicio", path: "/" },
     provinciaSlug
@@ -151,7 +165,10 @@ export async function FichaPagina({ place }: { place: UserPlace }) {
         data={[
           placeJsonLd(place, slugs),
           breadcrumbJsonLd(
-            migas.map((miga) => ({ name: miga.name, url: absoluteUrl(miga.path) })),
+            migas.map((miga) => ({
+              name: miga.name,
+              url: absoluteUrl(miga.path),
+            })),
           ),
         ]}
       />

@@ -24,6 +24,7 @@ export function DelMenu({
   carrito,
   onAgregar,
   onVerTodo,
+  onVerProducto,
   className,
 }: {
   items: PlaceMenu[];
@@ -31,10 +32,13 @@ export function DelMenu({
   carrito?: Record<string, number>;
   onAgregar?: (id: string) => void;
   onVerTodo: () => void;
+  onVerProducto?: (item: PlaceMenu) => void;
   className?: string;
 }) {
   const ahora = Date.now();
-  const visibles = items.filter((item) => !estaAgotado(item, ahora)).slice(0, 8);
+  const visibles = items
+    .filter((item) => !estaAgotado(item, ahora))
+    .slice(0, 8);
   if (visibles.length === 0) return null;
 
   return (
@@ -73,7 +77,16 @@ export function DelMenu({
               key={item.id ?? `${item.name}-${i}`}
               className="flex w-[150px] shrink-0 flex-col overflow-hidden rounded-2xl border border-ink/5 bg-white"
             >
-              {puedeAnadir ? (
+              {onVerProducto ? (
+                <button
+                  type="button"
+                  onClick={() => onVerProducto(item)}
+                  aria-label={`Ver ${item.name}`}
+                  className="block cursor-zoom-in text-left"
+                >
+                  {foto}
+                </button>
+              ) : puedeAnadir ? (
                 foto
               ) : (
                 <button

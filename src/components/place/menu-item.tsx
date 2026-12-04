@@ -3,7 +3,12 @@
 import { motion } from "motion/react";
 import Image from "next/image";
 import { Image as ImageIcon, Minus, Plus } from "lucide-react";
-import { cn, formatMenuPrice, menuTagFallback, menuTagStyles } from "@/lib/utils";
+import {
+  cn,
+  formatMenuPrice,
+  menuTagFallback,
+  menuTagStyles,
+} from "@/lib/utils";
 import { estaAgotado, type Disponibilidad } from "@/lib/disponibilidad";
 import { preciosDeItem, type ConfigTasa } from "@/lib/precios";
 
@@ -111,16 +116,41 @@ export function MenuItem({
         ? `Desde ${rawPriceText}`
         : rawPriceText;
   const agotado = estaAgotado({ disponibilidad, agotadoHasta });
-  const enOferta = Boolean(oferta && rawPriceText && tipoPrecio !== "consultar");
+  const enOferta = Boolean(
+    oferta && rawPriceText && tipoPrecio !== "consultar",
+  );
   const conCarrito = Boolean(onAgregar && !agotado);
   const enCarrito = (qty ?? 0) > 0;
+  const contenidoFoto = image ? (
+    <Image
+      src={image}
+      alt={name ? `Foto de ${name}` : ""}
+      fill
+      sizes="(min-width: 768px) 440px, 45vw"
+      quality={70}
+      className={cn("object-cover", agotado && "grayscale")}
+    />
+  ) : (
+    <span
+      className={cn(
+        "absolute inset-0 grid place-items-center",
+        agotado && "grayscale",
+      )}
+    >
+      <ImageIcon size={28} strokeWidth={1.8} className="opacity-50" />
+    </span>
+  );
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-32px" }}
-      transition={{ delay: index * 0.04, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      transition={{
+        delay: index * 0.04,
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1],
+      }}
       className={cn(
         "flex flex-col rounded-2xl border border-ink/10 bg-white p-gap-xs shadow-soft sm:p-gap-sm",
         agotado && "opacity-60",
@@ -128,27 +158,9 @@ export function MenuItem({
       )}
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-lv-lg border border-ink/5 bg-sand-deep text-verde-600">
-        {image ? (
-          <Image
-            src={image}
-            alt={name ? `Foto de ${name}` : ""}
-            fill
-            sizes="(min-width: 768px) 440px, 45vw"
-            quality={70}
-            className={cn("object-cover", agotado && "grayscale")}
-          />
-        ) : (
-          <span
-            className={cn(
-              "absolute inset-0 grid place-items-center",
-              agotado && "grayscale",
-            )}
-          >
-            <ImageIcon size={28} strokeWidth={1.8} className="opacity-50" />
-          </span>
-        )}
+        {contenidoFoto}
         {(enOferta || agotado || stockBadge) && (
-          <span className="absolute left-[6px] top-[6px] flex flex-wrap gap-[4px]">
+          <span className="absolute left-[6px] top-[6px] z-10 flex flex-wrap gap-[4px]">
             {enOferta && (
               <span className="rounded-full bg-verde-400 px-[8px] py-[2px] font-lv-display text-[10px] font-semibold uppercase tracking-[0.16em] text-verde-950">
                 Oferta
@@ -174,7 +186,7 @@ export function MenuItem({
             type="button"
             onClick={onAgregar}
             aria-label={`Añadir ${name} al pedido`}
-            className="absolute bottom-[6px] right-[6px] grid size-9 place-items-center rounded-full bg-verde-400 text-verde-950 shadow-primary-halo transition-colors duration-300 hover:bg-verde-300 active:scale-95"
+            className="absolute bottom-[6px] right-[6px] z-10 grid size-9 place-items-center rounded-full bg-verde-400 text-verde-950 shadow-primary-halo transition-colors duration-300 hover:bg-verde-300 active:scale-95"
           >
             <Plus size={18} strokeWidth={2} />
           </button>
