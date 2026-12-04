@@ -931,6 +931,7 @@
   html[data-theme="dark"] .bg-sand\/40,
   html[data-theme="dark"] .bg-sand\/50,
   html[data-theme="dark"] .bg-sand\/60,
+  html[data-theme="dark"] .bg-sand\/70,
   html[data-theme="dark"] .bg-sand-warm\/60,
   html[data-theme="dark"] .bg-sand-warm\/95 {
     background-color: #16212b !important;
@@ -1019,6 +1020,19 @@
      color, oscurecido el fondo y aclarado el texto. */
   html[data-theme="dark"] .bg-amber-50 {
     background-color: rgba(245, 158, 11, 0.12) !important;
+  }
+
+  /* Las variantes translúcidas (`bg-amber-50/70` de los avisos del resumen de
+     planes, `bg-amber-50/40` de proyectos) compilan a una clase distinta y se
+     quedaban crema sobre el panel oscuro. */
+  html[data-theme="dark"] .bg-amber-50\/40,
+  html[data-theme="dark"] .bg-amber-50\/70 {
+    background-color: rgba(245, 158, 11, 0.12) !important;
+  }
+
+  html[data-theme="dark"] .text-amber-900,
+  html[data-theme="dark"] .text-amber-950 {
+    color: #fcd34d !important;
   }
 
   /* La chapita de «cambio de precio»: el fondo 100 no estaba en la lista y
