@@ -41,7 +41,7 @@ const ITEM =
    Cerrar sesión— se salían de la pantalla y no había forma de alcanzarlas.
    Ahora se queda dentro del alto visible y scrollea. */
 const MENU_POPUP =
-  "user-menu-popup absolute right-0 top-[calc(100%+6px)] z-50 max-h-[calc(100dvh-var(--header-h)-16px)] w-[236px] overflow-y-auto overscroll-contain bg-white border border-ink/5 rounded-2xl shadow-card";
+  "user-menu-popup absolute right-0 top-[calc(100%+6px)] z-50 w-[236px] overflow-y-auto overscroll-contain bg-white border border-ink/5 rounded-2xl shadow-card";
 
 /**
  * Lo que devuelve `/api/me`: el usuario **de la app**, no el de Better Auth. El rol no

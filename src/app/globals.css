@@ -1581,6 +1581,31 @@ html[data-theme="dark"] .lv-map-blocks {
   }
 }
 
+/* ─── Menú de cuenta ─── */
+/* El desplegable baja desde la cabecera. En móvil, el dock flota pegado al
+   borde inferior (perfil, panel de negocio y de administración) y, al ser un
+   hermano posterior con z-50, tapaba las últimas filas del menú —Preferencias,
+   Ayuda y Cerrar sesión—. Se le resta el hueco del dock (`pb-dock-clear`: 6.5
+   rem + el inset del indicador de inicio) y 16 px de aire, para que el menú
+   termine por encima y siga siendo alcanzable con scroll. En escritorio no hay
+   dock y basta con el aire. */
+.user-menu-popup {
+  max-height: calc(100vh - var(--header-h) - 16px);
+  max-height: calc(100dvh - var(--header-h) - 16px);
+}
+
+@media (max-width: 1023px) {
+  .user-menu-popup {
+    max-height: calc(
+      100vh - var(--header-h) - 6.5rem - env(safe-area-inset-bottom, 0px) - 16px
+    );
+    max-height: calc(
+      100dvh - var(--header-h) - 6.5rem -
+        env(safe-area-inset-bottom, 0px) - 16px
+    );
+  }
+}
+
 /* ─── Bottom sheet desktop override ─── */
 @media (min-width: 1024px) {
   /* Sin `!important`: este bloque vive fuera de las capas de Tailwind, así

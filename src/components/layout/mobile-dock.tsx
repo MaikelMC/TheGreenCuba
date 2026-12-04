@@ -45,7 +45,7 @@ export function MobileDock({
   return (
     <nav
       aria-label={label}
-      className={cn("fixed inset-x-3 bottom-dock-bottom z-50 lg:hidden", className)}
+      className={cn("fixed inset-x-3 bottom-dock-bottom z-30 lg:hidden", className)}
     >
       <div className="flex items-center gap-1 rounded-full border border-ink/5 bg-white/70 p-1.5 shadow-card backdrop-blur-[20px]">
         {items.map(({ key, label: text, icon: Icon, href, onSelect, active, badge, badgeLabel }) => {
