@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import Image from "next/image";
-import { Clock, Image as ImageIcon, Tag, X } from "lucide-react";
+import { Image as ImageIcon, X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -16,6 +16,7 @@ import {
   type MonedaVista,
 } from "@/lib/precios";
 import { estaAgotado } from "@/lib/disponibilidad";
+import { etiquetaPago } from "@/lib/ficha/pagos";
 import type { PlaceMenu } from "@/lib/ficha/place-data";
 import {
   cn,
@@ -102,135 +103,131 @@ export function ProductoModal({
     >
       <DialogContent
         hideClose
-        className="max-h-[calc(100dvh_-_1rem)] w-[calc(100%_-_1rem)] max-w-[900px] overflow-hidden rounded-[28px] border-0 bg-sand p-0"
+        className="max-h-[calc(100dvh_-_2rem)] w-[calc(100%_-_2rem)] max-w-[680px] overflow-hidden rounded-3xl border border-ink/10 bg-white p-0 shadow-card sm:max-h-[min(84dvh,600px)]"
       >
         {item && (
-          <div className="relative grid max-h-[calc(100dvh_-_1rem)] overflow-y-auto md:grid-cols-[1.05fr_1fr] md:overflow-hidden">
-            <DialogClose className="absolute right-4 top-4 z-20 grid size-11 place-items-center rounded-full bg-white/95 text-ink shadow-soft backdrop-blur transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/40">
-              <X size={19} strokeWidth={1.8} />
+          <>
+            <DialogClose className="absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full border border-ink/10 bg-white/95 text-ink shadow-soft backdrop-blur transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/40">
+              <X size={18} strokeWidth={1.8} />
               <span className="sr-only">Cerrar</span>
             </DialogClose>
-
-            <div className="relative aspect-square w-full overflow-hidden bg-sand-deep md:aspect-auto md:min-h-[520px]">
-              {item.image ? (
-                <Image
-                  src={item.image}
-                  alt={`Foto de ${item.name}`}
-                  fill
-                  sizes="(min-width: 768px) 460px, 100vw"
-                  quality={75}
-                  className={cn("object-cover", agotado && "grayscale")}
-                />
-              ) : (
-                <div className="grid size-full min-h-[260px] place-items-center text-verde-600/60 md:min-h-[520px]">
-                  <ImageIcon size={64} strokeWidth={1.2} />
-                </div>
-              )}
-
-              {!agotado && item.oferta && (
-                <span className="absolute bottom-4 left-4 rounded-full bg-verde-400 px-3 py-1 font-lv-display text-[11px] font-semibold uppercase tracking-[0.14em] text-verde-950">
-                  Oferta
-                </span>
-              )}
-              {agotado && (
-                <span className="absolute bottom-4 left-4 rounded-full bg-white/95 px-3 py-1 font-lv-display text-[11px] font-semibold uppercase tracking-[0.14em] text-destructive">
-                  Agotado
-                </span>
-              )}
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-5 bg-white p-6 sm:p-8 md:overflow-y-auto">
-              <div>
-                {item.category?.trim() && (
-                  <p className="mb-2 font-lv-display text-[11px] font-semibold uppercase tracking-[0.14em] text-verde-700">
-                    {item.category.trim()}
-                  </p>
-                )}
-                <DialogTitle className="text-[28px] leading-tight sm:text-[32px]">
-                  {item.name}
-                </DialogTitle>
-                <DialogDescription className="mt-3 text-[15px] leading-relaxed text-ink-soft/80">
-                  {item.description?.trim() ||
-                    "Este producto no tiene descripción."}
-                </DialogDescription>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                {item.tag && (
-                  <span
-                    className={cn(
-                      "rounded-full px-[9px] py-[3px] font-lv-display text-[11px] font-semibold uppercase tracking-[0.12em]",
-                      menuTagStyles[item.tag] ?? menuTagFallback,
-                    )}
-                  >
-                    <Tag size={11} strokeWidth={2} className="mr-1 inline" />
-                    {item.tag}
-                  </span>
-                )}
-                {item.duracionMin ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-ink/10 px-3 py-[3px] text-[12px] text-ink-soft/75">
-                    <Clock size={12} strokeWidth={1.8} />
-                    {item.duracionMin} min
-                  </span>
-                ) : null}
-                <span
-                  className={cn(
-                    "rounded-full px-3 py-[3px] text-[12px] font-semibold",
-                    agotado
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-verde-50 text-verde-700",
-                  )}
-                >
-                  {agotado ? "Agotado" : "Disponible"}
-                </span>
-              </div>
-
-              <div className="mt-auto rounded-2xl border border-ink/10 bg-sand-warm/60 p-4">
-                <p className="font-lv-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft/60">
-                  Precio
-                </p>
-                {item.oferta && (
-                  <p className="mt-1 text-[13px] text-ink-soft/60 line-through">
-                    {formatMenuPrice(item.oferta.de, item.currency)}
-                  </p>
-                )}
-                <p className="mt-1 font-lv-display text-[26px] font-bold leading-none text-ink">
-                  {principal || "Precio no disponible"}
-                </p>
-
-                {conversiones.length > 0 && (
-                  <div className="mt-4 border-t border-ink/10 pt-3">
-                    <p className="text-[12px] text-ink-soft/60">
-                      También puedes verlo en:
-                    </p>
-                    <ul className="mt-2 grid grid-cols-2 gap-2">
-                      {conversiones.map(({ moneda, valor }) => (
-                        <li
-                          key={moneda}
-                          className="rounded-xl border border-ink/10 bg-white px-3 py-2"
-                        >
-                          <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
-                            {moneda === "MLC"
-                              ? "USD Clásica"
-                              : moneda === "transfer"
-                                ? "Transferencia"
-                                : moneda}
-                          </span>
-                          <span className="mt-1 block font-lv-display text-[15px] font-semibold text-ink">
-                            {formatMenuPrice(valor, moneda)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
+            <div className="relative grid max-h-[calc(100dvh_-_2rem)] overflow-y-auto sm:max-h-[min(84dvh,600px)] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:overflow-hidden">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-sand-deep sm:aspect-auto sm:min-h-[320px]">
+                {item.image ? (
+                  <Image
+                    src={item.image}
+                    alt={`Foto de ${item.name}`}
+                    fill
+                    sizes="(min-width: 640px) 320px, 100vw"
+                    quality={75}
+                    className={cn("object-cover", agotado && "grayscale")}
+                  />
+                ) : (
+                  <div className="grid size-full min-h-[180px] place-items-center text-verde-600/60 sm:min-h-[320px]">
+                    <ImageIcon size={48} strokeWidth={1.4} />
                   </div>
                 )}
 
-                <p className="mt-3 text-[11px] leading-snug text-ink-soft/60">
-                  Precio orientativo. Confirma el importe final con el negocio.
-                </p>
+                {!agotado && item.oferta && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-verde-400 px-gap-sm py-[3px] font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-verde-950">
+                    Oferta
+                  </span>
+                )}
+                {agotado && (
+                  <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-gap-sm py-[3px] font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-destructive">
+                    Agotado
+                  </span>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-gap-md bg-white p-gap-md sm:overflow-y-auto sm:p-gap-lg">
+                <div>
+                  {item.category?.trim() && (
+                    <p className="mb-gap-xs font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-verde-700">
+                      {item.category.trim()}
+                    </p>
+                  )}
+                  <DialogTitle className="text-balance leading-snug">
+                    {item.name}
+                  </DialogTitle>
+                  <DialogDescription className="mt-gap-xs text-small leading-relaxed text-ink-soft/75">
+                    {item.description?.trim() ||
+                      "Este producto no tiene descripción."}
+                  </DialogDescription>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-gap-xs">
+                  {item.tag && (
+                    <span
+                      className={cn(
+                        "rounded-full px-gap-sm py-[3px] font-lv-display text-meta font-semibold uppercase tracking-[0.1em]",
+                        menuTagStyles[item.tag] ?? menuTagFallback,
+                      )}
+                    >
+                      {item.tag}
+                    </span>
+                  )}
+                  {item.duracionMin ? (
+                    <span className="rounded-full border border-ink/10 bg-sand-deep px-gap-sm py-[3px] font-lv-display text-meta font-semibold text-ink-soft/75">
+                      {item.duracionMin} min
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      "rounded-full border px-gap-sm py-[3px] font-lv-display text-meta font-semibold",
+                      agotado
+                        ? "border-destructive/15 bg-destructive/10 text-destructive"
+                        : "border-verde-200 bg-verde-50 text-verde-700",
+                    )}
+                  >
+                    {agotado ? "Agotado" : "Disponible"}
+                  </span>
+                </div>
+
+                <div className="rounded-2xl border border-ink/10 bg-sand-warm p-gap-md">
+                  <p className="font-lv-display text-meta font-semibold uppercase tracking-[0.12em] text-ink-soft/60">
+                    Precio
+                  </p>
+                  {item.oferta && (
+                    <p className="mt-gap-xs text-small text-ink-soft/60 line-through">
+                      {formatMenuPrice(item.oferta.de, item.currency)}
+                    </p>
+                  )}
+                  <p className="mt-gap-xs font-lv-display text-h3 font-bold leading-none text-ink">
+                    {principal || "Precio no disponible"}
+                  </p>
+
+                  {conversiones.length > 0 && (
+                    <div className="mt-gap-sm border-t border-ink/10 pt-gap-sm">
+                      <p className="font-lv-display text-meta font-semibold uppercase tracking-[0.1em] text-ink-soft/60">
+                        También en
+                      </p>
+                      <ul className="mt-gap-xs divide-y divide-ink/5">
+                        {conversiones.map(({ moneda, valor }) => (
+                          <li
+                            key={moneda}
+                            className="flex items-center justify-between gap-gap-sm py-gap-xs"
+                          >
+                            <span className="font-lv-display text-meta font-semibold text-ink-soft/75">
+                              {etiquetaPago(moneda)}
+                            </span>
+                            <span className="font-lv-display text-small font-semibold tabular-nums text-ink">
+                              {formatMenuPrice(valor, moneda)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <p className="mt-gap-sm text-meta leading-snug text-ink-soft/60">
+                    Precio orientativo. Confirma el importe final con el
+                    negocio.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>
