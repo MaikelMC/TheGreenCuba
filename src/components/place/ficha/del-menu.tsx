@@ -106,7 +106,7 @@ export function DelMenu({
                 </button>
               )}
               <div className="flex flex-col gap-[4px] p-[10px]">
-                <p className="truncate text-small font-semibold text-ink">
+                <p className="text-small font-semibold text-ink [overflow-wrap:anywhere]">
                   {item.name}
                 </p>
                 {precio && (

@@ -349,12 +349,12 @@ function MenuRow({
       <div className="mt-gap-sm flex min-w-0 flex-1 flex-col">
         <div className="flex min-w-0 flex-wrap items-center gap-gap-xs">
           {/* Nombre a 16 px en el teléfono y a 22 desde `sm`: a 360 px la
-              tarjeta mide ~154 px y un nombre de 22 px se come tres líneas.
-              `line-clamp` y `overflow-wrap:anywhere` lo cortan a dos líneas,
-              también si el dueño escribe una palabra sin espacios. */}
+              tarjeta mide ~154 px y un nombre largo ocupa varias líneas. Se
+              deja entero —sin `line-clamp`— y `overflow-wrap:anywhere` parte
+              las palabras sin espacios para que no desborden la tarjeta. */}
           <span
             className={cn(
-              "min-w-0 line-clamp-2 font-lv-display text-body font-bold leading-snug [overflow-wrap:anywhere] sm:text-h3",
+              "min-w-0 font-lv-display text-body font-bold leading-snug [overflow-wrap:anywhere] sm:text-h3",
               agotado ? "text-ink-soft" : "text-ink",
             )}
           >

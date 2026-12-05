@@ -360,7 +360,7 @@ function FilaConFoto({
       {/* Texto */}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-[5px]">
-          <span className="truncate font-lv-display text-[15px] font-semibold text-[#1C2620]">
+          <span className="min-w-0 font-lv-display text-[15px] font-semibold text-[#1C2620] [overflow-wrap:anywhere]">
             {item.name}
           </span>
           {item.tag && (
@@ -487,7 +487,7 @@ function FilaTexto({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-[5px]">
-          <span className="truncate font-lv-display text-[15px] font-bold text-[#1C2620]">
+          <span className="min-w-0 font-lv-display text-[15px] font-bold text-[#1C2620] [overflow-wrap:anywhere]">
             {item.name}
           </span>
           {item.tag && (
@@ -718,7 +718,7 @@ function DestacadosScroll({ items }: { items: PlaceMenu[] }) {
               />
             </FotoProducto>
             <div className="p-[8px]">
-              <p className="truncate font-lv-display text-[13px] font-bold text-[#1C2620]">
+              <p className="font-lv-display text-[13px] font-bold text-[#1C2620] [overflow-wrap:anywhere]">
                 {item.name}
               </p>
               <p className="font-lv-display text-[13px] font-bold text-verde-700">
@@ -786,7 +786,7 @@ function TarjetaCuadricula({
           />
         )}
       </FotoProducto>
-      <p className="line-clamp-2 font-lv-display text-[13px] font-bold leading-snug text-[#1C2620]">
+      <p className="font-lv-display text-[13px] font-bold leading-snug text-[#1C2620] [overflow-wrap:anywhere]">
         {item.name}
       </p>
       <div className="mt-[4px] flex items-center justify-between gap-[4px]">
@@ -875,7 +875,7 @@ function FilaServicio({
         )}
       </FotoProducto>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-lv-display text-[15px] font-bold text-[#1C2620]">
+        <p className="min-w-0 font-lv-display text-[15px] font-bold text-[#1C2620] [overflow-wrap:anywhere]">
           {item.name}
         </p>
         {detalle && <p className="text-[13px] text-[#5B6660]">{detalle}</p>}

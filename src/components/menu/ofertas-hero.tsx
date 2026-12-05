@@ -132,7 +132,7 @@ export function OfertasHero({
 
               <div className="flex min-w-0 flex-1 flex-col p-gap-sm sm:p-gap-md">
                 <div className="flex flex-wrap items-center gap-gap-xs">
-                  <span className="min-w-0 line-clamp-2 font-lv-display text-body font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-h3">
+                  <span className="min-w-0 font-lv-display text-body font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-h3">
                     {oferta.titulo}
                   </span>
                   {/* Las chapitas van en la fila del nombre, como en la carta:
@@ -154,7 +154,7 @@ export function OfertasHero({
                 {/* Si el título ya es el nombre del producto, repetirlo sería
                     ruido; cuando no, el cliente necesita saber qué se rebaja. */}
                 {oferta.titulo.trim() !== item.name.trim() && (
-                  <div className="line-clamp-1 text-small text-ink-soft/75">
+                  <div className="text-small text-ink-soft/75 [overflow-wrap:anywhere]">
                     {item.name}
                   </div>
                 )}
