@@ -57,6 +57,8 @@ const AGOTADO_LABEL = "text-[12px] font-bold text-[#8A2F1F]";
 /* Cuántos ítems por página en la lista de cafetería. El mismo número que la
    vista de domicilio: son la misma clase de lista y se leen igual. */
 const PAGE_TEXTO = 5;
+/* Servicios y precios: diez por página, como una lista de precios legible. */
+const PAGE_SERVICIO = 10;
 
 const PAGE_BTN =
   "grid size-9 place-items-center rounded-full border border-ink/10 bg-white text-ink transition-colors duration-300 hover:border-verde-300 hover:bg-verde-50 hover:text-verde-600 disabled:opacity-35 disabled:pointer-events-none cursor-pointer";
@@ -954,7 +956,8 @@ function GrupoAgotados({
   if (items.length === 0) return null;
 
   /* Misma constante que el bloque de disponibles para ser coherente. */
-  const PAGE_SIZE_AGOT = vista === "cuadricula" ? 4 : 5;
+  const PAGE_SIZE_AGOT =
+    vista === "cuadricula" ? 4 : vista === "servicios" ? PAGE_SERVICIO : 5;
   const totalPaginas = Math.max(1, Math.ceil(items.length / PAGE_SIZE_AGOT));
   const paginaActual = Math.min(pagina, totalPaginas - 1);
   const visibles = items.slice(
@@ -1150,6 +1153,7 @@ export function Catalogo({
   const [filtro, setFiltro] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [paginaFoto, setPaginaFoto] = useState(0);
+  const [paginaServicio, setPaginaServicio] = useState(0);
   const PAGE_FOTO = 8;
 
   const vista = determinarVista(tipoNegocio, modulosActivos);
@@ -1261,6 +1265,7 @@ export function Catalogo({
           onChange={(v) => {
             setFiltro(v);
             setPaginaFoto(0);
+            setPaginaServicio(0);
           }}
         />
 
@@ -1411,20 +1416,41 @@ export function Catalogo({
           </div>
         )}
 
-        {vista === "servicios" && (
-          <div className="overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white px-gap-md">
-            {filtradosDisp.map((item) => (
-              <FilaServicio
-                key={item.id ?? item.name}
-                item={item}
-                whatsappCita={whatsappCita}
-                agotado={false}
-                configTasa={configTasa}
-                generico={genericoServicio}
-              />
-            ))}
-          </div>
-        )}
+        {vista === "servicios" &&
+          (() => {
+            const totalPaginas = Math.max(
+              1,
+              Math.ceil(filtradosDisp.length / PAGE_SERVICIO),
+            );
+            const paginaActual = Math.min(paginaServicio, totalPaginas - 1);
+            const visiblesServicio = filtradosDisp.slice(
+              paginaActual * PAGE_SERVICIO,
+              (paginaActual + 1) * PAGE_SERVICIO,
+            );
+
+            return (
+              <>
+                <div className="overflow-hidden rounded-2xl border border-[#E4E1D8] bg-white px-gap-md">
+                  {visiblesServicio.map((item) => (
+                    <FilaServicio
+                      key={item.id ?? item.name}
+                      item={item}
+                      whatsappCita={whatsappCita}
+                      agotado={false}
+                      configTasa={configTasa}
+                      generico={genericoServicio}
+                    />
+                  ))}
+                </div>
+                <Paginador
+                  pagina={paginaActual}
+                  total={totalPaginas}
+                  onChange={setPaginaServicio}
+                  etiqueta="los servicios"
+                />
+              </>
+            );
+          })()}
 
         {/* Grupo de agotados — siempre al final */}
         <GrupoAgotados

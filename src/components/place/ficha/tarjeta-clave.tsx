@@ -151,20 +151,25 @@ function TarjetaDomicilio({ entrega }: { entrega: EntregaConfig }) {
           </div>
         )}
 
-        {/* Tiempo y mínimo */}
-        <div className="flex flex-wrap gap-gap-sm">
-          <span className="domicilio-chip inline-flex items-center gap-[5px] rounded-xl border border-ink/5 bg-white px-[10px] py-[6px] font-lv-display text-[12px] text-ink">
-            <Clock size={12} strokeWidth={2} className="shrink-0 text-ink-soft/50" />
-            <span className="font-medium">{fmtTiempo(tiempo)}</span>
-          </span>
-          {pedidoMinimo && (
-            <span className="domicilio-chip inline-flex items-center gap-[5px] rounded-xl border border-ink/5 bg-white px-[10px] py-[6px] font-lv-display text-[12px] text-ink">
-              <Package size={12} strokeWidth={2} className="shrink-0 text-ink-soft/50" />
-              <span className="text-ink-soft/60">Mín.</span>
-              <span className="font-semibold">{fmtMonto(pedidoMinimo.monto, pedidoMinimo.moneda)}</span>
-            </span>
-          )}
-        </div>
+        {/* Tiempo y mínimo. Con el envío a consultar no hay un tiempo que
+            prometer: el dueño lo acuerda por WhatsApp. */}
+        {(costo.modo !== "consultar" || pedidoMinimo) && (
+          <div className="flex flex-wrap gap-gap-sm">
+            {costo.modo !== "consultar" && (
+              <span className="domicilio-chip inline-flex items-center gap-[5px] rounded-xl border border-ink/5 bg-white px-[10px] py-[6px] font-lv-display text-[12px] text-ink">
+                <Clock size={12} strokeWidth={2} className="shrink-0 text-ink-soft/50" />
+                <span className="font-medium">{fmtTiempo(tiempo)}</span>
+              </span>
+            )}
+            {pedidoMinimo && (
+              <span className="domicilio-chip inline-flex items-center gap-[5px] rounded-xl border border-ink/5 bg-white px-[10px] py-[6px] font-lv-display text-[12px] text-ink">
+                <Package size={12} strokeWidth={2} className="shrink-0 text-ink-soft/50" />
+                <span className="text-ink-soft/60">Mín.</span>
+                <span className="font-semibold">{fmtMonto(pedidoMinimo.monto, pedidoMinimo.moneda)}</span>
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Nota */}
         {notaEntrega && (

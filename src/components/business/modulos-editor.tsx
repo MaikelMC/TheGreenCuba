@@ -27,7 +27,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-
 const MODULO_ICONS: Record<ModuloFicha, string> = {
   domicilio: "🛵",
   local: "🏠",
@@ -122,9 +121,7 @@ function EntregaSimpleEditor({
                 min={0}
                 step={0.5}
                 className={INPUT}
-                value={
-                  value?.costo.modo === "fijo" ? value.costo.monto : ""
-                }
+                value={value?.costo.modo === "fijo" ? value.costo.monto : ""}
                 onChange={(e) =>
                   update({
                     costo: {
@@ -172,32 +169,34 @@ function EntregaSimpleEditor({
           </>
         )}
 
-        <div className="flex flex-col gap-gap-xs">
-          <Label>Tiempo estimado (min)</Label>
-          <div className="flex items-center gap-gap-xs">
-            <Input
-              type="number"
-              min={1}
-              className={INPUT}
-              value={tiempo.min}
-              onChange={(e) =>
-                update({ tiempo: { ...tiempo, min: Number(e.target.value) } })
-              }
-              placeholder="20"
-            />
-            <span className="shrink-0 text-meta text-ink-soft/75">–</span>
-            <Input
-              type="number"
-              min={1}
-              className={INPUT}
-              value={tiempo.max}
-              onChange={(e) =>
-                update({ tiempo: { ...tiempo, max: Number(e.target.value) } })
-              }
-              placeholder="45"
-            />
+        {modo !== "consultar" && (
+          <div className="flex flex-col gap-gap-xs">
+            <Label>Tiempo estimado (min)</Label>
+            <div className="flex items-center gap-gap-xs">
+              <Input
+                type="number"
+                min={1}
+                className={INPUT}
+                value={tiempo.min}
+                onChange={(e) =>
+                  update({ tiempo: { ...tiempo, min: Number(e.target.value) } })
+                }
+                placeholder="20"
+              />
+              <span className="shrink-0 text-meta text-ink-soft/75">–</span>
+              <Input
+                type="number"
+                min={1}
+                className={INPUT}
+                value={tiempo.max}
+                onChange={(e) =>
+                  update({ tiempo: { ...tiempo, max: Number(e.target.value) } })
+                }
+                placeholder="45"
+              />
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -457,7 +456,8 @@ export function ModulosEditor({
                     </p>
                     <p className="text-meta text-ink-soft/75">
                       {m === "domicilio" && "Pedidos y envío a domicilio"}
-                      {m === "local" && "Atención en el local, especial del día"}
+                      {m === "local" &&
+                        "Atención en el local, especial del día"}
                       {m === "tienda" && "Catálogo de productos, existencias"}
                       {m === "servicios" && "Servicios con o sin cita"}
                     </p>

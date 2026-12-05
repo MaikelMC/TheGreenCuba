@@ -763,8 +763,15 @@ function FichaContenido({
                 )}
                 {reparto && (
                   <Fila Icono={Truck}>
-                    A domicilio en {reparto.tiempo.min}–{reparto.tiempo.max} min
-                    · {textoEnvio(reparto.costo)}
+                    A domicilio
+                    {reparto.costo.modo !== "consultar" && (
+                      <>
+                        {" "}
+                        en {reparto.tiempo.min}–{reparto.tiempo.max} min
+                      </>
+                    )}
+                    {" · "}
+                    {textoEnvio(reparto.costo)}
                   </Fila>
                 )}
                 {pagos.length > 0 && (
