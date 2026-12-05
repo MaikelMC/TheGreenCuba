@@ -30,12 +30,16 @@ test("un negocio a domicilio con WhatsApp también abre «Pedir»", () => {
   assert.equal(accion, "pedir");
 });
 
-test("sin pedidos pero con cita abre «Pedir cita»", () => {
+test("con cita abre «Pedir turno», aunque tenga pedidos", () => {
   const accion = accionPrincipalNegocio(
-    negocio({ reservaHabilitada: true, tipoReserva: "cita" }),
+    negocio({
+      pedidosHabilitado: true,
+      reservaHabilitada: true,
+      tipoReserva: "cita",
+    }),
   );
   assert.equal(accion, "pedir-cita");
-  assert.equal(etiquetaAccionPrincipal(accion), "Pedir cita");
+  assert.equal(etiquetaAccionPrincipal(accion), "Pedir turno");
 });
 
 test("una reserva de mesa no se confunde con una cita", () => {

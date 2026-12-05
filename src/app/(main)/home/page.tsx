@@ -11,7 +11,9 @@ import {
   useMemo,
 } from "react";
 import {
+  CalendarDays,
   Search,
+  ShoppingBag,
   Star,
   MapPin,
   X,
@@ -1913,6 +1915,12 @@ function HomePageContent() {
     ? accionPrincipalNegocio(selectedCard)
     : null;
   const primaryLabel = accionCard ? etiquetaAccionPrincipal(accionCard) : "";
+  const primaryIcon =
+    accionCard === "pedir"
+      ? ShoppingBag
+      : accionCard === "pedir-cita"
+        ? CalendarDays
+        : MapPin;
 
   const handleCloseCard = useCallback(() => {
     setSelectedId("");
@@ -1972,7 +1980,7 @@ function HomePageContent() {
     if (accion === "pedir-cita") {
       if (selectedCard.whatsapp) {
         const texto = encodeURIComponent(
-          `Hola, quiero pedir una cita en ${selectedCard.name}.`,
+          `Hola, quiero pedir un turno en ${selectedCard.name}.`,
         );
         window.open(
           `${whatsappHref(selectedCard.whatsapp)}?text=${texto}`,
@@ -2496,6 +2504,7 @@ function HomePageContent() {
             posicion={cardIndex + 1}
             total={cardPlaces.length}
             primaryLabel={primaryLabel}
+            primaryIcon={primaryIcon}
             onLike={() => handleLike(selectedCard.id)}
             onClose={handleCloseCard}
             onPrev={() => handleCardStep(-1)}

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Heart,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "@/components/admin/category-icon";
@@ -45,6 +46,7 @@ export function TarjetaNegocio({
   posicion,
   total,
   primaryLabel,
+  primaryIcon: IconoPrimario,
   onLike,
   onClose,
   onPrev,
@@ -57,6 +59,8 @@ export function TarjetaNegocio({
   posicion: number;
   total: number;
   primaryLabel: string;
+  /** Mismo icono que la acción principal de la ficha. */
+  primaryIcon: LucideIcon;
   onLike: () => void;
   onClose: () => void;
   onPrev: () => void;
@@ -88,11 +92,7 @@ export function TarjetaNegocio({
       exit={{ y: "100%" }}
       transition={{ type: "spring", stiffness: 320, damping: 34 }}
       onPointerDown={(evento) => {
-        if (
-          (evento.target as HTMLElement).closest(
-            "button, [data-no-swipe]",
-          )
-        ) {
+        if ((evento.target as HTMLElement).closest("button, [data-no-swipe]")) {
           return;
         }
         deslizado.current = false;
@@ -228,8 +228,9 @@ export function TarjetaNegocio({
         <button
           type="button"
           onClick={onPrimary}
-          className="inline-flex h-12 items-center justify-center rounded-full bg-verde-400 px-4 font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-300 hover:bg-verde-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400"
+          className="inline-flex h-12 items-center justify-center gap-gap-xs rounded-full bg-verde-400 px-4 font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-300 hover:bg-verde-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400"
         >
+          <IconoPrimario size={17} strokeWidth={1.8} aria-hidden />
           {primaryLabel}
         </button>
         <Link
