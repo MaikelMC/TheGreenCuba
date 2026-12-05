@@ -163,7 +163,7 @@ URL: el crontab lo lee de un archivo de cabecera con permisos `600`.
 | `/api/cron/recordatorios-pedidos` | `POST` | cada minuto | Avisa por Telegram de los pedidos programados |
 | `/api/cron/analytics` | `GET` | diario, 03:00 | Recalcula los agregados de 3 días y limpia eventos viejos |
 | `/api/cron/recordatorios` | `GET` | diario, 14:00 | Recordatorios de pago de suscripciones y packs a medida |
-| `/api/cron/ranking` | `GET` | día 1 de cada mes, 04:15 | Cierra el «Top del mes» del mes anterior |
+| `/api/cron/ranking` | `GET` | diario, 04:15 | Recalcula el «Top del mes» del mes anterior (idempotente) |
 
 Todos son idempotentes: relanzarlos no duplica avisos ni datos.
 
@@ -188,8 +188,12 @@ H=/etc/laverde/cron.header
 * * * * *  curl -fsS -m 55  -X POST -H @"$H" "$LV/api/cron/recordatorios-pedidos" -o /dev/null 2>>/var/log/laverde-cron.log
 0 3 * * *  curl -fsS -m 120 -H @"$H" "$LV/api/cron/analytics"     >>/var/log/laverde-cron.log 2>&1
 0 14 * * * curl -fsS -m 120 -H @"$H" "$LV/api/cron/recordatorios" >>/var/log/laverde-cron.log 2>&1
-15 4 1 * * curl -fsS -m 120 -H @"$H" "$LV/api/cron/ranking"       >>/var/log/laverde-cron.log 2>&1
+15 4 * * * curl -fsS -m 120 -H @"$H" "$LV/api/cron/ranking"       >>/var/log/laverde-cron.log 2>&1
 ```
+
+El de ranking corre **a diario** a propósito: siempre recalcula el mes ya
+cerrado y es idempotente, así un fallo del día 1 se corrige solo al día
+siguiente en vez de dejar la insignia congelada un mes entero.
 
 ## Logs del contenedor en el VPS
 
