@@ -28,6 +28,7 @@ export const BUSINESS_CATEGORIES: BusinessCategory[] = [
   { value: "tienda", label: "Tienda", emoji: "🛒", icon: "ShoppingCart" },
   { value: "servicio", label: "Servicio", emoji: "🛠️", icon: "Wrench" },
   { value: "bar", label: "Bar", emoji: "🍻", icon: "Wine" },
+  { value: "belleza", label: "Belleza", emoji: "💈", icon: "Scissors" },
   { value: "hospedaje", label: "Hospedaje", emoji: "🏨", icon: "Hotel" },
   { value: "cultura", label: "Cultura", emoji: "🎭", icon: "Landmark" },
   { value: "naturaleza", label: "Naturaleza", emoji: "🌿", icon: "Leaf" },
