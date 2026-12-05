@@ -16,10 +16,7 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
-  Package,
-  Scissors,
   Share2,
-  Sparkles,
   ShoppingBag,
   Stamp,
   Truck,
@@ -29,6 +26,8 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { resolveCategoryIcon } from "@/lib/category-icons";
+import { placeIcon } from "@/lib/places";
 import { cn } from "@/lib/utils";
 import type {
   PlaceDetailProps,
@@ -350,14 +349,12 @@ function FichaContenido({
     ? familiaDe(place.tipoNegocio)
     : null;
   const usaReserva = familiaNegocio === "servicios" && Boolean(place.reserva);
-  const genericoMenu =
-    place.tipoNegocio === "belleza"
-      ? Scissors
-      : familiaNegocio === "servicios"
-        ? Sparkles
-        : familiaNegocio === "tienda_mipyme"
-          ? Package
-          : undefined;
+  /* El respaldo de las fotos que faltan es el mismo icono que el negocio eligió
+     para el mapa. Así una barbería no cae en cubiertos y cualquier variante de
+     servicio conserva su símbolo, sin listas de tipos que se queden cortas. */
+  const iconoNegocio = resolveCategoryIcon(
+    placeIcon(place.icon, place.category),
+  );
 
   /* «Reservar» por ítem: solo para servicios con WhatsApp y con la reserva
      activa (o el módulo de servicios de siempre). El número de la reserva vale
@@ -821,7 +818,7 @@ function FichaContenido({
                   onVerTodo={() => irA("menu")}
                   onVerProducto={abrirProducto}
                   whatsappCita={usaReserva ? whatsappCita : undefined}
-                  generico={genericoMenu}
+                  generico={iconoNegocio}
                 />
               )}
 
@@ -881,6 +878,7 @@ function FichaContenido({
               whatsappCita={whatsappCita}
               configTasa={tasaCatalogo}
               onVerProducto={abrirProducto}
+              genericoNegocio={iconoNegocio}
               monedas={
                 convertibles.length > 0 ? (
                   <div className="mb-gap-sm flex items-center gap-gap-xs">

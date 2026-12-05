@@ -318,6 +318,7 @@ function FilaConFoto({
   onQuitar,
   agotado,
   configTasa = null,
+  generico = Utensils,
 }: {
   item: PlaceMenu;
   carrito?: Record<string, number>;
@@ -325,6 +326,7 @@ function FilaConFoto({
   onQuitar?: (id: string) => void;
   agotado: boolean;
   configTasa?: ConfigTasa | null;
+  generico?: LucideIcon;
 }) {
   const precio = formatPrecioItem(item);
   const fechaVuelta = agotado ? agotadoFecha(item) : null;
@@ -354,7 +356,11 @@ function FilaConFoto({
             loading="lazy"
           />
         ) : (
-          <SinFoto nombre={item.name} className={cn(agotado && "grayscale")} />
+          <SinFoto
+            nombre={item.name}
+            generico={generico}
+            className={cn(agotado && "grayscale")}
+          />
         )}
       </FotoProducto>
 
@@ -440,6 +446,7 @@ function FilaTexto({
   onQuitar,
   agotado,
   configTasa = null,
+  generico = Utensils,
 }: {
   item: PlaceMenu;
   carrito?: Record<string, number>;
@@ -447,6 +454,7 @@ function FilaTexto({
   onQuitar?: (id: string) => void;
   agotado: boolean;
   configTasa?: ConfigTasa | null;
+  generico?: LucideIcon;
 }) {
   const precio = formatPrecioItem(item);
 
@@ -477,6 +485,7 @@ function FilaTexto({
         ) : (
           <SinFoto
             nombre={item.name}
+            generico={generico}
             size={24}
             className={cn(agotado && "grayscale")}
           />
@@ -617,6 +626,7 @@ function GrupoTexto({
   onAgregar,
   onQuitar,
   configTasa = null,
+  generico,
 }: {
   cat: string | null;
   items: PlaceMenu[];
@@ -624,6 +634,7 @@ function GrupoTexto({
   onAgregar?: (id: string) => void;
   onQuitar?: (id: string) => void;
   configTasa?: ConfigTasa | null;
+  generico?: LucideIcon;
 }) {
   const [pagina, setPagina] = useState(0);
   const total = Math.max(1, Math.ceil(items.length / PAGE_TEXTO));
@@ -669,6 +680,7 @@ function GrupoTexto({
                 onQuitar={onQuitar}
                 agotado={false}
                 configTasa={configTasa}
+                generico={generico}
               />
             ))}
           </motion.div>
@@ -734,11 +746,13 @@ function TarjetaCuadricula({
   existenciasModo,
   agotado,
   configTasa = null,
+  generico = Package,
 }: {
   item: PlaceMenu;
   existenciasModo: ExistenciasModo;
   agotado: boolean;
   configTasa?: ConfigTasa | null;
+  generico?: LucideIcon;
 }) {
   const precio = formatPrecioItem(item);
   const stock = stockTexto(item, existenciasModo);
@@ -773,7 +787,7 @@ function TarjetaCuadricula({
         ) : (
           <SinFoto
             nombre={item.name}
-            generico={Package}
+            generico={generico}
             size={36}
             className={cn(agotado && "grayscale")}
           />
@@ -934,6 +948,7 @@ function GrupoAgotados({
   whatsappCita,
   configTasa = null,
   genericoServicio = Sparkles,
+  genericoProducto,
 }: {
   items: PlaceMenu[];
   vista: Vista;
@@ -941,6 +956,7 @@ function GrupoAgotados({
   whatsappCita?: string;
   configTasa?: ConfigTasa | null;
   genericoServicio?: LucideIcon;
+  genericoProducto?: LucideIcon;
 }) {
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState(false);
@@ -969,6 +985,7 @@ function GrupoAgotados({
               existenciasModo={existenciasModo}
               agotado
               configTasa={configTasa}
+              generico={genericoProducto}
             />
           ))}
         </div>
@@ -991,6 +1008,7 @@ function GrupoAgotados({
           item={item}
           agotado
           configTasa={configTasa}
+          generico={genericoProducto}
         />
       ) : (
         <FilaTexto
@@ -998,6 +1016,7 @@ function GrupoAgotados({
           item={item}
           agotado
           configTasa={configTasa}
+          generico={genericoProducto}
         />
       ),
     );
@@ -1113,6 +1132,7 @@ export function Catalogo({
   whatsappCita,
   configTasa = null,
   onVerProducto,
+  genericoNegocio,
   className,
 }: {
   items: PlaceMenu[];
@@ -1132,6 +1152,8 @@ export function Catalogo({
   configTasa?: ConfigTasa | null;
   /** Abre la ficha del producto en el modal de la ficha. */
   onVerProducto?: AbrirProducto;
+  /** Icono que el negocio eligió para el mapa, como respaldo sin foto. */
+  genericoNegocio?: LucideIcon;
   className?: string;
 }) {
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -1140,9 +1162,10 @@ export function Catalogo({
   const PAGE_FOTO = 8;
 
   const vista = determinarVista(tipoNegocio, modulosActivos);
-  /* En barbería/peluquería/salón las tijeras dicen más que el destello genérico
-     de servicios. El resto de servicios sigue con `Sparkles`. */
-  const genericoServicio = tipoNegocio === "belleza" ? Scissors : Sparkles;
+  /* El icono del negocio manda como respaldo; si la ficha no lo trae, quedan
+     las tijeras para belleza y el destello para el resto de servicios. */
+  const genericoServicio =
+    genericoNegocio ?? (tipoNegocio === "belleza" ? Scissors : Sparkles);
 
   /* Categorías ordenadas */
   const estructuradas = ordenarCategorias(categoriasProp ?? []).map(
@@ -1315,6 +1338,7 @@ export function Catalogo({
                           onQuitar={conCarrito ? onQuitar : undefined}
                           agotado={false}
                           configTasa={configTasa}
+                          generico={genericoNegocio}
                         />
                       ))}
                     </motion.div>
@@ -1369,6 +1393,7 @@ export function Catalogo({
                     onAgregar={conCarrito ? onAgregar : undefined}
                     onQuitar={conCarrito ? onQuitar : undefined}
                     configTasa={configTasa}
+                    generico={genericoNegocio}
                   />
                 ))}
               </div>
@@ -1384,6 +1409,7 @@ export function Catalogo({
                 existenciasModo={existenciasModo}
                 agotado={false}
                 configTasa={configTasa}
+                generico={genericoNegocio}
               />
             ))}
             {filtradosDisp.length === 0 && !todoAgotado && (
@@ -1417,6 +1443,7 @@ export function Catalogo({
           whatsappCita={whatsappCita}
           configTasa={configTasa}
           genericoServicio={genericoServicio}
+          genericoProducto={genericoNegocio}
         />
 
         {/* "Actualizado hace X" — no tienda (tienda lo muestra arriba) */}
