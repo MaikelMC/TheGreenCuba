@@ -4,9 +4,10 @@ import Image from "next/image";
 import { MessageCircle, ShoppingCart, type LucideIcon } from "lucide-react";
 import { estaAgotado } from "@/lib/disponibilidad";
 import type { PlaceMenu } from "@/lib/ficha/place-data";
+import { hrefCitaServicio } from "@/lib/reserva";
 import { cn } from "@/lib/utils";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
-import { SinFoto, formatPrecioItem, hrefCitaItem } from "./catalogo";
+import { SinFoto, formatPrecioItem } from "./catalogo";
 
 const BTN_LINK =
   "inline-flex min-h-11 items-center px-[4px] font-lv-display text-small font-semibold text-verde-700 transition-colors duration-500 ease-outquint hover:text-verde-600";
@@ -114,7 +115,7 @@ export function DelMenu({
                 {item.admiteAgregos && <MarcaAgregos />}
                 {whatsappCita ? (
                   <a
-                    href={hrefCitaItem(whatsappCita, item)}
+                    href={hrefCitaServicio(whatsappCita, item)}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Reservar ${item.name}`}

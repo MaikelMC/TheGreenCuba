@@ -7,6 +7,7 @@ import {
   errorFechaReserva,
   fechaLocalIso,
   formatearFechaReserva,
+  hrefCitaServicio,
   hrefReserva,
   mensajeReserva,
   plantillaEfectiva,
@@ -23,6 +24,16 @@ const datos = (extra: Partial<DatosReserva> = {}): DatosReserva => ({
   fecha: "2026-10-20",
   hora: "20:00",
   ...extra,
+});
+
+test("la cita de un servicio arma el wa.me con el nombre y la duración", () => {
+  const href = hrefCitaServicio("+53 5 123 4567", {
+    name: "Corte de pelo",
+    duracionMin: 45,
+  });
+  assert.ok(href.startsWith("https://wa.me/5351234567?text="));
+  assert.ok(decodeURIComponent(href).includes("Corte de pelo (45 min)"));
+  assert.equal(hrefCitaServicio("", { name: "Corte" }), "");
 });
 
 test("la fecha se escribe en palabras, sin depender del locale", () => {

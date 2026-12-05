@@ -17,7 +17,8 @@ import {
 } from "@/lib/dev-place";
 import { getAppUser } from "@/lib/auth/user";
 import { whatsappDePedido, whatsappHref } from "@/lib/contact-links";
-import { configReserva } from "@/lib/reserva";
+import { configReserva, hrefCitaServicio } from "@/lib/reserva";
+import { familiaDe } from "@/lib/ficha/tipos";
 import { configSeguidores } from "@/lib/seguidores";
 import {
   absoluteUrl,
@@ -251,6 +252,7 @@ function MenuRow({
   conAgregos = false,
   productoId,
   pedible,
+  whatsappCita,
   oferta,
   configTasa = null,
   monedas = [],
@@ -273,6 +275,8 @@ function MenuRow({
   productoId: string;
   /** `true` si el plan incluye pedidos y el producto se puede pedir hoy. */
   pedible: boolean;
+  /** WhatsApp al que se pide la cita cuando el negocio reserva servicios. */
+  whatsappCita?: string;
   /**
    * El precio de la oferta flash, ya resuelto arriba. `undefined` cuando no hay
    * ninguna viva sobre este producto o cuando no hay cifra que tachar.
@@ -310,7 +314,7 @@ function MenuRow({
          servidor y no puede saber nada del carrito, pero sí puede reaccionar a
          lo que el cliente deja escrito dentro. Donde `:has()` no llegue no pasa
          nada: el botón relleno sigue diciendo lo mismo. */
-      className="flex flex-col rounded-2xl border border-ink/10 bg-white p-gap-xs shadow-soft has-[[data-en-pedido]]:border-verde-400 sm:p-gap-sm"
+      className="flex min-w-0 flex-col rounded-2xl border border-ink/10 bg-white p-gap-xs shadow-soft has-[[data-en-pedido]]:border-verde-400 sm:p-gap-sm"
     >
       {/* La foto cuadrada manda la tarjeta y el texto va debajo, dentro de la
           misma caja: el contorno es lo que separa un producto del siguiente, y
@@ -343,12 +347,14 @@ function MenuRow({
       {/* `flex-1` + `flex-col`: la tarjeta estirada por la rejilla reparte el
           alto sobrante en el cuerpo del texto, y el precio cae al fondo. */}
       <div className="mt-gap-sm flex min-w-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center gap-gap-xs">
+        <div className="flex min-w-0 flex-wrap items-center gap-gap-xs">
           {/* Nombre a 16 px en el teléfono y a 22 desde `sm`: a 360 px la
-              tarjeta mide ~154 px y un nombre de 22 px se come tres líneas. */}
+              tarjeta mide ~154 px y un nombre de 22 px se come tres líneas.
+              `line-clamp` y `overflow-wrap:anywhere` lo cortan a dos líneas,
+              también si el dueño escribe una palabra sin espacios. */}
           <span
             className={cn(
-              "font-lv-display text-body font-bold leading-snug sm:text-h3",
+              "min-w-0 line-clamp-2 font-lv-display text-body font-bold leading-snug [overflow-wrap:anywhere] sm:text-h3",
               agotado ? "text-ink-soft" : "text-ink",
             )}
           >
@@ -375,7 +381,7 @@ function MenuRow({
             {item.description}
           </div>
         )}
-        {(priceText || item.tag || pedible) && (
+        {(priceText || item.tag || pedible || whatsappCita) && (
           <div className="mt-auto flex flex-wrap items-center gap-gap-xs pt-[6px]">
             {/* `flex-wrap`: en el teléfono la tarjeta mide ~154 px y un precio
                 con chapita y «+» ya no cabe en una línea. Que baje el bloque de
@@ -430,7 +436,7 @@ function MenuRow({
             )}
             {/* La chapita y el «añadir» van juntos a la derecha: el
                 `ml-auto` es de los dos, así que da igual cuál de ellos falte. */}
-            {(item.tag || pedible) && (
+            {(item.tag || pedible || whatsappCita) && (
               <span className="ml-auto flex items-center gap-gap-xs">
                 {item.tag && (
                   <span
@@ -442,7 +448,18 @@ function MenuRow({
                     {item.tag}
                   </span>
                 )}
-                {pedible && (
+                {whatsappCita ? (
+                  <a
+                    href={hrefCitaServicio(whatsappCita, item)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Reservar ${item.name}`}
+                    className="inline-flex h-9 items-center justify-center gap-[5px] rounded-full border border-verde-500 px-gap-sm font-lv-display text-meta font-semibold text-verde-700 transition-colors duration-300 hover:bg-verde-50 active:scale-95"
+                  >
+                    <MessageCircle size={13} strokeWidth={1.8} />
+                    Reservar
+                  </a>
+                ) : pedible ? (
                   <BotonAgregar
                     producto={{
                       id: productoId,
@@ -458,7 +475,7 @@ function MenuRow({
                       image: item.image,
                     }}
                   />
-                )}
+                ) : null}
               </span>
             )}
           </div>
@@ -557,6 +574,21 @@ export default async function MenuPage({
      cron y sin escribir nada. Ver `src/lib/ofertas.ts`. */
   const ofertas = ofertasVigentes(place.ofertas);
 
+  /* El botón de reserva, resuelto con el mismo ayudante que la ficha. El plan lo
+     decidió `reservaHabilitada` en el mapeo; aquí solo se traduce a botón. */
+  const reserva = configReserva(place);
+  /* En servicios con reserva, la tarjeta reserva en vez de añadir al pedido:
+     es el mismo criterio que la ficha y evita que una barbería parezca un
+     carrito de comida. */
+  const familiaNegocio = place.tipoNegocio
+    ? familiaDe(place.tipoNegocio)
+    : null;
+  const usaReserva = familiaNegocio === "servicios" && Boolean(reserva);
+  const whatsappCita = usaReserva
+    ? reserva?.whatsapp || place.whatsapp || place.phone || ""
+    : "";
+  const pedidosActivos = puedePedir && !usaReserva;
+
   /* Las que se pueden destacar: la oferta tiene que apuntar a una entrada que
      siga en la carta (una huérfana no tiene ni precio ni foto que enseñar) y
      una sola tarjeta por producto. `ofertas` ya viene ordenada por caducidad,
@@ -573,14 +605,11 @@ export default async function MenuPage({
       item,
       productoId: oferta.productoId,
       precios: precioConOferta(item.price, oferta),
-      pedible: puedePedir && !estaAgotado(item),
+      pedible: pedidosActivos && !estaAgotado(item),
       agotado: estaAgotado(item),
     });
   }
 
-  /* El botón de reserva, resuelto con el mismo ayudante que la ficha. El plan lo
-     decidió `reservaHabilitada` en el mapeo; aquí solo se traduce a botón. */
-  const reserva = configReserva(place);
   /* Y el de los avisos, con el mismo reparto: el enlace solo llega resuelto si
      el plan lo incluye y hay bot. La carta es donde alguien ve las ofertas, así
      que aquí el botón vale el doble. */
@@ -697,7 +726,8 @@ export default async function MenuPage({
                   item={item}
                   conAgregos={conAgregos}
                   productoId={productoId}
-                  pedible={puedePedir && !estaAgotado(item)}
+                  pedible={pedidosActivos && !estaAgotado(item)}
+                  whatsappCita={whatsappCita || undefined}
                   oferta={precioOferta}
                   configTasa={configTasa}
                   monedas={monedasCarta}
@@ -1035,7 +1065,7 @@ export default async function MenuPage({
           Los precios y la disponibilidad los pone el negocio. La Verde no
           gestiona los pedidos: se hacen por WhatsApp o por teléfono, como
           siempre.
-          {puedePedir &&
+          {pedidosActivos &&
             " El pedido queda guardado en el historial del negocio."}
         </p>
       </footer>
@@ -1044,7 +1074,7 @@ export default async function MenuPage({
 
   /* Sin el plan, sin número o en una carta vacía, el carrito no existe: se
      devuelve la carta tal cual y no se manda ni un byte de JavaScript de más. */
-  if (!puedePedir) return carta;
+  if (!pedidosActivos) return carta;
 
   const tieneProgramados = await tieneFuncion(place.id, "pedidos_programados");
 

@@ -25,6 +25,7 @@ import {
 } from "@/lib/utils";
 import { estaAgotado, separarAgotados } from "@/lib/disponibilidad";
 import { preciosDeItem, type ConfigTasa } from "@/lib/precios";
+import { hrefCitaServicio } from "@/lib/reserva";
 import { iconoDeProducto } from "@/lib/ficha/iconos-producto";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
 import type { PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
@@ -140,16 +141,6 @@ function determinarVista(
   if (modulosActivos.includes("local")) return "lista_texto";
   if (modulosActivos.includes("domicilio")) return "lista_foto";
   return "lista_texto"; // fallback limpio sin placeholders
-}
-
-export function hrefCitaItem(whatsapp: string, item: PlaceMenu): string {
-  const texto = encodeURIComponent(
-    `Hola, quiero pedir una cita para ${item.name}${item.duracionMin ? ` (${item.duracionMin} min)` : ""}.`,
-  );
-  const base = whatsapp.startsWith("https://")
-    ? whatsapp
-    : `https://wa.me/${whatsapp.replace(/\D/g, "")}`;
-  return `${base}?text=${texto}`;
 }
 
 export function formatPrecioItem(item: PlaceMenu): string {
@@ -847,7 +838,7 @@ function FilaServicio({
     .join(" · ");
 
   const href =
-    whatsappCita && !agotado ? hrefCitaItem(whatsappCita, item) : null;
+    whatsappCita && !agotado ? hrefCitaServicio(whatsappCita, item) : null;
 
   return (
     <div

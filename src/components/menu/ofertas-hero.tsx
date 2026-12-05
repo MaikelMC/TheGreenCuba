@@ -132,7 +132,7 @@ export function OfertasHero({
 
               <div className="flex min-w-0 flex-1 flex-col p-gap-sm sm:p-gap-md">
                 <div className="flex flex-wrap items-center gap-gap-xs">
-                  <span className="font-lv-display text-body font-bold leading-snug text-ink sm:text-h3">
+                  <span className="min-w-0 line-clamp-2 font-lv-display text-body font-bold leading-snug text-ink [overflow-wrap:anywhere] sm:text-h3">
                     {oferta.titulo}
                   </span>
                   {/* Las chapitas van en la fila del nombre, como en la carta:

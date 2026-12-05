@@ -50,6 +50,29 @@ export const RESERVA_LABEL_CORTO: Record<TipoReserva, string> = {
 export const DIAS_MAX_RESERVA = 30;
 
 /**
+ * El enlace de WhatsApp para reservar un servicio concreto.
+ *
+ * Lo usan las tarjetas de servicios de la ficha y de la carta online. Si el
+ * número ya es una URL de WhatsApp se respeta; si viene como teléfono, se
+ * normaliza con `whatsappHref`. Sin número no hay enlace y quien pinta no
+ * ofrece el botón.
+ */
+export function hrefCitaServicio(
+  whatsapp: string,
+  servicio: { name: string; duracionMin?: number | null },
+): string {
+  const base = /^https?:\/\//i.test(whatsapp)
+    ? whatsapp
+    : whatsappHref(whatsapp);
+  if (!base) return "";
+
+  const texto = encodeURIComponent(
+    `Hola, quiero pedir una cita para ${servicio.name}${servicio.duracionMin ? ` (${servicio.duracionMin} min)` : ""}.`,
+  );
+  return `${base}${base.includes("?") ? "&" : "?"}text=${texto}`;
+}
+
+/**
  * La plantilla por defecto de cada tipo.
  *
  * Los huecos —`{nombre}`, `{fecha}`, `{hora}`, `{personas}`, `{producto}`,
@@ -58,7 +81,8 @@ export const DIAS_MAX_RESERVA = 30;
  */
 export const PLANTILLA_POR_DEFECTO: Record<TipoReserva, string> = {
   mesa: "¡Hola! Quiero reservar una mesa a nombre de {nombre} para el {fecha} a las {hora}, para {personas} personas.",
-  apartado: "¡Hola! Quiero apartar {producto} x{cantidad} a nombre de {nombre} para el {fecha} a las {hora}.",
+  apartado:
+    "¡Hola! Quiero apartar {producto} x{cantidad} a nombre de {nombre} para el {fecha} a las {hora}.",
   cita: "¡Hola! Quiero pedir una cita a nombre de {nombre} para el {fecha} a las {hora}.",
 };
 
@@ -282,8 +306,13 @@ export function errorFechaReserva(
  * otro día cualquiera vale, y la fecha ya la filtra `errorFechaReserva`.
  * `HH:MM` se compara como texto porque los dos lados van con ceros delante.
  */
-export function horaPasada(fecha: string, hora: string, hoy: Date = new Date()): boolean {
-  if (fecha.trim() !== fechaLocalIso(hoy) || !/^\d{2}:\d{2}$/.test(hora.trim())) return false;
+export function horaPasada(
+  fecha: string,
+  hora: string,
+  hoy: Date = new Date(),
+): boolean {
+  if (fecha.trim() !== fechaLocalIso(hoy) || !/^\d{2}:\d{2}$/.test(hora.trim()))
+    return false;
   const ahora = `${String(hoy.getHours()).padStart(2, "0")}:${String(hoy.getMinutes()).padStart(2, "0")}`;
   return hora.trim() < ahora;
 }
