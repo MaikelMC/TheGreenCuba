@@ -58,8 +58,9 @@ function TarjetaTop({ lugar }: { lugar: LugarTop }) {
 /**
  * «Top del mes»: todos los negocios con interacciones en los últimos 30 días,
  * en orden, del que más al que menos. Cuenta aperturas de ficha y de carta y
- * toques en WhatsApp, llamar y cómo llegar (ver `cargarPortada`). Carrusel
- * en el teléfono y rejilla de tres columnas en escritorio, con todos.
+ * toques en WhatsApp, llamar, cómo llegar, reservar y seguir (ver
+ * `cargarPortada`). Carrusel en el teléfono y rejilla de tres columnas en
+ * escritorio, con todos.
  */
 export function TopMensual({ lugares }: { lugares: LugarTop[] }) {
   if (lugares.length === 0) return null;

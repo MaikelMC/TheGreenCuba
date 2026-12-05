@@ -2,7 +2,7 @@ import { estadoAhora } from "@/lib/ficha/horario";
 import { listCategories, listPlaces } from "@/lib/db/queries";
 import { FILLER_PLACE_IDS } from "@/lib/places";
 import { isOpenNow, reparteADomicilio } from "@/lib/place-filters";
-import { gte, sql } from "drizzle-orm";
+import { and, gte, inArray, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { PORTADA } from "@/content/portada";
 import { ordenarDomicilio, ordenarPorInteracciones } from "@/lib/portada-orden";
@@ -101,11 +101,30 @@ const VACIA: Portada = {
 const DIAS_TOP = 30;
 
 /**
- * Interacciones por negocio en los últimos 30 días: aperturas de la ficha y de
- * la carta, y toques en WhatsApp, llamar, cómo llegar, reservar y seguir. Es
- * la suma de `conteo` de `eventos_diarios`, la misma tabla que alimenta las
- * estadísticas del panel del dueño. Cacheada una hora: es un orden, no un
- * marcador en vivo.
+ * Qué gestos cuentan para el «Top del mes» de la portada: abrir la ficha o la
+ * carta, y tocar WhatsApp, llamar, cómo llegar, reservar o seguir.
+ *
+ * **`producto_visto` queda fuera a propósito.** No es una interacción con el
+ * negocio: es una tarjeta de producto entrando en pantalla al hacer scroll, y
+ * contarla premiaba al negocio con la carta más larga y no al más visitado.
+ * El podio mensual siempre midió visitas únicas; esto acerca la portada a esa
+ * misma idea.
+ */
+const TIPOS_INTERACCION = [
+  "vista_perfil",
+  "vista_menu",
+  "click_whatsapp",
+  "click_llamar",
+  "click_como_llegar",
+  "click_reserva",
+  "click_seguidor",
+] as const;
+
+/**
+ * Interacciones por negocio en los últimos 30 días, solo de los gestos de
+ * `TIPOS_INTERACCION`. Es la suma de `conteo` de `eventos_diarios`, la misma
+ * tabla que alimenta las estadísticas del panel del dueño. Cacheada una hora:
+ * es un orden, no un marcador en vivo.
  */
 const interaccionesRecientes = unstable_cache(
   async (): Promise<[string, number][]> => {
@@ -118,11 +137,18 @@ const interaccionesRecientes = unstable_cache(
         total: sql<number>`coalesce(sum(${eventosDiarios.conteo}), 0)::int`,
       })
       .from(eventosDiarios)
-      .where(gte(eventosDiarios.fecha, desde))
+      .where(
+        and(
+          gte(eventosDiarios.fecha, desde),
+          inArray(eventosDiarios.tipo, [...TIPOS_INTERACCION]),
+        ),
+      )
       .groupBy(eventosDiarios.negocioId);
     return filas.map((fila) => [fila.negocioId, Number(fila.total)]);
   },
-  ["portada-interacciones-30d"],
+  /* La clave lleva `v2` para no reutilizar la caché vieja, que sumaba también
+     `producto_visto`; sin cambiarla, el número nuevo tardaría en verse. */
+  ["portada-interacciones-30d-v2"],
   { revalidate: 3600 },
 );
 

@@ -178,8 +178,9 @@ export default async function RankingPage() {
           Los más visitados de La Verde
         </h1>
         <p className="mt-gap-xs text-small leading-[1.7] text-ink-soft">
-          Todos los negocios con visitas y clics en los últimos 30 días: aperturas
-          de ficha y de carta, WhatsApp, llamadas y rutas.
+          Todos los negocios con visitas y clics en los últimos 30 días:
+          aperturas de ficha y de carta, WhatsApp, llamadas, rutas, reservas y
+          seguidores.
         </p>
       </header>
 
