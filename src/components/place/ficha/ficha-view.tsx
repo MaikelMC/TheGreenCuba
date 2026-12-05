@@ -16,7 +16,10 @@ import {
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Package,
+  Scissors,
   Share2,
+  Sparkles,
   ShoppingBag,
   Stamp,
   Truck,
@@ -32,6 +35,7 @@ import type {
   PlaceMenu,
   PlacePhoto,
 } from "@/lib/ficha/place-data";
+import { familiaDe } from "@/lib/ficha/tipos";
 import { COPY, tituloCatalogo } from "@/config/ficha";
 import {
   isSaved as isPlaceSaved,
@@ -340,11 +344,28 @@ function FichaContenido({
      domicilio, plan e interruptor del dueño, y WhatsApp). */
   const carritoActivo = pedido !== null;
 
-  /* «Pedir cita» por ítem: solo cuando el módulo servicios está activo y el
-     negocio tiene WhatsApp. El URL lo construye Catalogo por ítem. */
+  /* Una barbería, peluquería o salón no «pide» servicios: reserva. Si el dueño
+     activó la reserva, esa acción manda sobre el carrito en toda la ficha. */
+  const familiaNegocio = place.tipoNegocio
+    ? familiaDe(place.tipoNegocio)
+    : null;
+  const usaReserva = familiaNegocio === "servicios" && Boolean(place.reserva);
+  const genericoMenu =
+    place.tipoNegocio === "belleza"
+      ? Scissors
+      : familiaNegocio === "servicios"
+        ? Sparkles
+        : familiaNegocio === "tienda_mipyme"
+          ? Package
+          : undefined;
+
+  /* «Reservar» por ítem: solo para servicios con WhatsApp y con la reserva
+     activa (o el módulo de servicios de siempre). El número de la reserva vale
+     como respaldo si el contacto general no está puesto. */
   const whatsappCita =
-    place.modulosActivos.includes("servicios") && place.contact.whatsapp
-      ? place.contact.whatsapp
+    familiaNegocio === "servicios" &&
+    (place.modulosActivos.includes("servicios") || Boolean(place.reserva))
+      ? place.contact.whatsapp || place.reserva?.whatsapp
       : undefined;
 
   function agregarAlCarrito(id: string) {
@@ -452,7 +473,8 @@ function FichaContenido({
   const servicios = [
     reparto && "A domicilio",
     place.entrega?.recogida && COPY.recoger,
-    carritoActivo && "Pedidos por WhatsApp",
+    carritoActivo && !usaReserva && "Pedidos por WhatsApp",
+    usaReserva && "Reservas por WhatsApp",
     configPedido?.fidelidad && "Tarjeta de fidelidad",
   ].filter((s): s is string => Boolean(s));
   const redes = (["website", "instagram", "facebook"] as const)
@@ -464,7 +486,14 @@ function FichaContenido({
   /* Los tres botones de la demo: la acción principal, WhatsApp (o llamar) y
      «Más», que abre la hoja con el resto. */
   const principal: ReactNode =
-    menuLista.length > 0 ? (
+    usaReserva && place.reserva ? (
+      <ReservaWhatsApp
+        reserva={place.reserva}
+        negocioId={place.id}
+        textoBoton={COPY.reservar}
+        className="h-12 w-full rounded-full"
+      />
+    ) : menuLista.length > 0 ? (
       <button
         type="button"
         onClick={() => irA("menu")}
@@ -489,7 +518,8 @@ function FichaContenido({
         {COPY.comoLlegar}
       </button>
     );
-  const reservaEnPrincipal = menuLista.length === 0 && Boolean(place.reserva);
+  const reservaEnPrincipal =
+    Boolean(place.reserva) && (usaReserva || menuLista.length === 0);
 
   const secundario: ReactNode = place.contact.whatsapp ? (
     <a
@@ -784,10 +814,14 @@ function FichaContenido({
                 <DelMenu
                   items={menuVista}
                   titulo={titulo}
-                  carrito={carritoActivo ? carrito : undefined}
-                  onAgregar={carritoActivo ? agregarAlCarrito : undefined}
+                  carrito={!usaReserva && carritoActivo ? carrito : undefined}
+                  onAgregar={
+                    !usaReserva && carritoActivo ? agregarAlCarrito : undefined
+                  }
                   onVerTodo={() => irA("menu")}
                   onVerProducto={abrirProducto}
+                  whatsappCita={usaReserva ? whatsappCita : undefined}
+                  generico={genericoMenu}
                 />
               )}
 

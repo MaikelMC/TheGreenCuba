@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { ShoppingCart } from "lucide-react";
+import { MessageCircle, ShoppingCart, type LucideIcon } from "lucide-react";
 import { estaAgotado } from "@/lib/disponibilidad";
 import type { PlaceMenu } from "@/lib/ficha/place-data";
 import { cn } from "@/lib/utils";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
-import { SinFoto, formatPrecioItem } from "./catalogo";
+import { SinFoto, formatPrecioItem, hrefCitaItem } from "./catalogo";
 
 const BTN_LINK =
   "inline-flex min-h-11 items-center px-[4px] font-lv-display text-small font-semibold text-verde-700 transition-colors duration-500 ease-outquint hover:text-verde-600";
@@ -25,6 +25,8 @@ export function DelMenu({
   onAgregar,
   onVerTodo,
   onVerProducto,
+  whatsappCita,
+  generico,
   className,
 }: {
   items: PlaceMenu[];
@@ -33,6 +35,10 @@ export function DelMenu({
   onAgregar?: (id: string) => void;
   onVerTodo: () => void;
   onVerProducto?: (item: PlaceMenu) => void;
+  /** Si llega, cada servicio reserva por WhatsApp en vez de añadirse al pedido. */
+  whatsappCita?: string;
+  /** Icono de respaldo para productos sin foto (tijeras en barbería). */
+  generico?: LucideIcon;
   className?: string;
 }) {
   const ahora = Date.now();
@@ -68,7 +74,7 @@ export function DelMenu({
                   loading="lazy"
                 />
               ) : (
-                <SinFoto nombre={item.name} size={38} />
+                <SinFoto nombre={item.name} generico={generico} size={38} />
               )}
             </div>
           );
@@ -106,7 +112,18 @@ export function DelMenu({
                   <p className="text-[13px] text-ink-soft/75">{precio}</p>
                 )}
                 {item.admiteAgregos && <MarcaAgregos />}
-                {puedeAnadir && (
+                {whatsappCita ? (
+                  <a
+                    href={hrefCitaItem(whatsappCita, item)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Reservar ${item.name}`}
+                    className="mt-[4px] inline-flex h-10 items-center justify-center gap-[5px] rounded-full border border-verde-500 px-gap-sm font-lv-display text-meta font-semibold text-verde-700 transition-colors duration-300 hover:bg-verde-50 active:scale-95"
+                  >
+                    <MessageCircle size={14} strokeWidth={1.8} />
+                    Reservar
+                  </a>
+                ) : puedeAnadir ? (
                   <button
                     type="button"
                     onClick={() => onAgregar!(item.id!)}
@@ -115,7 +132,7 @@ export function DelMenu({
                     <ShoppingCart size={14} strokeWidth={2} />
                     {qty > 0 ? `En tu pedido · ${qty}` : "Añadir"}
                   </button>
-                )}
+                ) : null}
               </div>
             </div>
           );

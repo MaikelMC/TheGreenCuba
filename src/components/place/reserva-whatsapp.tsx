@@ -63,7 +63,8 @@ const LABEL = "font-lv-display text-meta font-semibold text-ink-soft/75";
 const INPUT_FECHA =
   "h-auto min-h-11 min-w-0 max-w-full appearance-none py-[9px] text-left leading-6 [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:min-h-6 [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0";
 
-type CampoReserva = "nombre" | "fecha" | "hora" | "personas" | "producto" | "cantidad";
+type CampoReserva =
+  "nombre" | "fecha" | "hora" | "personas" | "producto" | "cantidad";
 
 /** El `id` de cada campo, para llevarle el foco cuando falla. */
 const CAMPO_ID: Record<CampoReserva, string> = {
@@ -86,12 +87,15 @@ export function ReservaWhatsApp({
   negocioId,
   variant = "primary",
   className,
+  textoBoton,
 }: {
   reserva: ReservaConfig;
   /** Para contar el gesto contra el negocio correcto. */
   negocioId: string;
   variant?: "primary" | "outline";
   className?: string;
+  /** Texto del botón cuando la ficha lo usa como CTA principal. */
+  textoBoton?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
 
@@ -227,7 +231,9 @@ export function ReservaWhatsApp({
    * que no por otro motivo (no se encola: fallaría igual). En los dos últimos
    * casos el WhatsApp sale igual: quien confirma es el negocio.
    */
-  async function tomarCupoRemoto(): Promise<"ok" | "lleno" | "sin-red" | "rechazado"> {
+  async function tomarCupoRemoto(): Promise<
+    "ok" | "lleno" | "sin-red" | "rechazado"
+  > {
     try {
       const res = await fetch("/api/reservas", {
         method: "POST",
@@ -255,11 +261,17 @@ export function ReservaWhatsApp({
       /* Solo vale reintentar lo pasajero: un 5xx o el tope por IP (429). Un
          400 o un 403 volvería a fallar igual al reenviarse desde la cola, y
          acabaría como «no pudo registrarse» sin motivo. */
-      if (!res.ok) return res.status >= 500 || res.status === 429 ? "sin-red" : "rechazado";
+      if (!res.ok)
+        return res.status >= 500 || res.status === 429
+          ? "sin-red"
+          : "rechazado";
 
       const data = (await res.json()) as { restantes?: number | null };
       if (typeof data.restantes === "number") {
-        setOcupacion((o) => ({ ...(o ?? {}), [fecha]: cupoVivo! - data.restantes! }));
+        setOcupacion((o) => ({
+          ...(o ?? {}),
+          [fecha]: cupoVivo! - data.restantes!,
+        }));
       }
       return "ok";
     } catch {
@@ -276,7 +288,8 @@ export function ReservaWhatsApp({
   function campoConError(): CampoReserva {
     if (!datos.nombre.trim()) return "nombre";
     if (errorFechaReserva(datos.fecha, new Date())) return "fecha";
-    if (!datos.hora.trim() || horaPasada(datos.fecha, datos.hora)) return "hora";
+    if (!datos.hora.trim() || horaPasada(datos.fecha, datos.hora))
+      return "hora";
     if (tipo === "apartado") {
       return datos.producto?.trim() ? "cantidad" : "producto";
     }
@@ -285,10 +298,16 @@ export function ReservaWhatsApp({
   }
 
   async function enviar() {
-    const fallo = validarReserva(datos, tipo, new Date(), reserva.aforoMaxPersonas, {
-      ocupadas: ocupadasFecha,
-      capacidad: cupoVivo,
-    });
+    const fallo = validarReserva(
+      datos,
+      tipo,
+      new Date(),
+      reserva.aforoMaxPersonas,
+      {
+        ocupadas: ocupadasFecha,
+        capacidad: cupoVivo,
+      },
+    );
     if (fallo) {
       const campo = campoConError();
       setError(fallo);
@@ -332,7 +351,8 @@ export function ReservaWhatsApp({
       if (ventana) {
         ventana.opener = null;
         ventana.document.title = "Abriendo WhatsApp…";
-        ventana.document.body.textContent = "Comprobando el cupo y abriendo WhatsApp…";
+        ventana.document.body.textContent =
+          "Comprobando el cupo y abriendo WhatsApp…";
       }
 
       setEnviando(true);
@@ -352,7 +372,11 @@ export function ReservaWhatsApp({
           tipo: "reserva",
           ruta: "/api/reservas",
           metodo: "POST",
-          cuerpo: JSON.stringify({ negocioId, fecha, personas: Number(personas) }),
+          cuerpo: JSON.stringify({
+            negocioId,
+            fecha,
+            personas: Number(personas),
+          }),
         });
         toast("Guardaremos tu reserva en La Verde cuando vuelva la conexión.", {
           duration: 5000,
@@ -387,17 +411,22 @@ export function ReservaWhatsApp({
      móvil: es donde el botón no tiene ancho para la larga (ver el comentario
      de `RESERVA_LABEL_CORTO`). El diálogo y su título siguen con la larga. */
   const labelCorto = RESERVA_LABEL_CORTO[tipo];
+  const textoLargo = textoBoton ?? label;
+  const textoCorto = textoBoton ?? labelCorto;
 
   return (
     <>
       <button
         type="button"
         onClick={abrir}
-        className={cn(variant === "primary" ? BTN_PRIMARY : BTN_OUTLINE, className)}
+        className={cn(
+          variant === "primary" ? BTN_PRIMARY : BTN_OUTLINE,
+          className,
+        )}
       >
         <CalendarDays size={16} strokeWidth={1.8} className="shrink-0" />
-        <span className="sm:hidden">{labelCorto}</span>
-        <span className="hidden sm:inline">{label}</span>
+        <span className="sm:hidden">{textoCorto}</span>
+        <span className="hidden sm:inline">{textoLargo}</span>
       </button>
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -494,13 +523,16 @@ export function ReservaWhatsApp({
                   placeholder="Ej: 4"
                   className={INPUT}
                   {...(avisoEnVivo
-                    ? { "aria-invalid": true as const, "aria-describedby": "rv-aviso" }
+                    ? {
+                        "aria-invalid": true as const,
+                        "aria-describedby": "rv-aviso",
+                      }
                     : errorDe("personas"))}
                 />
                 {reserva.aforoMaxPersonas ? (
                   <p className="text-meta text-ink-soft/75">
-                    Este negocio admite hasta {reserva.aforoMaxPersonas} personas
-                    por reserva.
+                    Este negocio admite hasta {reserva.aforoMaxPersonas}{" "}
+                    personas por reserva.
                   </p>
                 ) : null}
                 {/* Lo que queda del día elegido. Calla cuando no queda nada: eso

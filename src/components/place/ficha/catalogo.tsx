@@ -10,6 +10,7 @@ import {
   Minus,
   Package,
   Plus,
+  Scissors,
   ShoppingCart,
   Search,
   Sparkles,
@@ -141,7 +142,7 @@ function determinarVista(
   return "lista_texto"; // fallback limpio sin placeholders
 }
 
-function hrefCitaItem(whatsapp: string, item: PlaceMenu): string {
+export function hrefCitaItem(whatsapp: string, item: PlaceMenu): string {
   const texto = encodeURIComponent(
     `Hola, quiero pedir una cita para ${item.name}${item.duracionMin ? ` (${item.duracionMin} min)` : ""}.`,
   );
@@ -814,11 +815,14 @@ function FilaServicio({
   whatsappCita,
   agotado,
   configTasa = null,
+  generico = Sparkles,
 }: {
   item: PlaceMenu;
   whatsappCita?: string;
   agotado: boolean;
   configTasa?: ConfigTasa | null;
+  /** Icono de respaldo según el tipo de negocio (tijeras en barbería). */
+  generico?: LucideIcon;
 }) {
   const precio = formatPrecioItem(item);
   const detalle = [
@@ -857,7 +861,7 @@ function FilaServicio({
         ) : (
           <SinFoto
             nombre={item.name}
-            generico={Sparkles}
+            generico={generico}
             size={24}
             className={cn(agotado && "grayscale")}
           />
@@ -929,12 +933,14 @@ function GrupoAgotados({
   existenciasModo,
   whatsappCita,
   configTasa = null,
+  genericoServicio = Sparkles,
 }: {
   items: PlaceMenu[];
   vista: Vista;
   existenciasModo: ExistenciasModo;
   whatsappCita?: string;
   configTasa?: ConfigTasa | null;
+  genericoServicio?: LucideIcon;
 }) {
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState(false);
@@ -977,6 +983,7 @@ function GrupoAgotados({
           whatsappCita={whatsappCita}
           agotado
           configTasa={configTasa}
+          generico={genericoServicio}
         />
       ) : vista === "lista_foto" ? (
         <FilaConFoto
@@ -1133,6 +1140,9 @@ export function Catalogo({
   const PAGE_FOTO = 8;
 
   const vista = determinarVista(tipoNegocio, modulosActivos);
+  /* En barbería/peluquería/salón las tijeras dicen más que el destello genérico
+     de servicios. El resto de servicios sigue con `Sparkles`. */
+  const genericoServicio = tipoNegocio === "belleza" ? Scissors : Sparkles;
 
   /* Categorías ordenadas */
   const estructuradas = ordenarCategorias(categoriasProp ?? []).map(
@@ -1393,6 +1403,7 @@ export function Catalogo({
                 whatsappCita={whatsappCita}
                 agotado={false}
                 configTasa={configTasa}
+                generico={genericoServicio}
               />
             ))}
           </div>
@@ -1405,6 +1416,7 @@ export function Catalogo({
           existenciasModo={existenciasModo}
           whatsappCita={whatsappCita}
           configTasa={configTasa}
+          genericoServicio={genericoServicio}
         />
 
         {/* "Actualizado hace X" — no tienda (tienda lo muestra arriba) */}
