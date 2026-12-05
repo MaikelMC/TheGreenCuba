@@ -31,7 +31,7 @@ export function esTipoReserva(valor: unknown): valor is TipoReserva {
 export const RESERVA_LABEL: Record<TipoReserva, string> = {
   mesa: "Reservar mesa",
   apartado: "Apartar",
-  cita: "Pedir cita",
+  cita: "Pedir turno",
 };
 
 /**
@@ -43,7 +43,7 @@ export const RESERVA_LABEL: Record<TipoReserva, string> = {
 export const RESERVA_LABEL_CORTO: Record<TipoReserva, string> = {
   mesa: "Reservar",
   apartado: "Apartar",
-  cita: "Pedir cita",
+  cita: "Pedir turno",
 };
 
 /** Cuánto se puede pedir por adelantado. Más lejos, el negocio no puede prometer nada. */

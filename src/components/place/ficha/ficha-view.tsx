@@ -343,27 +343,42 @@ function FichaContenido({
      domicilio, plan e interruptor del dueño, y WhatsApp). */
   const carritoActivo = pedido !== null;
 
-  /* Una barbería, peluquería o salón no «pide» servicios: reserva. Si el dueño
-     activó la reserva, esa acción manda sobre el carrito en toda la ficha. */
+  /* Una barbería, peluquería o salón no «pide» servicios: reserva turnos. La
+     reserva de tipo cita basta para saberlo aunque el tipo de negocio no esté
+     clasificado como servicios; en la familia servicios también vale el módulo
+     de servicios con WhatsApp, que es el que ya pinta «Reservar» en la lista. */
   const familiaNegocio = place.tipoNegocio
     ? familiaDe(place.tipoNegocio)
     : null;
-  const usaReserva = familiaNegocio === "servicios" && Boolean(place.reserva);
+  const esFamiliaServicios = familiaNegocio === "servicios";
+  const whatsappContacto =
+    place.contact.whatsapp || place.reserva?.whatsapp || "";
+  const usaReserva =
+    (Boolean(place.reserva) &&
+      (esFamiliaServicios || place.reserva?.tipo === "cita")) ||
+    (esFamiliaServicios && Boolean(whatsappContacto));
+  const whatsappCita = usaReserva ? whatsappContacto : undefined;
+
+  /* Si el negocio reserva por turnos pero no tiene la ficha de reserva
+     configurada, se arma una mínima para reutilizar el mismo formulario: el
+     turno llega igual por WhatsApp. */
+  const reservaTurno =
+    place.reserva ??
+    (usaReserva && whatsappCita
+      ? {
+          negocio: place.name,
+          whatsapp: whatsappCita,
+          tipo: "cita" as const,
+          productos: [],
+        }
+      : undefined);
+
   /* El respaldo de las fotos que faltan es el mismo icono que el negocio eligió
      para el mapa. Así una barbería no cae en cubiertos y cualquier variante de
      servicio conserva su símbolo, sin listas de tipos que se queden cortas. */
   const iconoNegocio = resolveCategoryIcon(
     placeIcon(place.icon, place.category),
   );
-
-  /* «Reservar» por ítem: solo para servicios con WhatsApp y con la reserva
-     activa (o el módulo de servicios de siempre). El número de la reserva vale
-     como respaldo si el contacto general no está puesto. */
-  const whatsappCita =
-    familiaNegocio === "servicios" &&
-    (place.modulosActivos.includes("servicios") || Boolean(place.reserva))
-      ? place.contact.whatsapp || place.reserva?.whatsapp
-      : undefined;
 
   function agregarAlCarrito(id: string) {
     const item = place.menu.find((m) => m.id === id);
@@ -483,11 +498,10 @@ function FichaContenido({
   /* Los tres botones de la demo: la acción principal, WhatsApp (o llamar) y
      «Más», que abre la hoja con el resto. */
   const principal: ReactNode =
-    usaReserva && place.reserva ? (
+    usaReserva && reservaTurno ? (
       <ReservaWhatsApp
-        reserva={place.reserva}
+        reserva={reservaTurno}
         negocioId={place.id}
-        textoBoton={COPY.reservar}
         className="h-12 w-full rounded-full"
       />
     ) : menuLista.length > 0 ? (
@@ -499,9 +513,9 @@ function FichaContenido({
         <ShoppingBag size={18} strokeWidth={1.8} />
         {carritoActivo ? COPY.pedir : titulo}
       </button>
-    ) : place.reserva ? (
+    ) : reservaTurno ? (
       <ReservaWhatsApp
-        reserva={place.reserva}
+        reserva={reservaTurno}
         negocioId={place.id}
         className="h-12 w-full rounded-full"
       />
@@ -516,7 +530,7 @@ function FichaContenido({
       </button>
     );
   const reservaEnPrincipal =
-    Boolean(place.reserva) && (usaReserva || menuLista.length === 0);
+    Boolean(reservaTurno) && (usaReserva || menuLista.length === 0);
 
   const secundario: ReactNode = place.contact.whatsapp ? (
     <a

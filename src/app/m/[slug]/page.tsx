@@ -583,10 +583,12 @@ export default async function MenuPage({
   const familiaNegocio = place.tipoNegocio
     ? familiaDe(place.tipoNegocio)
     : null;
-  const usaReserva = familiaNegocio === "servicios" && Boolean(reserva);
-  const whatsappCita = usaReserva
-    ? reserva?.whatsapp || place.whatsapp || place.phone || ""
-    : "";
+  const esFamiliaServicios = familiaNegocio === "servicios";
+  const whatsappReserva = reserva?.whatsapp || place.whatsapp || "";
+  const usaReserva =
+    (Boolean(reserva) && (esFamiliaServicios || reserva?.tipo === "cita")) ||
+    (esFamiliaServicios && Boolean(whatsappReserva));
+  const whatsappCita = usaReserva ? whatsappReserva : "";
   const pedidosActivos = puedePedir && !usaReserva;
 
   /* Las que se pueden destacar: la oferta tiene que apuntar a una entrada que

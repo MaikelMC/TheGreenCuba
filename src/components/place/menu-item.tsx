@@ -247,7 +247,7 @@ export function MenuItem({
           </span>
         )}
 
-        {/* Botón de pedir cita por WhatsApp (módulo servicios) */}
+        {/* Botón de pedir turno por WhatsApp (módulo servicios) */}
         {hrefCita && !agotado && (
           <a
             href={hrefCita}
@@ -255,7 +255,7 @@ export function MenuItem({
             rel="noopener noreferrer"
             className="mt-gap-xs inline-flex h-8 items-center justify-center rounded-full bg-verde-400 px-gap-sm font-lv-display text-meta font-semibold text-verde-950 transition-colors duration-300 hover:bg-verde-300 active:scale-95"
           >
-            Pedir cita
+            Pedir turno
           </a>
         )}
 

@@ -28,7 +28,7 @@ import {
 } from "@/lib/reserva";
 
 /**
- * El botón «Reservar mesa» / «Apartar» / «Pedir cita» y su formulario corto.
+ * El botón «Reservar mesa» / «Apartar» / «Pedir turno» y su formulario corto.
  *
  * **Sin backend.** Al enviar se arma el mensaje y se abre `wa.me`; la reserva no
  * la guarda La Verde, no la cobra y no la confirma: quien contesta es el
