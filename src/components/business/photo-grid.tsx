@@ -28,9 +28,9 @@ interface PhotoGridProps {
   className?: string;
 }
 
-/* Ocho fotos por negocio. No es una regla de negocio, es un tope de cordura: la
+/* Veinte fotos por negocio. No es una regla de negocio, es un tope de cordura: la
    rejilla crece sola y sin freno el formulario se come la pantalla. */
-const MAX_SLOTS = 8;
+const MAX_SLOTS = 20;
 
 /**
  * Rejilla de fotos del negocio.
