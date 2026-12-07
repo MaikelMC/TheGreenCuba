@@ -32,7 +32,7 @@ export function TarjetaKpi({
     <div
       className={clsx(
         TARJETA_ADMIN,
-        "flex flex-col gap-gap-xs transition-colors duration-500 ease-outquint",
+        "flex min-w-0 flex-col gap-gap-xs transition-colors duration-500 ease-outquint",
         className,
       )}
     >
@@ -49,7 +49,9 @@ export function TarjetaKpi({
       <span className="font-lv-display text-h3 font-bold leading-none text-ink">
         {valor}
       </span>
-      {detalle && <span className="text-meta text-ink-soft/75">{detalle}</span>}
+      {detalle && (
+        <span className="break-words text-meta text-ink-soft/75">{detalle}</span>
+      )}
     </div>
   );
 }

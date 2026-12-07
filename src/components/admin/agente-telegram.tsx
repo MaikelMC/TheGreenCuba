@@ -288,11 +288,11 @@ export function AgenteTelegram({ inicial }: { inicial: EstadoAgenteAdmin }) {
           {!estado.configurado && (
             <p className="mt-gap-sm rounded-xl border border-lv-amber/40 bg-lv-amber/10 px-gap-sm py-gap-xs text-small text-ink">
               El bot no está configurado en el servidor. Hacen falta
-              <code className="mx-1 rounded bg-white px-1 py-[1px] font-mono text-meta">
+              <code className="mx-1 break-all rounded bg-white px-1 py-[1px] font-mono text-meta">
                 TELEGRAM_BOT_TOKEN
               </code>
               y
-              <code className="mx-1 rounded bg-white px-1 py-[1px] font-mono text-meta">
+              <code className="mx-1 break-all rounded bg-white px-1 py-[1px] font-mono text-meta">
                 NEXT_PUBLIC_TELEGRAM_BOT_USERNAME
               </code>
               .
@@ -455,14 +455,14 @@ export function AgenteTelegram({ inicial }: { inicial: EstadoAgenteAdmin }) {
                 <span className="grid size-10 shrink-0 place-items-center rounded-full bg-verde-50 text-verde-700">
                   <Smartphone size={18} strokeWidth={1.8} />
                 </span>
-                <div className="min-w-[180px] flex-1">
+                <div className="min-w-0 flex-1 basis-[180px]">
                   <p className="font-lv-display text-small font-semibold text-ink">
                     {vinculo.nombre}
                     <span className="ml-2 font-mono text-meta font-normal text-ink-soft/60">
                       {chatCorto(vinculo.chatId)}
                     </span>
                   </p>
-                  <p className="text-meta text-ink-soft/75">
+                  <p className="break-all text-meta text-ink-soft/75">
                     {vinculo.email} · vinculado el {fechaDe(vinculo.creadoEn)} ·
                     último uso {fechaDe(vinculo.ultimoUsoEn)}
                   </p>
