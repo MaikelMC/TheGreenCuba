@@ -14,6 +14,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "@/components/admin/category-icon";
 import { unirPartes } from "@/lib/texto-lugar";
+import { InsigniaVerificado } from "@/components/place/sello-verificado";
 
 interface NegocioTarjeta {
   id: string;
@@ -27,6 +28,7 @@ interface NegocioTarjeta {
   distance: string;
   ofertaTexto: string | null;
   topDelMes?: boolean;
+  selloVerificado?: boolean;
   domicilio: boolean;
   planta: boolean;
   aceptaCup: boolean;
@@ -141,20 +143,25 @@ export function TarjetaNegocio({
           {/* La marca, no la portada: la tarjeta responde al pin que se acaba
               de tocar y el logo identifica el negocio de un vistazo. La foto
               de fachada se sigue viendo al abrir la ficha. */}
-          <span className="relative grid size-[92px] shrink-0 place-items-center overflow-hidden rounded-2xl border border-ink/5 bg-verde-50 text-verde-700">
-            {place.logoUrl ? (
-              <Image
-                src={place.logoUrl}
-                alt=""
-                width={92}
-                height={92}
-                sizes="92px"
-                loading="lazy"
-                fetchPriority="low"
-                className="size-full object-cover"
-              />
-            ) : (
-              <CategoryIcon icon={place.icon} size={34} strokeWidth={1.6} />
+          <span className="relative block size-[92px] shrink-0">
+            <span className="grid size-full place-items-center overflow-hidden rounded-2xl border border-ink/5 bg-verde-50 text-verde-700">
+              {place.logoUrl ? (
+                <Image
+                  src={place.logoUrl}
+                  alt=""
+                  width={92}
+                  height={92}
+                  sizes="92px"
+                  loading="lazy"
+                  fetchPriority="low"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <CategoryIcon icon={place.icon} size={34} strokeWidth={1.6} />
+              )}
+            </span>
+            {place.selloVerificado && (
+              <InsigniaVerificado className="-bottom-[6px] -right-[6px] size-7" />
             )}
           </span>
 

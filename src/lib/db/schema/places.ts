@@ -340,11 +340,11 @@ export const places = pgTable(
        verificado todavía —y eso es cierto para toda la tabla anterior a
        esta columna—.
 
-       La columna **no decide si el sello se pinta**: eso lo cierra el plan
-       (la función `verificado`: módulo Visibilidad, o un pack). Ver
-       `selloVerificado` en el
-       mapeo, que es la conjunción de las dos cosas. */
-    verificado: boolean("verificado").default(false).notNull(),
+       Es el **interruptor de la administración**, `true` por defecto: el sello
+       sale solo en cuanto el negocio contrata un plan o servicio, y apagar
+       esta columna lo quita. Ver `selloVerificado` en el mapeo, que es la
+       conjunción de las dos cosas. */
+    verificado: boolean("verificado").default(true).notNull(),
     /** Cuándo se verificó. Se sella al encender `verificado` y se borra al
         apagarlo, en `toPlaceValues`; `null` = nunca. */
     verificadoEn: timestamp("verificado_en"),

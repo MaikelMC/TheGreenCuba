@@ -73,6 +73,7 @@ import { HoyView } from "@/components/business/hoy-view";
 import { AvisosPedidosCard } from "@/components/business/avisos-pedidos-card";
 import type { AvisoHoy } from "@/lib/hoy-server";
 import { LogoUpload } from "@/components/business/logo-upload";
+import { CelebracionSello } from "@/components/business/celebracion-sello";
 import { PhotoGrid } from "@/components/business/photo-grid";
 import { PaymentChips } from "@/components/business/payment-chips";
 import { CatalogoView } from "@/components/business/catalogo-view";
@@ -421,6 +422,13 @@ export function BusinessPanel({
           />
         )}
       </PanelShell>
+      {esDueno && (
+        <CelebracionSello
+          negocioId={place.id}
+          nombre={place.name}
+          activo={place.selloVerificado === true}
+        />
+      )}
     </EstadoNegocioProvider>
   );
 }

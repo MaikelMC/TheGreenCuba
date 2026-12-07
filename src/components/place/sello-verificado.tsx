@@ -14,6 +14,30 @@ import { cn } from "@/lib/utils";
  * hacerlo aquí obligaría a que el plan de cada negocio viajara por ficha hasta
  * el navegador.
  */
+/**
+ * La insignia azul del logo, como la de Instagram: va en una esquina del logo.
+ *
+ * El padre pone `relative` y **no** `overflow-hidden` en el mismo nodo: el logo
+ * se recorta en redondo y la insignia tiene que sobresalir. `className` da el
+ * tamaño y la esquina. Mismo criterio que `SelloVerificado`: no decide nada,
+ * pinta lo que el servidor ya resolvió.
+ */
+export function InsigniaVerificado({ className }: { className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Negocio verificado"
+      title="La administración de La Verde comprobó este negocio"
+      className={cn("absolute z-10 grid place-items-center", className)}
+    >
+      <BadgeCheck
+        strokeWidth={2.2}
+        className="size-full fill-lv-blue text-white"
+      />
+    </span>
+  );
+}
+
 export function SelloVerificado({ className }: { className?: string }) {
   return (
     <span

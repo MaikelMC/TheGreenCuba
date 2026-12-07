@@ -7,6 +7,7 @@ import {
   aSuscripcion,
   funcionesDe,
   muestraSelloVerificado,
+  tieneServicioContratado,
   type Catalogo,
   type Plan,
 } from "@/lib/plans";
@@ -83,7 +84,11 @@ export async function conSelloVerificado(
     ...place,
     selloVerificado: muestraSelloVerificado(
       Boolean(place.verificado),
-      funciones.has("verificado"),
+      tieneServicioContratado(
+        contratado ? aSuscripcion(contratado) : null,
+        new Date(),
+        catalogo,
+      ),
     ),
     /* El botón de reserva se resuelve igual que en el catálogo: aceptado por el
        dueño, con número y con un plan que lo incluya. Aquí se repite la regla

@@ -1520,18 +1520,36 @@ export function tiene(
 }
 
 /**
+ * ¿Tiene el negocio algo contratado ahora mismo? Un pack de pago o un módulo
+ * suelto vigentes, con la gracia de vencimiento.
+ *
+ * La prueba gratis **no cuenta**: todo negocio nuevo tiene 30 días de Pro y el
+ * sello sería de todos. Si además contrató algo durante la prueba, sí cuenta.
+ */
+export function tieneServicioContratado(
+  suscripcion: Suscripcion | null,
+  ahora: Date = new Date(),
+  cat: Catalogo = CATALOGO,
+): boolean {
+  if (!suscripcion || suscripcion.estado === "cancelada") return false;
+  if (packEfectivo(suscripcion, ahora, cat) !== "gratis") return true;
+  return suscripcion.modulos.some((m) => moduloVigente(m, ahora));
+}
+
+/**
  * ¿Se pinta el sello de negocio verificado?
  *
- * Son **dos cosas a la vez**: que la administración haya verificado el negocio
- * —la columna `places.verificado`— y que sus funciones incluyan la del sello.
- * Se escriben juntas aquí y no repartidas porque las usan dos sitios que no se
+ * Son **dos cosas a la vez**: que el negocio tenga un plan o servicio
+ * contratado (`tieneServicioContratado`) y que la administración no lo haya
+ * apagado —la columna `places.verificado`, que es `true` por defecto—. Se
+ * escriben juntas aquí y no repartidas porque las usan dos sitios que no se
  * hablan: el mapeo del catálogo y el negocio de prueba, que no pasa por él.
  */
 export function muestraSelloVerificado(
   verificado: boolean,
-  tieneVerificado: boolean,
+  servicioContratado: boolean,
 ): boolean {
-  return verificado && tieneVerificado;
+  return verificado && servicioContratado;
 }
 
 /**

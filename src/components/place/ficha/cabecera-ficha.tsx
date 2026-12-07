@@ -3,6 +3,7 @@ import { Star } from "lucide-react";
 import { COPY, MIN_RESENAS_PARA_NOTA } from "@/config/ficha";
 import type { PlaceData } from "@/lib/ficha/place-data";
 import { cn } from "@/lib/utils";
+import { InsigniaVerificado } from "../sello-verificado";
 import { Monograma } from "./monograma";
 
 /**
@@ -25,22 +26,27 @@ export function CabeceraFicha({
 
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
-      <span className="ficha-logo relative z-10 -mt-14 block size-28 shrink-0 overflow-hidden rounded-full border-4 border-sand-warm bg-white shadow-card">
-        {place.logoUrl ? (
-          <Image
-            src={place.logoUrl}
-            alt=""
-            fill
-            sizes="112px"
-            className="object-cover"
-            priority
-          />
-        ) : (
-          <Monograma
-            nombre={place.name}
-            colorMarca={place.colorMarca}
-            className="size-full text-h2"
-          />
+      <span className="relative z-10 -mt-14 block size-28 shrink-0">
+        <span className="ficha-logo relative block size-full overflow-hidden rounded-full border-4 border-sand-warm bg-white shadow-card">
+          {place.logoUrl ? (
+            <Image
+              src={place.logoUrl}
+              alt=""
+              fill
+              sizes="112px"
+              className="object-cover"
+              priority
+            />
+          ) : (
+            <Monograma
+              nombre={place.name}
+              colorMarca={place.colorMarca}
+              className="size-full text-h2"
+            />
+          )}
+        </span>
+        {place.selloVerificado && (
+          <InsigniaVerificado className="bottom-[4px] right-[4px] size-8" />
         )}
       </span>
 

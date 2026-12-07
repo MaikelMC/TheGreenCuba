@@ -14,6 +14,7 @@ import {
   funcionesDe,
   packEfectivo,
   muestraSelloVerificado,
+  tieneServicioContratado,
   type Catalogo,
   type Suscripcion,
 } from "@/lib/plans";
@@ -242,14 +243,15 @@ export function toUserPlace(
     packVigente: packEfectivo(row.suscripcion ?? null, new Date(), cat),
     isActive: row.isActive,
     reviewStatus: row.reviewStatus,
-    /* El sello son **dos cosas a la vez**: que la administración haya verificado
-       el negocio —la columna cruda— y que sus funciones incluyan la del sello.
+    /* El sello son **dos cosas a la vez**: que el negocio tenga un plan o
+       servicio contratado y que la administración no lo haya apagado —la
+       columna cruda, `true` por defecto—.
        El `verificado` crudo sale igual para que el panel de administración
        enseñe y edite la verdad. */
     verificado: row.verificado,
     selloVerificado: muestraSelloVerificado(
       row.verificado,
-      funciones.has("verificado"),
+      tieneServicioContratado(row.suscripcion ?? null, new Date(), cat),
     ),
     /* Sin el dato —ruta que no pasó por el catálogo— es `false`, que es lo que
        significa no estar en el ranking. */

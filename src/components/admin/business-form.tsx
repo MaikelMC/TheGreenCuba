@@ -160,7 +160,7 @@ export function BusinessForm({ initial, onDone }: BusinessFormProps) {
      decidió la administración**, aunque el plan del negocio no deje pintarlo
      todavía. Sembrar el toggle con el valor ya filtrado por el plan haría que
      guardar otra cosa cualquiera quitara el sello sin querer. */
-  const [verificado, setVerificado] = useState(initial?.verificado ?? false);
+  const [verificado, setVerificado] = useState(initial?.verificado ?? true);
   /* `"sin"` es «prefiero no decirlo»: la opción vacía del `Select` —Radix no
      admite un `SelectItem` con valor `""`—, y al guardar se traduce a `null`,
      que es lo que la base entiende por «no lo dijo». Ver `energia.ts`. */
@@ -965,7 +965,7 @@ export function BusinessForm({ initial, onDone }: BusinessFormProps) {
           <div className="mt-gap-sm">
             <ToggleRow
               label="Sello Verificado"
-              hint="Muestra la chapita «Verificado» en la ficha, la tarjeta y los resultados. Solo se ve en negocios con el módulo Visibilidad o un pack que lo incluya."
+              hint="Sale solo en cuanto el negocio contrata un plan o servicio. Apágalo para quitarle el sello (insignia azul en el logo y chapita «Verificado»)."
               checked={verificado}
               onChange={() => setVerificado((prev) => !prev)}
             />

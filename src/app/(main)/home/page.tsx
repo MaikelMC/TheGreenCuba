@@ -215,6 +215,8 @@ interface HomePlace {
   boosted?: boolean;
   /** Insignia «Top del mes», ya resuelta por el servidor. Ver `TopDelMes`. */
   topDelMes?: boolean;
+  /** Ya resuelto por el servidor (verificado y plan que lo incluye). */
+  selloVerificado?: boolean;
 }
 
 function userPlaceToHomePlace(
@@ -306,6 +308,7 @@ function userPlaceToHomePlace(
     lng: p.lng,
     boosted: p.isBoosted,
     topDelMes: p.topDelMes,
+    selloVerificado: p.selloVerificado,
   };
 }
 
