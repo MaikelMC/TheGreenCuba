@@ -5,6 +5,7 @@ import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CategoryIcon } from "@/components/admin/category-icon";
 import { unirPartes } from "@/lib/texto-lugar";
+import { InsigniaVerificadoToque } from "@/components/place/insignia-verificado-toque";
 
 interface LugarCercano {
   id: string;
@@ -18,6 +19,7 @@ interface LugarCercano {
   distance: string;
   ofertaTexto: string | null;
   topDelMes?: boolean;
+  selloVerificado?: boolean;
   domicilio: boolean;
   planta: boolean;
   aceptaCup: boolean;
@@ -88,8 +90,11 @@ export function LugarCercanoCard({
         </span>
 
         <span className="flex min-w-0 flex-1 flex-col gap-[1px]">
-          <span className="truncate font-lv-display text-[16px] font-semibold leading-6 tracking-[-0.01em] text-ink">
-            {place.name}
+          <span className="flex min-w-0 items-center gap-[5px]">
+            <span className="truncate font-lv-display text-[16px] font-semibold leading-6 tracking-[-0.01em] text-ink">
+              {place.name}
+            </span>
+            {place.selloVerificado && <InsigniaVerificadoToque />}
           </span>
           <span className="truncate text-meta leading-snug text-ink-soft/75">
             {unirPartes([place.category, place.barrio])}
