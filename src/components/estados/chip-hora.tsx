@@ -27,9 +27,9 @@ export function ChipHora({
         type="button"
         onClick={onQuitar}
         aria-label={`Quitar la hora ${texto}`}
-        className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#DCFCE7] pl-3 pr-2 font-lv-display text-[13px] font-bold text-[#166534] transition-colors duration-200 hover:bg-[#BBF7D0] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+        className="inline-flex h-11 items-center gap-1.5 rounded-full bg-estado-verde-suave pl-3 pr-2 font-lv-display text-[13px] font-bold text-estado-verde-texto transition-colors duration-200 hover:bg-estado-verde-hover active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
       >
-        <span aria-hidden className="size-1.5 rounded-full bg-[#15803D]" />
+        <span aria-hidden className="size-1.5 rounded-full bg-estado-accion" />
         {texto}
         <X size={14} aria-hidden className="ml-0.5" />
       </button>

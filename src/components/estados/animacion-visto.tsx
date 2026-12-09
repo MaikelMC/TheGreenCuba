@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * La confirmación de «Estado listo»: anillo que se dibuja, círculo con el visto
- * que rebota y una onda que se abre.
+ * que entra y una onda que se abre.
  *
  * Todo es decorativo —`aria-hidden`— porque el título de la pantalla ya dice
  * que está listo; el lector no necesita oír una animación. Con
@@ -22,14 +22,20 @@ export function AnimacionVisto({ className }: { className?: string }) {
   const quieta = useReducedMotion();
 
   return (
-    <div aria-hidden className={cn("relative grid size-[132px] place-items-center", className)}>
+    <div
+      aria-hidden
+      className={cn(
+        "relative grid size-[132px] place-items-center text-estado-accion",
+        className,
+      )}
+    >
       <svg viewBox="0 0 132 132" className="absolute inset-0 size-full -rotate-90">
         <circle
           cx="66"
           cy="66"
           r="60"
           fill="none"
-          stroke="#15803D"
+          stroke="currentColor"
           strokeOpacity="0.16"
           strokeWidth="3"
         />
@@ -38,7 +44,7 @@ export function AnimacionVisto({ className }: { className?: string }) {
           cy="66"
           r="60"
           fill="none"
-          stroke="#15803D"
+          stroke="currentColor"
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray="377"
@@ -51,18 +57,18 @@ export function AnimacionVisto({ className }: { className?: string }) {
       {!quieta && (
         <motion.span
           aria-hidden
-          className="absolute size-24 rounded-full border-2 border-[#15803D]/45"
+          className="absolute size-24 rounded-full border-2 border-estado-accion-borde"
           initial={{ scale: 0.8, opacity: 0.65 }}
           animate={{ scale: 1.9, opacity: 0 }}
-          transition={{ duration: 1.2, delay: 0.3, ease: "easeOut" }}
+          transition={{ duration: 1.2, delay: 0.3, ease: EASE }}
         />
       )}
 
       <motion.span
-        className="relative grid size-24 place-items-center rounded-full bg-[#15803D] text-white shadow-[0_16px_34px_-16px_rgba(21,128,61,0.9)]"
-        initial={quieta ? false : { scale: 0, rotate: -28 }}
+        className="relative grid size-24 place-items-center rounded-full bg-estado-accion text-estado-accion-texto shadow-primary-halo"
+        initial={quieta ? false : { scale: 0.86, rotate: -12 }}
         animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 280, damping: 13, delay: 0.15 }}
+        transition={{ duration: 0.55, delay: 0.15, ease: EASE }}
       >
         <Check size={52} strokeWidth={3.2} />
       </motion.span>

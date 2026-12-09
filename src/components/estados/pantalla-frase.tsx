@@ -13,8 +13,16 @@ import type { FraseEstado, PlantillaEstado } from "@/lib/estados/frases";
 import { LARGO_MAX_FRASE, palabraClaveDe } from "@/lib/estados/validar";
 import { cn } from "@/lib/utils";
 
+/* Cristal solo donde flota: el botón de volver. Las tarjetas de contenido van
+   en superficie sólida, que se lee mejor y no apila desenfoques. */
 const CRISTAL =
-  "border border-white/95 bg-white/75 shadow-[0_1px_2px_rgba(20,40,25,0.04),0_14px_34px_rgba(20,40,25,0.08)] backdrop-blur-[18px]";
+  "border border-estado-borde bg-estado-superficie shadow-[var(--estado-sombra)] backdrop-blur-[18px]";
+
+const SUPERFICIE =
+  "rounded-2xl border border-estado-borde-control bg-estado-superficie-opaca";
+
+const FOCO =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo";
 
 /**
  * Pantalla 1: escribir el estado antes de elegir cómo se ve.
@@ -102,10 +110,10 @@ export function PantallaFrase({
       : "";
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[#F1F6F2] px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-[#13201A]">
+    <div className="estados-flow relative min-h-dvh overflow-x-hidden bg-estado-fondo px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-estado-tinta">
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <span className="absolute -left-24 -top-28 size-[320px] rounded-full bg-[#86EFAC]/55 blur-[70px]" />
-        <span className="absolute -right-28 top-24 size-[300px] rounded-full bg-[#FDE68A]/50 blur-[64px]" />
+        <span className="estados-mancha-verde absolute -left-28 -top-32 size-[420px]" />
+        <span className="estados-mancha-amarilla absolute -right-32 top-16 size-[400px]" />
       </div>
 
       <header className="relative mx-auto flex max-w-[420px] items-center gap-3">
@@ -113,18 +121,22 @@ export function PantallaFrase({
           href="/business"
           aria-label="Volver al panel"
           className={cn(
-            "grid size-11 shrink-0 place-items-center rounded-full text-[#13201A] transition-colors hover:bg-white",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
+            "grid size-11 shrink-0 place-items-center rounded-full text-estado-tinta transition-colors hover:bg-estado-superficie-opaca",
+            FOCO,
             CRISTAL,
           )}
         >
           <ArrowLeft size={18} aria-hidden />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#15803D]">
+          <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.18em] text-estado-accion">
             Paso 1 de 3
           </p>
-          <h1 className="truncate font-lv-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]">
+          <h1
+            data-estado-titulo
+            tabIndex={-1}
+            className="text-balance font-lv-display text-[22px] font-extrabold leading-tight tracking-[-0.03em] outline-none"
+          >
             Nuevo estado
           </h1>
         </div>
@@ -134,31 +146,7 @@ export function PantallaFrase({
       <main className="relative mx-auto mt-5 max-w-[420px]">
         <AvisoLimite usadas={usadas} tope={tope} />
 
-        <div
-          role="group"
-          aria-label="Tipo de estado"
-          className={cn("mt-4 flex gap-1 rounded-full p-1", CRISTAL)}
-        >
-          <button
-            type="button"
-            aria-pressed="true"
-            className="min-h-11 flex-1 rounded-full bg-[#14532D] font-lv-display text-[14px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
-          >
-            Con frase
-          </button>
-          <button
-            type="button"
-            disabled
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full font-lv-display text-[14px] font-semibold text-[#13201A] opacity-55"
-          >
-            Menú
-            <span className="rounded-full bg-[#13201A]/8 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]">
-              Pronto
-            </span>
-          </button>
-        </div>
-
-        <section className={cn("mt-4 rounded-[22px] p-4", CRISTAL)}>
+        <section className={cn("mt-4 p-4", SUPERFICIE)}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-lv-display text-[15px] font-bold">
               Frases para tu negocio
@@ -168,7 +156,10 @@ export function PantallaFrase({
               onClick={() => void pedirIdeas()}
               disabled={pidiendo}
               aria-busy={pidiendo}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-lv-display text-[13px] font-semibold text-[#15803D] transition-colors hover:bg-[#15803D]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2 disabled:opacity-55"
+              className={cn(
+                "inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-lv-display text-[13px] font-semibold text-estado-accion transition-colors hover:bg-estado-verde-suave disabled:opacity-60",
+                FOCO,
+              )}
             >
               <Sparkles
                 size={15}
@@ -183,7 +174,7 @@ export function PantallaFrase({
 
           {ideas.length > 0 && (
             <div aria-live="polite" className="mt-4">
-              <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.14em] text-[#4B5B52]">
+              <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave">
                 Ideas para ti
               </p>
               <ul className="mt-2 flex flex-wrap gap-2">
@@ -195,10 +186,10 @@ export function PantallaFrase({
                       aria-pressed={texto === idea}
                       className={cn(
                         "min-h-11 rounded-full px-3.5 font-lv-display text-[13px] font-semibold transition duration-200 ease-outquint",
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo",
                         texto === idea
-                          ? "bg-[#14532D] text-white"
-                          : "border border-dashed border-[#15803D]/40 bg-white/75 text-[#13201A] hover:bg-white active:scale-[0.98]",
+                          ? "bg-estado-fuerte text-estado-accion-texto"
+                          : "border border-dashed border-estado-accion-borde bg-estado-superficie-opaca text-estado-tinta hover:bg-estado-fondo active:scale-[0.98]",
                       )}
                     >
                       {idea}
@@ -210,10 +201,10 @@ export function PantallaFrase({
           )}
         </section>
 
-        <section className={cn("mt-4 rounded-[22px] p-4", CRISTAL)}>
+        <section className={cn("mt-4 p-4", SUPERFICIE)}>
           <label
             htmlFor="frase-estado"
-            className="font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-[#4B5B52]"
+            className="font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave"
           >
             Tu frase
           </label>
@@ -226,17 +217,17 @@ export function PantallaFrase({
               placeholder="Escribe tu frase"
               onChange={(evento) => onTexto(evento.target.value)}
               aria-describedby="frase-ayuda"
-              className="h-12 min-w-0 flex-1 border-0 bg-transparent p-0 font-lv-display text-[22px] font-extrabold tracking-[-0.02em] text-[#13201A] placeholder:text-[#13201A]/30 focus-visible:outline-none"
+              className="h-12 min-w-0 flex-1 border-0 bg-transparent p-0 font-lv-display text-[22px] font-extrabold tracking-[-0.02em] text-estado-tinta placeholder:text-estado-tinta-suave focus-visible:outline-none"
             />
-            <span className="shrink-0 font-lv-display text-[11px] font-semibold tabular-nums text-[#4B5B52]">
+            <span className="shrink-0 font-lv-display text-[11px] font-semibold tabular-nums text-estado-tinta-suave">
               {texto.length}/{LARGO_MAX_FRASE}
             </span>
           </div>
-          <p id="frase-ayuda" className="mt-1 text-[12px] leading-snug text-[#4B5B52]">
+          <p id="frase-ayuda" className="mt-1 text-[12px] leading-snug text-estado-tinta-suave">
             {palabra ? (
               <>
                 Se resaltará la palabra clave:{" "}
-                <strong className="font-bold text-[#15803D]">{palabra}</strong>
+                <strong className="font-bold text-estado-accion">{palabra}</strong>
               </>
             ) : (
               "La palabra más larga será la que se resalte en el póster."
@@ -254,7 +245,10 @@ export function PantallaFrase({
           onDia={onDia}
         />
 
-        <p aria-live="polite" className="mt-4 min-h-[18px] text-center text-[12px] font-semibold text-[#4B5B52]">
+        <p
+          aria-live="polite"
+          className="mt-4 min-h-[18px] text-center text-[12px] font-semibold text-estado-tinta-suave"
+        >
           {ayuda}
         </p>
 
@@ -262,7 +256,10 @@ export function PantallaFrase({
           type="button"
           onClick={onSiguiente}
           disabled={!listo}
-          className="inline-flex h-[60px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#15803D] font-lv-display text-[17px] font-bold text-white shadow-[0_12px_28px_-14px_rgba(21,128,61,0.85)] transition duration-300 ease-outquint hover:bg-[#14532D] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+          className={cn(
+            "inline-flex h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-estado-accion font-lv-display text-[17px] font-bold text-estado-accion-texto shadow-primary-halo transition duration-300 ease-outquint hover:bg-estado-accion-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+            FOCO,
+          )}
         >
           Elegir estilo
           <ArrowRight size={18} aria-hidden />

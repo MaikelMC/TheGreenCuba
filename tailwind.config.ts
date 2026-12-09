@@ -121,6 +121,40 @@ const config: Config = {
           warm: "#FBF9F4",
           deep: "#EAE4D6",
         },
+        /* Flujo de Estados de WhatsApp. Los valores viven en variables CSS
+           (globals.css, `.estados-flow`) porque el flujo tiene su propia piel
+           clara y oscura: aquí solo se exponen para escribir `bg-estado-fondo`
+           en vez de repetir el hex en cada pantalla. Ojo: al ser `var()`, estos
+           colores no admiten el modificador de opacidad de Tailwind. */
+        estado: {
+          fondo: "var(--estado-fondo)",
+          tinta: "var(--estado-tinta)",
+          "tinta-suave": "var(--estado-tinta-suave)",
+          superficie: "var(--estado-superficie)",
+          "superficie-opaca": "var(--estado-superficie-opaca)",
+          borde: "var(--estado-borde)",
+          "borde-control": "var(--estado-borde-control)",
+          accion: "var(--estado-accion)",
+          "accion-hover": "var(--estado-accion-hover)",
+          "accion-texto": "var(--estado-accion-texto)",
+          "accion-borde": "var(--estado-accion-borde)",
+          anillo: "var(--estado-anillo)",
+          fuerte: "var(--estado-fuerte)",
+          "verde-suave": "var(--estado-verde-suave)",
+          "verde-hover": "var(--estado-verde-hover)",
+          "verde-texto": "var(--estado-verde-texto)",
+          "rojo-suave": "var(--estado-rojo-suave)",
+          "rojo-fondo": "var(--estado-rojo-fondo)",
+          "rojo-borde": "var(--estado-rojo-borde)",
+          "rojo-accion": "var(--estado-rojo-accion)",
+          "rojo-accion-hover": "var(--estado-rojo-accion-hover)",
+          "rojo-texto": "var(--estado-rojo-texto)",
+          "mancha-verde": "var(--estado-mancha-verde)",
+          "mancha-amarilla": "var(--estado-mancha-amarilla)",
+          lienzo: "var(--estado-lienzo)",
+          apagado: "var(--estado-apagado)",
+          aviso: "var(--estado-aviso)",
+        },
         /* El dorado de Kynari (#D4AF37). Solo para los bordes de la sección
            «Quién está detrás» y sus chapitas; el texto dorado va en CSS
            (`.kynari-eyebrow`) porque en claro necesita un tono más oscuro. */

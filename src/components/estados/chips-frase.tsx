@@ -30,10 +30,10 @@ export function ChipsFrase({
               onClick={() => onElegir(frase)}
               className={cn(
                 "min-h-11 rounded-full px-3.5 font-lv-display text-[13px] font-semibold transition duration-200 ease-outquint",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo",
                 activa
-                  ? "bg-[#14532D] text-white shadow-[0_6px_14px_-8px_rgba(20,83,45,0.9)]"
-                  : "border border-white/95 bg-white/75 text-[#13201A] backdrop-blur-[18px] hover:bg-white active:scale-[0.98]",
+                  ? "bg-estado-fuerte text-estado-accion-texto"
+                  : "border border-estado-borde-control bg-estado-superficie-opaca text-estado-tinta hover:bg-estado-fondo active:scale-[0.98]",
               )}
             >
               {frase.texto}

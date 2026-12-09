@@ -204,22 +204,22 @@ async function negocioConEstados(
  */
 function SinEstados() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#F1F6F2] px-4 py-10 text-[#13201A]">
-      <div className="w-full max-w-[420px] rounded-[26px] border border-white/95 bg-white/75 p-6 shadow-[0_1px_2px_rgba(20,40,25,0.04),0_14px_34px_rgba(20,40,25,0.08)] backdrop-blur-[18px]">
-        <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#15803D]">
+    <main className="estados-flow grid min-h-dvh place-items-center bg-estado-fondo px-4 py-10 text-estado-tinta">
+      <div className="w-full max-w-[420px] rounded-2xl border border-estado-borde-control bg-estado-superficie-opaca p-6">
+        <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.18em] text-estado-accion">
           Estados de WhatsApp
         </p>
         <h1 className="mt-2 font-lv-display text-[24px] font-extrabold leading-tight tracking-[-0.03em]">
           Todavía no está activo
         </h1>
-        <p className="mt-3 text-[14px] leading-relaxed text-[#4B5B52]">
+        <p className="mt-3 text-[14px] leading-relaxed text-estado-tinta-suave">
           Este negocio no tiene el servicio activado, o tu cuenta no tiene
           permiso para crear sus estados. Si crees que es un error, pídeselo al
           dueño del negocio.
         </p>
         <Link
           href="/business"
-          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#13201A]/10 bg-white px-4 font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:border-[#15803D]/30 hover:bg-[#F1F6F2]"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-estado-borde-control bg-estado-superficie-opaca px-4 font-lv-display text-[14px] font-semibold text-estado-tinta transition-colors hover:border-estado-accion hover:bg-estado-fondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
         >
           <ArrowLeft size={16} aria-hidden />
           Volver al panel

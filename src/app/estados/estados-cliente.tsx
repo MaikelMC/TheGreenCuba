@@ -90,6 +90,22 @@ export function EstadosCliente({
      confirmar; la próxima carga lo vuelve a leer de la base. */
   const [usadasActuales, setUsadasActuales] = useState(usadas);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /* El primer paso no roba el foco: al cargar la página manda el navegador. */
+  const primerPaso = useRef(true);
+
+  /* Cambiar de pantalla devuelve arriba y pone el foco en el título nuevo.
+     Sin esto, «Elegir estilo» se abría con el scroll del paso anterior y quien
+     navega con teclado seguía en el botón que ya no existía. */
+  useEffect(() => {
+    if (primerPaso.current) {
+      primerPaso.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    document
+      .querySelector<HTMLElement>("[data-estado-titulo]")
+      ?.focus({ preventScroll: true });
+  }, [paso]);
 
   /* Un solo sitio libera la URL del blob: cuando la imagen se reemplaza o el
      dueño pulsa «Crear otro», el efecto anterior limpia la suya. */

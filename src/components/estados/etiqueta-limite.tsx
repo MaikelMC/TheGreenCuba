@@ -29,7 +29,9 @@ export function EtiquetaLimite({
     <span
       className={cn(
         "inline-flex h-7 shrink-0 items-center rounded-full px-3 font-lv-display text-[12px] font-extrabold tabular-nums",
-        agotado ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#DCFCE7] text-[#166534]",
+        agotado
+          ? "bg-estado-rojo-suave text-estado-rojo-texto"
+          : "bg-estado-verde-suave text-estado-verde-texto",
       )}
     >
       {texto}
@@ -54,18 +56,18 @@ export function AvisoLimite({
   if (tope === null || usadas < tope) return null;
 
   return (
-    <div className="mt-4 rounded-[20px] border border-[#FECACA] bg-[#FEF2F2] p-4">
-      <p className="flex items-center gap-2 font-lv-display text-[14px] font-bold text-[#991B1B]">
+    <div className="mt-4 rounded-2xl border border-estado-rojo-borde bg-estado-rojo-fondo p-4">
+      <p className="flex items-center gap-2 font-lv-display text-[14px] font-bold text-estado-rojo-texto">
         <Sparkles size={16} aria-hidden />
         Has usado tus {tope} estados de esta semana
       </p>
-      <p className="mt-1 text-[12px] leading-relaxed text-[#7F1D1D]">
+      <p className="mt-1 text-[12px] leading-relaxed text-estado-rojo-texto">
         La vista previa sigue funcionando. Para crear más, quita el tope o
         espera al lunes.
       </p>
       <Link
-        href="/servicios"
-        className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#991B1B] px-3 font-lv-display text-[13px] font-semibold text-white transition-colors hover:bg-[#7F1D1D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B] focus-visible:ring-offset-2"
+        href="/business?seccion=planes"
+        className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-estado-rojo-accion px-3 font-lv-display text-[13px] font-semibold text-white transition-colors hover:bg-estado-rojo-accion-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-rojo-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
       >
         Ver planes
         <ArrowRight size={15} aria-hidden />

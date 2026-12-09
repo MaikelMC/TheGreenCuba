@@ -13,7 +13,13 @@ import {
 import { cn } from "@/lib/utils";
 
 const CRISTAL =
-  "border border-white/95 bg-white/75 shadow-[0_1px_2px_rgba(20,40,25,0.04),0_14px_34px_rgba(20,40,25,0.08)] backdrop-blur-[18px]";
+  "border border-estado-borde bg-estado-superficie shadow-[var(--estado-sombra)] backdrop-blur-[18px]";
+
+const SUPERFICIE =
+  "rounded-xl border border-estado-borde-control bg-estado-superficie-opaca";
+
+const FOCO =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo";
 
 /**
  * Pantalla 3: el PNG ya está generado y el dueño decide qué hacer con él.
@@ -74,30 +80,34 @@ export function PantallaListo({
   }
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[#F1F6F2] px-4 pb-10 pt-[max(2rem,env(safe-area-inset-top))] text-[#13201A]">
+    <div className="estados-flow relative min-h-dvh overflow-x-hidden bg-estado-fondo px-4 pb-10 pt-[max(2rem,env(safe-area-inset-top))] text-estado-tinta">
       <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <span className="absolute -left-24 -top-28 size-[320px] rounded-full bg-[#86EFAC]/55 blur-[70px]" />
-        <span className="absolute -right-28 top-24 size-[300px] rounded-full bg-[#FDE68A]/50 blur-[64px]" />
+        <span className="estados-mancha-verde absolute -left-28 -top-32 size-[420px]" />
+        <span className="estados-mancha-amarilla absolute -right-32 top-16 size-[400px]" />
       </div>
 
       <main className="relative mx-auto max-w-[420px]">
         <AnimacionVisto className="mx-auto" />
 
-        <h1 className="mt-5 text-center font-lv-display text-[40px] font-extrabold leading-none tracking-[-0.04em]">
+        <h1
+          data-estado-titulo
+          tabIndex={-1}
+          className="mt-5 text-center font-lv-display text-[40px] font-extrabold leading-none tracking-[-0.04em] text-balance outline-none"
+        >
           Estado listo
         </h1>
-        <p className="mt-2 text-center font-lv-display text-[12px] font-semibold tracking-[0.06em] text-[#4B5B52]">
+        <p className="mt-2 text-center font-lv-display text-[12px] font-semibold tracking-[0.06em] text-estado-tinta-suave">
           Vertical 1080 × 1920 · PNG
         </p>
 
-        <div className={cn("mx-auto mt-6 w-fit rounded-[26px] p-[14px]", CRISTAL)}>
+        <div className={cn("mx-auto mt-6 w-fit rounded-[20px] p-[14px]", CRISTAL)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={urlMiniatura}
             alt={`Miniatura del estado: ${descripcion}`}
             width={190}
             height={338}
-            className="block h-auto w-[190px] rounded-[18px] shadow-[0_8px_24px_rgba(20,40,25,0.12)]"
+            className="block h-auto w-[190px] rounded-[14px] shadow-[0_4px_8px_rgba(20,40,25,0.12)]"
           />
         </div>
 
@@ -105,7 +115,10 @@ export function PantallaListo({
           type="button"
           onClick={subir}
           disabled={ocupado}
-          className="mt-6 inline-flex h-[60px] w-full items-center justify-center gap-2 rounded-[20px] bg-[#15803D] font-lv-display text-[17px] font-bold text-white shadow-[0_12px_28px_-14px_rgba(21,128,61,0.85)] transition duration-300 ease-outquint hover:bg-[#14532D] active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+          className={cn(
+            "mt-6 inline-flex h-[60px] w-full items-center justify-center gap-2 rounded-2xl bg-estado-accion font-lv-display text-[17px] font-bold text-estado-accion-texto shadow-primary-halo transition duration-300 ease-outquint hover:bg-estado-accion-hover active:scale-[0.99] disabled:cursor-wait disabled:opacity-70 disabled:active:scale-100",
+            FOCO,
+          )}
         >
           {ocupado ? (
             <Loader2 size={18} aria-hidden className="animate-spin" />
@@ -120,9 +133,9 @@ export function PantallaListo({
             type="button"
             onClick={descargar}
             className={cn(
-              "inline-flex h-[54px] items-center justify-center gap-2 rounded-[18px] font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:bg-white",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
-              CRISTAL,
+              "inline-flex h-[54px] items-center justify-center gap-2 rounded-xl font-lv-display text-[14px] font-semibold text-estado-tinta transition-colors hover:bg-estado-fondo",
+              FOCO,
+              SUPERFICIE,
             )}
           >
             <Download size={17} aria-hidden />
@@ -132,9 +145,9 @@ export function PantallaListo({
             type="button"
             onClick={onOtro}
             className={cn(
-              "inline-flex h-[54px] items-center justify-center gap-2 rounded-[18px] font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:bg-white",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
-              CRISTAL,
+              "inline-flex h-[54px] items-center justify-center gap-2 rounded-xl font-lv-display text-[14px] font-semibold text-estado-tinta transition-colors hover:bg-estado-fondo",
+              FOCO,
+              SUPERFICIE,
             )}
           >
             <RotateCcw size={16} aria-hidden />
@@ -144,19 +157,27 @@ export function PantallaListo({
 
         <p
           aria-live="polite"
-          className="mt-3 min-h-[18px] text-center text-[12px] font-semibold text-[#4B5B52]"
+          className="mt-3 min-h-[18px] text-center text-[12px] font-semibold text-estado-tinta-suave"
         >
           {mensaje}
         </p>
 
         {restantes !== null && (
-          <div className={cn("mt-3 flex items-center justify-between gap-3 rounded-[18px] px-4 py-3", CRISTAL)}>
-            <p className="text-[12px] font-semibold leading-snug text-[#4B5B52]">
+          <div
+            className={cn(
+              "mt-3 flex items-center justify-between gap-3 px-4 py-3",
+              SUPERFICIE,
+            )}
+          >
+            <p className="text-[12px] font-semibold leading-snug text-estado-tinta-suave">
               {textoRestantes(restantes)}
             </p>
             <Link
-              href="/servicios"
-              className="inline-flex min-h-11 shrink-0 items-center font-lv-display text-[13px] font-bold text-[#15803D] underline decoration-[#15803D]/30 underline-offset-4 transition-colors hover:text-[#14532D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+              href="/business?seccion=planes"
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center font-lv-display text-[13px] font-bold text-estado-accion underline decoration-estado-accion underline-offset-4 transition-colors hover:text-estado-accion-hover",
+                FOCO,
+              )}
             >
               Quitar marca
             </Link>

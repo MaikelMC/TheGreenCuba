@@ -103,7 +103,7 @@ export function PreviewPoster({
         role="img"
         aria-label={`Vista previa del estado: ${contenido.frase}`}
         aria-busy={!listo}
-        className={`block h-auto w-[234px] rounded-[18px] bg-[#E7EFE9] shadow-[0_8px_24px_rgba(20,40,25,0.12)] transition-opacity duration-300 ${
+        className={`block h-auto w-[234px] rounded-[14px] bg-estado-lienzo shadow-[0_4px_8px_rgba(20,40,25,0.12)] transition-opacity duration-300 motion-reduce:transition-none ${
           listo ? "opacity-100" : "opacity-0"
         }`}
       />
@@ -111,12 +111,14 @@ export function PreviewPoster({
       {!listo && (
         <div
           aria-hidden
-          className="absolute inset-0 w-[234px] animate-pulse rounded-[18px] bg-[#E7EFE9]"
+          className="absolute inset-0 w-[234px] animate-pulse rounded-[14px] bg-estado-lienzo motion-reduce:animate-none"
         />
       )}
 
       {/* El QR real, fuera de pantalla: el canvas lo rasteriza de este SVG. */}
       <div ref={qrRef} aria-hidden className="hidden">
+        {/* El QR se rasteriza a un PNG: la tinta va en hex fijo porque debe ser
+            oscura sobre el fondo del póster, no sobre el tema de la pantalla. */}
         <QRCode value={brand.fichaUrl} size={256} level="M" fgColor="#08130D" />
       </div>
 

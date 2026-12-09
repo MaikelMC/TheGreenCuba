@@ -89,7 +89,7 @@ export function EditorFranjas({
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-lv-display text-[13px] font-bold">Horas libres</p>
-        <p className="text-[12px] font-semibold tabular-nums text-[#4B5B52]">
+        <p className="text-[12px] font-semibold tabular-nums text-estado-tinta-suave">
           {horas.length} de {MAX_HORAS}
         </p>
       </div>
@@ -110,13 +110,13 @@ export function EditorFranjas({
                 type="button"
                 aria-label="Añadir una hora"
                 title={lleno ? `Máximo ${MAX_HORAS} horas` : "Añadir una hora"}
-                className="grid size-11 place-items-center rounded-full border-2 border-dashed border-[#15803D]/45 bg-white/60 text-[#15803D] transition duration-200 hover:border-[#15803D] hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+                className="grid size-11 place-items-center rounded-full border-2 border-dashed border-estado-accion-borde bg-estado-superficie-opaca text-estado-accion transition duration-200 hover:border-estado-accion hover:bg-estado-superficie active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
               >
                 <Plus size={19} aria-hidden />
               </button>
             </DialogTrigger>
 
-            <DialogContent className="max-w-[360px] p-5">
+            <DialogContent className="estados-flow max-w-[360px] p-5">
               <DialogHeader className="text-left">
                 <DialogTitle className="text-[18px] font-extrabold tracking-[-0.02em]">
                   Añadir una hora
@@ -135,7 +135,7 @@ export function EditorFranjas({
               >
                 <label
                   htmlFor="hora-turno"
-                  className="block font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-[#4B5B52]"
+                  className="block font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave"
                 >
                   Hora
                 </label>
@@ -150,12 +150,12 @@ export function EditorFranjas({
                     setValor(evento.target.value);
                     setError("");
                   }}
-                  className="mt-2 h-12 w-full rounded-[14px] border border-[#13201A]/12 bg-white px-3 font-lv-display text-[18px] font-bold tabular-nums text-[#13201A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D]"
+                  className="mt-2 h-12 w-full rounded-xl border border-estado-borde-control bg-estado-superficie-opaca px-3 font-lv-display text-[18px] font-bold tabular-nums text-estado-tinta transition-colors duration-300 ease-outquint focus:border-estado-accion focus:outline-none focus:ring-2 focus:ring-estado-anillo"
                 />
 
                 <p
                   aria-live="polite"
-                  className="mt-2 min-h-[18px] text-[12px] font-semibold text-[#B91C1C]"
+                  className="mt-2 min-h-[18px] text-[12px] font-semibold text-destructive-ink"
                 >
                   {error}
                 </p>
@@ -164,14 +164,14 @@ export function EditorFranjas({
                   <DialogClose asChild>
                     <button
                       type="button"
-                      className="inline-flex h-11 items-center justify-center rounded-full border border-[#13201A]/10 bg-white px-4 font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:bg-[#F1F6F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+                      className="inline-flex h-11 items-center justify-center rounded-full border border-estado-borde-control bg-estado-superficie-opaca px-4 font-lv-display text-[14px] font-semibold text-estado-tinta transition-colors hover:bg-estado-fondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
                     >
                       Cancelar
                     </button>
                   </DialogClose>
                   <button
                     type="submit"
-                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#15803D] px-5 font-lv-display text-[14px] font-bold text-white transition-colors hover:bg-[#14532D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+                    className="inline-flex h-11 items-center justify-center rounded-full bg-estado-accion px-5 font-lv-display text-[14px] font-bold text-estado-accion-texto transition-colors hover:bg-estado-accion-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
                   >
                     Añadir
                   </button>
@@ -183,7 +183,7 @@ export function EditorFranjas({
       </ul>
 
       {horas.length === 0 && (
-        <p className="mt-2 text-[12px] leading-snug text-[#4B5B52]">
+        <p className="mt-2 text-[12px] leading-snug text-estado-tinta-suave">
           Añade al menos una hora.
         </p>
       )}

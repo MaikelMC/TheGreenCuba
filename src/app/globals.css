@@ -160,6 +160,100 @@
     color: #edf7f0;
   }
 
+  /* ── Flujo de Estados de WhatsApp ────────────────────────────────────
+     El editor tiene su propia piel (la del prompt) y no la del panel: por eso
+     los colores son variables con ámbito y no tokens globales. `.estados-flow`
+     se pone en cada pantalla y también en el contenido del diálogo, que Radix
+     monta fuera del árbol de la página. En oscuro cambian los seis roles, no
+     solo el fondo, para que el cristal, los chips y los avisos sigan legibles. */
+  .estados-flow {
+    color-scheme: light;
+    --estado-fondo: #f1f6f2;
+    --estado-tinta: #13201a;
+    --estado-tinta-suave: #4b5b52;
+    --estado-superficie: rgba(255, 255, 255, 0.75);
+    --estado-superficie-opaca: #ffffff;
+    --estado-borde: rgba(19, 32, 26, 0.08);
+    --estado-borde-control: rgba(19, 32, 26, 0.1);
+    --estado-accion: #15803d;
+    --estado-accion-hover: #14532d;
+    --estado-accion-texto: #ffffff;
+    --estado-accion-borde: rgba(21, 128, 61, 0.45);
+    --estado-anillo: rgba(21, 128, 61, 0.3);
+    --estado-fuerte: #14532d;
+    --estado-verde-suave: #dcfce7;
+    --estado-verde-hover: #bbf7d0;
+    --estado-verde-texto: #166534;
+    --estado-rojo-suave: #fee2e2;
+    --estado-rojo-fondo: #fef2f2;
+    --estado-rojo-borde: #fecaca;
+    --estado-rojo-accion: #991b1b;
+    --estado-rojo-accion-hover: #7f1d1d;
+    --estado-rojo-texto: #7f1d1d;
+    --estado-mancha-verde: rgba(134, 239, 172, 0.55);
+    --estado-mancha-amarilla: rgba(253, 230, 138, 0.5);
+    --estado-lienzo: #e7efe9;
+    --estado-apagado: rgba(19, 32, 26, 0.15);
+    --estado-aviso: #b45309;
+    --estado-sombra: 0 2px 6px rgba(20, 40, 25, 0.08);
+  }
+
+  /* Las dos manchas de las esquinas. Antes eran círculos sólidos con
+     `blur-[70px]`; un filtro de ese radio sobre `position: fixed` obliga a
+     repintar en cada scroll. El degradado radial da el mismo borde suave sin
+     filtro. */
+  .estados-mancha-verde {
+    background-image: radial-gradient(
+      circle,
+      var(--estado-mancha-verde) 0%,
+      transparent 68%
+    );
+  }
+
+  .estados-mancha-amarilla {
+    background-image: radial-gradient(
+      circle,
+      var(--estado-mancha-amarilla) 0%,
+      transparent 68%
+    );
+  }
+
+  html[data-theme="dark"] .estados-flow {
+    color-scheme: dark;
+    --estado-fondo: #08130d;
+    --estado-tinta: #edf7f0;
+    --estado-tinta-suave: rgba(237, 247, 240, 0.72);
+    --estado-superficie: rgba(22, 33, 43, 0.82);
+    --estado-superficie-opaca: #0e1720;
+    --estado-borde: rgba(237, 247, 240, 0.12);
+    --estado-borde-control: rgba(237, 247, 240, 0.16);
+    --estado-accion: #67c792;
+    --estado-accion-hover: #9fddb9;
+    --estado-accion-texto: #052017;
+    --estado-accion-borde: rgba(103, 199, 146, 0.45);
+    --estado-anillo: rgba(103, 199, 146, 0.32);
+    --estado-fuerte: #35af6d;
+    --estado-verde-suave: #173522;
+    --estado-verde-hover: #21442e;
+    --estado-verde-texto: #9be3b4;
+    --estado-rojo-suave: rgba(255, 180, 174, 0.16);
+    --estado-rojo-fondo: rgba(255, 180, 174, 0.08);
+    --estado-rojo-borde: rgba(255, 180, 174, 0.3);
+    --estado-rojo-accion: #b91c1c;
+    --estado-rojo-accion-hover: #991b1b;
+    --estado-rojo-texto: #ffb4ae;
+    --estado-mancha-verde: rgba(53, 175, 109, 0.22);
+    --estado-mancha-amarilla: rgba(245, 158, 11, 0.14);
+    --estado-lienzo: #16212b;
+    --estado-apagado: rgba(237, 247, 240, 0.16);
+    --estado-aviso: #fbbf24;
+    --estado-sombra: 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+
+  /* El diálogo del flujo se portaliza fuera de `.estados-flow`, así que lleva
+     la clase él mismo. Su `bg-white` base cae en el override oscuro global
+     (`#0e1720`), que es justo `--estado-superficie-opaca`: no hace falta
+     pisarlo. */
   html[data-theme="dark"] .bg-white,
   html[data-theme="dark"] .bg-sand,
   html[data-theme="dark"] .bg-sand-warm,

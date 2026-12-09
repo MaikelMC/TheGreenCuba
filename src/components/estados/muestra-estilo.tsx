@@ -46,10 +46,10 @@ export function MuestraEstilo({
       title={etiqueta}
       className={cn(
         "grid size-12 shrink-0 snap-start place-items-center rounded-[16px] border-[3px] transition-transform duration-300 ease-outquint active:scale-95",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo",
         elegida
-          ? "border-[#13201A]"
-          : "border-white/90 hover:scale-105 hover:border-white",
+          ? "border-estado-tinta"
+          : "border-estado-superficie-opaca hover:scale-105 hover:border-estado-borde-control",
       )}
       style={{ backgroundColor: paleta.fondo }}
     >

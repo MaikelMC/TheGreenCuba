@@ -5,9 +5,9 @@ import { MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { FormSection } from "@/components/business/form-section";
+import { Switch } from "@/components/business/ui/switch";
 import { Skeleton } from "@/components/ui/loading";
 import { usePlaces } from "@/providers/places-provider";
-import { cn } from "@/lib/utils";
 
 /**
  * El interruptor del piloto de Estados, en la ficha del negocio del admin.
@@ -116,25 +116,12 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
                 : "Apagado: la sección no existe para este negocio."}
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={activo}
-            aria-label="Estados de WhatsApp activos"
+          <Switch
+            checked={activo}
+            onToggle={() => void cambiar()}
+            label="Estados de WhatsApp activos"
             disabled={guardando}
-            onClick={() => void cambiar()}
-            className={cn(
-              "relative h-7 w-12 shrink-0 cursor-pointer rounded-full border-none p-0 transition-colors duration-500 ease-outquint after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] disabled:cursor-wait disabled:opacity-60",
-              activo ? "bg-verde-400" : "bg-ink/10",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-1 size-5 rounded-full bg-white shadow-soft transition-transform duration-300",
-                activo ? "translate-x-6" : "translate-x-1",
-              )}
-            />
-          </button>
+          />
         </div>
       )}
     </FormSection>

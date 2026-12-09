@@ -7,8 +7,8 @@ import { diaChipCuba } from "@/lib/estados/dia";
 import type { PlantillaEstado } from "@/lib/estados/frases";
 import { EditorFranjas } from "./editor-franjas";
 
-const CRISTAL =
-  "border border-white/95 bg-white/75 shadow-[0_1px_2px_rgba(20,40,25,0.04),0_14px_34px_rgba(20,40,25,0.08)] backdrop-blur-[18px]";
+const SUPERFICIE =
+  "rounded-2xl border border-estado-borde-control bg-estado-superficie-opaca";
 
 /**
  * La tarjeta «Detalles» de la pantalla 1.
@@ -48,16 +48,16 @@ export function TarjetaDetalles({
   const quedan = reservas ? quedanEnDia(reservas, dia) : null;
 
   return (
-    <section className={`mt-4 rounded-[22px] p-4 ${CRISTAL}`}>
+    <section className={`mt-4 p-4 ${SUPERFICIE}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-lv-display text-[15px] font-bold">Detalles</h2>
-        <p className="text-[11px] font-semibold text-[#4B5B52]">
+        <p className="text-[11px] font-semibold text-estado-tinta-suave">
           Horas a mano
         </p>
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#14532D] px-3 font-lv-display text-[12px] font-bold tabular-nums tracking-[0.04em] text-white focus-within:ring-2 focus-within:ring-[#15803D] focus-within:ring-offset-2">
+        <label className="relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-estado-fuerte px-3 font-lv-display text-[12px] font-bold tabular-nums tracking-[0.04em] text-estado-accion-texto focus-within:ring-2 focus-within:ring-estado-accion focus-within:ring-offset-2 focus-within:ring-offset-estado-fondo">
           <CalendarDays size={14} aria-hidden />
           {diaChipCuba(dia) || "HOY"}
           <input
@@ -76,7 +76,7 @@ export function TarjetaDetalles({
 
         {quedan !== null && (
           <span
-            className={`text-[11px] font-semibold ${quedan > 0 ? "text-[#4B5B52]" : "text-[#B45309]"}`}
+            className={`text-[11px] font-semibold ${quedan > 0 ? "text-estado-tinta-suave" : "text-estado-aviso"}`}
           >
             Desde tus Reservas ·{" "}
             {quedan > 0 ? `Quedan ${quedan}` : "Ese día ya está lleno"}
