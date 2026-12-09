@@ -8,7 +8,8 @@ import {
 import { sol } from "../decoraciones";
 import { partirFrase } from "../texto";
 import type { ContextoPlantilla } from "../tipos";
-import { TINTA_SUAVE, TINTA_TARJETA } from "./comun";
+import { APOYO_POR_PLANTILLA } from "@/lib/estados/frases";
+import { TINTA_SUAVE, TINTA_TARJETA, apoyoDe } from "./comun";
 
 const X = MEDIDAS.contenido.x;
 const ANCHO = MEDIDAS.contenido.ancho;
@@ -95,7 +96,9 @@ export function dibujarHoyHay({
     });
   }
 
-  dibujarTexto(ctx, "Hasta que se acabe", {
+  const apoyo = apoyoDe(contenido, 0, APOYO_POR_PLANTILLA.hoy_hay[0] ?? "");
+  if (!apoyo) return;
+  dibujarTexto(ctx, apoyo, {
     x: CENTRO_X,
     y: cardY + cardAlto + 80,
     tam: 40,

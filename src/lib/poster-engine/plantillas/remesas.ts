@@ -9,7 +9,11 @@ import { circulosDeFondo, avion } from "../decoraciones";
 import { conAlfa } from "../estilos";
 import { partirFrase } from "../texto";
 import type { ContextoPlantilla } from "../tipos";
-import { etiquetasDe } from "./comun";
+import {
+  APOYO_POR_PLANTILLA,
+  CHIPS_POR_PLANTILLA,
+} from "@/lib/estados/frases";
+import { apoyoDe, etiquetasDe } from "./comun";
 
 const X = MEDIDAS.contenido.x;
 const ANCHO = MEDIDAS.contenido.ancho;
@@ -54,18 +58,25 @@ export function dibujarRemesas({
     maxAncho: ANCHO - 20,
   });
 
-  dibujarTexto(ctx, contenido.subtitulo ?? "Recíbelas hoy mismo", {
-    x: X,
-    y: 980,
-    tam: 52,
-    tamMin: 34,
-    peso: 700,
-    color: estilo.texto,
-    maxAncho: ANCHO,
-  });
+  const apoyo = apoyoDe(
+    contenido,
+    0,
+    contenido.subtitulo ?? APOYO_POR_PLANTILLA.remesas[0] ?? "",
+  );
+  if (apoyo) {
+    dibujarTexto(ctx, apoyo, {
+      x: X,
+      y: 980,
+      tam: 52,
+      tamMin: 34,
+      peso: 700,
+      color: estilo.texto,
+      maxAncho: ANCHO,
+    });
+  }
 
   dibujarChips(ctx, {
-    chips: etiquetasDe(contenido, ["Entrega a domicilio", "Pago rápido"]),
+    chips: etiquetasDe(contenido, CHIPS_POR_PLANTILLA.remesas ?? []),
     x: X,
     y: 1060,
     maxAncho: ANCHO,

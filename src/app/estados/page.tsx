@@ -4,10 +4,10 @@ import { and, asc, eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
 
 import { EstadosCliente } from "@/app/estados/estados-cliente";
+import { usuarioDeEstados } from "@/app/estados/usuario";
 import { siteConfig } from "@/config/site";
-import { accesoNegocio } from "@/lib/admin-server";
 import { trackEvent } from "@/lib/analytics/events";
-import { getAppUser, type AppUser } from "@/lib/auth/user";
+import type { AppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
 import { businessOwners, places } from "@/lib/db/schema";
 import { usoDeLaSemana } from "@/lib/estados-server";
@@ -20,6 +20,7 @@ import { funcionesDeNegocio } from "@/lib/plans-server";
 import { ocupacionDesde } from "@/lib/reservas-server";
 import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
 import type { PosterBrand } from "@/lib/poster-engine";
+import { normalizarPermisos } from "@/lib/permisos-negocio";
 import { fichaPath } from "@/lib/structured-data";
 
 /**
@@ -43,7 +44,7 @@ export default async function EstadosPage({
 }: {
   searchParams: Promise<{ negocio?: string; frase?: string }>;
 }) {
-  const user = await getAppUser();
+  const user = await usuarioDeEstados();
   if (!user) redirect("/login?next=/estados");
 
   const params = await searchParams;
@@ -136,6 +137,10 @@ type FilaNegocio = {
   province: string | null;
   logoUrl: string | null;
   colorMarca: string | null;
+  /* El rol y los permisos vienen en la misma consulta del dueño o trabajador:
+     antes se preguntaban otra vez, negocio por negocio. */
+  rol?: "owner" | "manager" | "editor";
+  permisos?: string[];
 };
 
 const CAMPOS = {
@@ -172,7 +177,11 @@ async function negocioConEstados(
         .orderBy(asc(places.name))
         .limit(10)
     : await db
-        .select(CAMPOS)
+        .select({
+          ...CAMPOS,
+          rol: businessOwners.role,
+          permisos: businessOwners.permissions,
+        })
         .from(businessOwners)
         .innerJoin(places, eq(places.id, businessOwners.placeId))
         .where(
@@ -185,11 +194,10 @@ async function negocioConEstados(
         .orderBy(asc(places.name))
         .limit(10);
 
-  for (const fila of filas) {
-    const acceso = await accesoNegocio(user, fila.id);
-    if (!acceso) continue;
-    if (!acceso.esDueno && !acceso.permisos.includes("estados")) continue;
-    return fila;
+  for (const fila of filas as FilaNegocio[]) {
+    if (esAdmin) return fila;
+    if (fila.rol === "owner") return fila;
+    if (normalizarPermisos(fila.permisos).includes("estados")) return fila;
   }
 
   return null;
@@ -214,8 +222,8 @@ function SinEstados() {
         </h1>
         <p className="mt-3 text-[14px] leading-relaxed text-estado-tinta-suave">
           Este negocio no tiene el servicio activado, o tu cuenta no tiene
-          permiso para crear sus estados. Si crees que es un error, pídeselo al
-          dueño del negocio.
+          permiso para crear sus estados. Si crees que es un error, revisa la
+          activación en el panel del negocio o pídeselo a quien lo administre.
         </p>
         <Link
           href="/business"

@@ -12,12 +12,27 @@ export function claveDe(contenido: PosterContenido): string {
   return (contenido.frase.trim().split(/\s+/)[0] ?? "").toUpperCase();
 }
 
-/** Los chips del estado, o los de la plantilla si el dueño no puso ninguno. */
+/**
+ * La línea de apoyo `i`: la que escribió el dueño o, si no tocó nada, la de la
+ * plantilla. Vacía significa que la quitó y no se pinta.
+ */
+export function apoyoDe(
+  contenido: PosterContenido,
+  i: number,
+  porDefecto: string,
+): string {
+  const linea = contenido.apoyo ? (contenido.apoyo[i] ?? "") : porDefecto;
+  return linea.trim();
+}
+
+/**
+ * Los chips del estado: los del dueño si los editó —aunque los haya vaciado
+ * todos, que significa «sin chips»— o los de la plantilla si no llegó ninguno.
+ */
 export function etiquetasDe(
   contenido: PosterContenido,
   porDefecto: readonly string[],
 ): readonly string[] {
-  const propias =
-    contenido.etiquetas?.map((t) => t.trim()).filter(Boolean) ?? [];
-  return propias.length > 0 ? propias : porDefecto;
+  if (!contenido.etiquetas) return porDefecto;
+  return contenido.etiquetas.map((t) => t.trim()).filter(Boolean);
 }

@@ -135,7 +135,7 @@ export function EditorFranjas({
               >
                 <label
                   htmlFor="hora-turno"
-                  className="block font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave"
+                  className="block font-lv-display text-[13px] font-semibold text-estado-tinta-suave"
                 >
                   Hora
                 </label>

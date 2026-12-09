@@ -10,8 +10,11 @@ import { PantallaEstilos } from "@/components/estados/pantalla-estilos";
 import { PantallaFrase } from "@/components/estados/pantalla-frase";
 import { PantallaListo } from "@/components/estados/pantalla-listo";
 import {
+  APOYO_POR_PLANTILLA,
+  CHIPS_POR_PLANTILLA,
   FRASE_POR_DEFECTO,
   FRASES_ESTADO,
+  MAX_CHIPS,
   type EstiloEstado,
   type FraseEstado,
   type PlantillaEstado,
@@ -25,6 +28,16 @@ import {
 import type { PosterBrand, PosterContenido } from "@/lib/poster-engine";
 
 type Paso = "frase" | "estilo" | "listo";
+
+/**
+ * Los chips de la plantilla en `MAX_CHIPS` huecos (los que faltan, vacíos), o
+ * ninguno si la plantilla no pinta chips.
+ */
+function chipsDe(plantilla: PlantillaEstado): string[] {
+  const base = CHIPS_POR_PLANTILLA[plantilla];
+  if (!base) return [];
+  return Array.from({ length: MAX_CHIPS }, (_, i) => base[i] ?? "");
+}
 
 interface PngListo {
   blob: Blob;
@@ -78,6 +91,13 @@ export function EstadosCliente({
   const [texto, setTexto] = useState(inicial.texto);
   const [plantilla, setPlantilla] = useState<PlantillaEstado>(inicial.plantilla);
   const [elegida, setElegida] = useState<string | null>(inicial.id);
+  /* Las líneas de apoyo arrancan con las de la plantilla y se reponen al
+     cambiar de composición; escribir la frase a mano no las toca. */
+  const [apoyo, setApoyo] = useState<string[]>(() => [
+    ...APOYO_POR_PLANTILLA[inicial.plantilla],
+  ]);
+  /* Los chips siguen la misma regla que el apoyo. */
+  const [chips, setChips] = useState<string[]>(() => chipsDe(inicial.plantilla));
   const [estilo, setEstilo] = useState<EstiloEstado>(() =>
     inicial.estilo === "marca" && !negocio.colorMarca ? "verde" : inicial.estilo,
   );
@@ -137,11 +157,19 @@ export function EstadosCliente({
       dia: plantilla === "turnos" ? diaLargoCuba(dia) : undefined,
       horas: plantilla === "turnos" ? horas : undefined,
       productos: plantilla === "hoy_hay" ? productos : undefined,
+      apoyo: apoyo.map(limpiarFrase),
+      etiquetas: CHIPS_POR_PLANTILLA[plantilla]
+        ? chips.map(limpiarFrase).filter(Boolean)
+        : undefined,
     };
-  }, [texto, elegida, plantilla, dia, horas, productos]);
+  }, [texto, elegida, plantilla, dia, horas, productos, apoyo, chips]);
 
   function elegirFrase(frase: FraseEstado) {
     setTexto(frase.texto);
+    if (frase.plantilla !== plantilla) {
+      setApoyo([...APOYO_POR_PLANTILLA[frase.plantilla]]);
+      setChips(chipsDe(frase.plantilla));
+    }
     setPlantilla(frase.plantilla);
     setElegida(frase.id);
     setEstilo(
@@ -253,6 +281,8 @@ export function EstadosCliente({
     setPaso("frase");
     setTexto(inicial.texto);
     setPlantilla(inicial.plantilla);
+    setApoyo([...APOYO_POR_PLANTILLA[inicial.plantilla]]);
+    setChips(chipsDe(inicial.plantilla));
     setElegida(inicial.id);
     setEstilo(
       inicial.estilo === "marca" && !negocio.colorMarca ? "verde" : inicial.estilo,
@@ -316,10 +346,18 @@ export function EstadosCliente({
       onFrase={elegirFrase}
       onHoras={setHoras}
       onDia={setDia}
+      apoyo={apoyo}
+      apoyoPorDefecto={APOYO_POR_PLANTILLA[plantilla]}
+      onApoyo={setApoyo}
+      chips={chips}
+      chipsPorDefecto={chipsDe(plantilla)}
+      onChips={setChips}
       placeId={placeId}
       onIdea={(idea) => {
         setTexto(idea);
         setPlantilla("libre");
+        setApoyo([]);
+        setChips([]);
         setElegida(null);
       }}
       onSiguiente={() => {

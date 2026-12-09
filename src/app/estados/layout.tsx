@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { getAppUser } from "@/lib/auth/user";
+import { usuarioDeEstados } from "@/app/estados/usuario";
 
 /**
  * Puerta de `/estados`.
@@ -38,7 +38,7 @@ export default async function EstadosLayout({
 }: {
   children: ReactNode;
 }) {
-  const user = await getAppUser();
+  const user = await usuarioDeEstados();
   if (!user) redirect("/login?next=/estados");
 
   return <>{children}</>;

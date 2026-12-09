@@ -8,7 +8,8 @@ import {
 import { cajaAbierta, halo } from "../decoraciones";
 import { partirFrase } from "../texto";
 import type { ContextoPlantilla } from "../tipos";
-import { etiquetasDe } from "./comun";
+import { APOYO_POR_PLANTILLA } from "@/lib/estados/frases";
+import { apoyoDe, etiquetasDe } from "./comun";
 
 const ANCHO = MEDIDAS.contenido.ancho;
 
@@ -64,7 +65,9 @@ export function dibujarMercancia({
     centrado: true,
   });
 
-  dibujarTexto(ctx, "Ven antes de que se acabe", {
+  const apoyo = apoyoDe(contenido, 0, APOYO_POR_PLANTILLA.mercancia[0] ?? "");
+  if (!apoyo) return;
+  dibujarTexto(ctx, apoyo, {
     x: CENTRO_X,
     y: 1400,
     tam: 40,

@@ -32,7 +32,10 @@ export function GET() {
        abrir otra ventana encima. */
     launch_handler: { client_mode: "navigate-existing" },
     orientation: "portrait",
-    background_color: "#F1F6F2",
+    /* El manifiesto no puede seguir el tema de la página: un solo color sirve
+       la pantalla de arranque en claro y en oscuro. El verde de marca funciona
+       con el icono sobre fondo claro y evita el destello blanco en oscuro. */
+    background_color: "#14532D",
     theme_color: "#14532D",
     lang: "es",
     icons: [

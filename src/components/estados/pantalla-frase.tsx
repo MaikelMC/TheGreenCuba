@@ -10,7 +10,12 @@ import { AvisoLimite, EtiquetaLimite } from "@/components/estados/etiqueta-limit
 import { TarjetaDetalles } from "@/components/estados/tarjeta-detalles";
 import type { CupoReservas } from "@/lib/estados/datos-negocio";
 import type { FraseEstado, PlantillaEstado } from "@/lib/estados/frases";
-import { LARGO_MAX_FRASE, palabraClaveDe } from "@/lib/estados/validar";
+import {
+  LARGO_MAX_APOYO,
+  LARGO_MAX_CHIP,
+  LARGO_MAX_FRASE,
+  palabraClaveDe,
+} from "@/lib/estados/validar";
 import { cn } from "@/lib/utils";
 
 /* Cristal solo donde flota: el botón de volver. Las tarjetas de contenido van
@@ -51,8 +56,24 @@ export function PantallaFrase({
   onDia,
   onIdea,
   placeId,
+  apoyo,
+  apoyoPorDefecto,
+  onApoyo,
+  chips,
+  chipsPorDefecto,
+  onChips,
   onSiguiente,
 }: {
+  /** Etiquetas del póster, en huecos fijos (vacío = no sale). */
+  chips: readonly string[];
+  /** Huecos de la plantilla; vacío si la plantilla no pinta chips. */
+  chipsPorDefecto: readonly string[];
+  onChips: (chips: string[]) => void;
+  /** Líneas de apoyo tal como las escribe el dueño (vacía = no se pinta). */
+  apoyo: readonly string[];
+  /** Las de la plantilla: hacen de ejemplo y de valor para restaurar. */
+  apoyoPorDefecto: readonly string[];
+  onApoyo: (apoyo: string[]) => void;
   /** Negocio de la sesión; la ruta de ideas lo vuelve a comprobar. */
   placeId: string;
   /** Usar una idea: frase a mano, composición libre. */
@@ -170,11 +191,23 @@ export function PantallaFrase({
             </button>
           </div>
 
+          {/* La región vive siempre: si se monta junto con las ideas, los
+              lectores de pantalla no anuncian el cambio. */}
+          <div role="status" aria-live="polite" className="sr-only">
+            {pidiendo
+              ? "Buscando ideas…"
+              : ideas.length > 0
+                ? ideas.length === 1
+                  ? "1 idea nueva para tu estado."
+                  : `${ideas.length} ideas nuevas para tu estado.`
+                : ""}
+          </div>
+
           <ChipsFrase elegida={fraseElegida} onElegir={onFrase} />
 
           {ideas.length > 0 && (
-            <div aria-live="polite" className="mt-4">
-              <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave">
+            <div className="mt-4">
+              <p className="font-lv-display text-[12px] font-semibold text-estado-tinta-suave">
                 Ideas para ti
               </p>
               <ul className="mt-2 flex flex-wrap gap-2">
@@ -204,7 +237,7 @@ export function PantallaFrase({
         <section className={cn("mt-4 p-4", SUPERFICIE)}>
           <label
             htmlFor="frase-estado"
-            className="font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-estado-tinta-suave"
+            className="font-lv-display text-[13px] font-semibold text-estado-tinta-suave"
           >
             Tu frase
           </label>
@@ -234,6 +267,33 @@ export function PantallaFrase({
             )}
           </p>
         </section>
+
+        {apoyoPorDefecto.length > 0 && (
+          <TextosEditables
+            id="apoyo"
+            titulo={apoyoPorDefecto.length === 1 ? "Frase de apoyo" : "Frases de apoyo"}
+            nombreCampo="Frase de apoyo"
+            valores={apoyo}
+            porDefecto={apoyoPorDefecto}
+            largoMax={LARGO_MAX_APOYO}
+            ayuda="Va debajo de tu frase. Déjala vacía si no la quieres en el póster."
+            onCambio={onApoyo}
+          />
+        )}
+
+        {chipsPorDefecto.length > 0 && (
+          <TextosEditables
+            id="chips"
+            titulo="Etiquetas"
+            nombreCampo="Etiqueta"
+            valores={chips}
+            porDefecto={chipsPorDefecto}
+            largoMax={LARGO_MAX_CHIP}
+            ejemplos={["Ej.: Entrega a domicilio", "Ej.: Pago rápido", "Ej.: Envíos a toda Cuba"]}
+            ayuda="Salen como pastillas en el póster. Pon solo lo que ofreces; las vacías no salen."
+            onCambio={onChips}
+          />
+        )}
 
         <TarjetaDetalles
           plantilla={plantilla}
@@ -266,5 +326,84 @@ export function PantallaFrase({
         </button>
       </main>
     </div>
+  );
+}
+
+/**
+ * Una tarjeta con varios textos cortos del póster que el dueño puede cambiar:
+ * las frases de apoyo y las etiquetas. Arrancan con los de la plantilla, un
+ * hueco vacío no se pinta y «Restaurar» aparece en cuanto algo difiere.
+ */
+function TextosEditables({
+  id,
+  titulo,
+  nombreCampo,
+  valores,
+  porDefecto,
+  largoMax,
+  ejemplos = [],
+  ayuda,
+  onCambio,
+}: {
+  id: string;
+  titulo: string;
+  /** Nombre accesible de cada campo; a partir del segundo lleva su número. */
+  nombreCampo: string;
+  valores: readonly string[];
+  porDefecto: readonly string[];
+  largoMax: number;
+  /** Placeholder de cada hueco; sin él, avisa de que vacío no sale. */
+  ejemplos?: readonly string[];
+  ayuda: string;
+  onCambio: (valores: string[]) => void;
+}) {
+  const cambiado = porDefecto.some((valor, i) => (valores[i] ?? "") !== valor);
+
+  return (
+    <section className={cn("mt-4 p-4", SUPERFICIE)}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-lv-display text-[13px] font-semibold text-estado-tinta-suave">
+          {titulo}
+        </h2>
+        {cambiado && (
+          <button
+            type="button"
+            onClick={() => onCambio([...porDefecto])}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-full px-2 font-lv-display text-[13px] font-semibold text-estado-accion transition-colors hover:bg-estado-verde-suave",
+              FOCO,
+            )}
+          >
+            Restaurar
+          </button>
+        )}
+      </div>
+      {porDefecto.map((_, i) => (
+        <div key={i} className="mt-1 flex items-baseline gap-2">
+          <input
+            value={valores[i] ?? ""}
+            maxLength={largoMax}
+            autoComplete="off"
+            /* Un campo vacío no sale: el texto por defecto en gris haría creer
+               lo contrario. */
+            placeholder={ejemplos[i] ?? "Sin texto: no sale en el póster"}
+            aria-label={i === 0 ? nombreCampo : `${nombreCampo} ${i + 1}`}
+            aria-describedby={`${id}-ayuda`}
+            onChange={(evento) => {
+              const siguiente = porDefecto.map((_, j) => valores[j] ?? "");
+              siguiente[i] = evento.target.value;
+              onCambio(siguiente);
+            }}
+            className="h-11 min-w-0 flex-1 border-0 bg-transparent p-0 font-lv-display text-[16px] font-bold text-estado-tinta placeholder:text-estado-tinta-suave focus-visible:outline-none"
+          />
+          <span className="shrink-0 font-lv-display text-[11px] font-semibold tabular-nums text-estado-tinta-suave">
+            {(valores[i] ?? "").length}/{largoMax}
+          </span>
+        </div>
+      ))}
+      <p id={`${id}-ayuda`} className="mt-1 text-[12px] leading-snug text-estado-tinta-suave">
+        {ayuda}
+      </p>
+    </section>
   );
 }

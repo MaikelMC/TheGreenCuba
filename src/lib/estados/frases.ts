@@ -57,6 +57,39 @@ export interface FraseEstado {
 }
 
 /**
+ * Las líneas de apoyo que cada plantilla pinta debajo de la frase principal.
+ *
+ * Son el texto por defecto: el dueño las puede reescribir o dejar vacías en la
+ * pantalla 1, porque no siempre quiere decir lo mismo («Volvemos el lunes» en
+ * vez de «Volvemos mañana»). `cerrado` lleva dos líneas; `libre`, ninguna.
+ */
+export const APOYO_POR_PLANTILLA: Record<PlantillaEstado, readonly string[]> = {
+  remesas: ["Recíbelas hoy mismo"],
+  turnos: ["Reserva el tuyo por WhatsApp"],
+  hoy_hay: ["Hasta que se acabe"],
+  mercancia: ["Ven antes de que se acabe"],
+  domicilio: ["Pide por WhatsApp y te lo llevamos"],
+  cerrado: ["Volvemos mañana", "Gracias por entender"],
+  libre: [],
+};
+
+/** Cuántas etiquetas (chips) puede llevar un póster como mucho. */
+export const MAX_CHIPS = 3;
+
+/**
+ * Las etiquetas por defecto de las plantillas que pintan chips. Solo están
+ * las que los tienen: `remesas` trae dos, `mercancia` ninguna pero admite
+ * hasta `MAX_CHIPS`. Son editables porque no todos los negocios ofrecen lo
+ * mismo: «Entrega a domicilio» no puede salir en el estado de quien no lleva.
+ */
+export const CHIPS_POR_PLANTILLA: Partial<
+  Record<PlantillaEstado, readonly string[]>
+> = {
+  remesas: ["Entrega a domicilio", "Pago rápido"],
+  mercancia: [],
+};
+
+/**
  * Las seis frases de la pantalla 1, en el orden en que se enseñan. La frase
  * libre no está aquí: es lo que queda cuando ninguna de estas encaja.
  */

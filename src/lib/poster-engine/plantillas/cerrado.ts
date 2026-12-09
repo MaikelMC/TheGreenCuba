@@ -5,7 +5,9 @@ import {
   dibujarTexto,
   rrect,
 } from "../lienzo";
+import { APOYO_POR_PLANTILLA } from "@/lib/estados/frases";
 import type { ContextoPlantilla } from "../tipos";
+import { apoyoDe } from "./comun";
 
 const ANCHO = MEDIDAS.contenido.ancho;
 
@@ -78,12 +80,16 @@ export function dibujarCerrado({
     maxAncho: ANCHO,
   });
 
-  dibujarTexto(
-    ctx,
-    contenido.horaVuelta
-      ? `Volvemos mañana a las ${contenido.horaVuelta}`
-      : "Volvemos mañana",
-    {
+  const [vuelta = "", cierre = ""] = APOYO_POR_PLANTILLA.cerrado;
+  const linea1 = apoyoDe(
+    contenido,
+    0,
+    contenido.horaVuelta ? `${vuelta} a las ${contenido.horaVuelta}` : vuelta,
+  );
+  const linea2 = apoyoDe(contenido, 1, cierre);
+
+  if (linea1) {
+    dibujarTexto(ctx, linea1, {
       x: CENTRO_X,
       y: 1040,
       tam: 48,
@@ -92,17 +98,20 @@ export function dibujarCerrado({
       color: estilo.texto,
       align: "center",
       maxAncho: ANCHO,
-    },
-  );
+    });
+  }
 
-  dibujarTexto(ctx, "Gracias por entender", {
-    x: CENTRO_X,
-    y: 1140,
-    tam: 38,
-    tamMin: 24,
-    peso: 600,
-    color: estilo.texto,
-    align: "center",
-    maxAncho: ANCHO,
-  });
+  if (linea2) {
+    dibujarTexto(ctx, linea2, {
+      /* Si la primera se quitó, la segunda sube a su sitio. */
+      x: CENTRO_X,
+      y: linea1 ? 1140 : 1040,
+      tam: 38,
+      tamMin: 24,
+      peso: 600,
+      color: estilo.texto,
+      align: "center",
+      maxAncho: ANCHO,
+    });
+  }
 }

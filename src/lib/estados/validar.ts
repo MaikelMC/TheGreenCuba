@@ -12,6 +12,12 @@ import { validarHoras } from "./franjas";
 /** El tope de la frase. El póster está medido para 40; más no cabe sin cortar. */
 export const LARGO_MAX_FRASE = 40;
 
+/** El tope de cada línea de apoyo. Va en letra pequeña y se encoge para caber. */
+export const LARGO_MAX_APOYO = 45;
+
+/** El tope de cada etiqueta: un chip más largo no cabe en la fila del póster. */
+export const LARGO_MAX_CHIP = 24;
+
 /** Minúsculas con acentos incluidas: lo que separa una palabra de la siguiente. */
 const PALABRA = /[\p{L}\p{N}]+/gu;
 

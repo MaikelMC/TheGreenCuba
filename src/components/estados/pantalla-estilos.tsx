@@ -132,7 +132,7 @@ export function PantallaEstilos({
         <div
           role="group"
           aria-label="Estilo del estado"
-          className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-1"
+          className="-mx-4 mt-2 flex snap-x gap-3 overflow-x-auto px-4 py-2 scroll-p-2"
         >
           {visibles.map((clave) => (
             <MuestraEstilo

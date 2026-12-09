@@ -7,7 +7,9 @@ import {
 } from "../lienzo";
 import { casa, marcador } from "../decoraciones";
 import { conAlfa } from "../estilos";
+import { APOYO_POR_PLANTILLA } from "@/lib/estados/frases";
 import type { ContextoPlantilla } from "../tipos";
+import { apoyoDe } from "./comun";
 
 const ANCHO = MEDIDAS.contenido.ancho;
 
@@ -72,7 +74,9 @@ export function dibujarDomicilio({
     maxAncho: ANCHO,
   });
 
-  dibujarTexto(ctx, "Pide por WhatsApp y te lo llevamos", {
+  const apoyo = apoyoDe(contenido, 0, APOYO_POR_PLANTILLA.domicilio[0] ?? "");
+  if (!apoyo) return;
+  dibujarTexto(ctx, apoyo, {
     x: CENTRO_X,
     y: 1410,
     tam: 40,

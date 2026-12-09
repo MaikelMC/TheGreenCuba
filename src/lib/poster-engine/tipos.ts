@@ -29,6 +29,11 @@ export interface PosterContenido {
   horas?: readonly string[];
   /** «Hoy hay»: hasta 4 nombres de producto. */
   productos?: readonly string[];
+  /**
+   * Líneas de apoyo editadas por el dueño. Si falta, la plantilla pinta las
+   * suyas (`APOYO_POR_PLANTILLA`); una línea vacía no se pinta.
+   */
+  apoyo?: readonly string[];
   /** «Cerrado»: hora a la que vuelven («9:00 am»). */
   horaVuelta?: string;
 }
