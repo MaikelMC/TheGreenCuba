@@ -40,6 +40,11 @@ const CLIENT_ALLOWED = new Set<AnalyticsEventType>([
   "negocios_plan_click",
   "diagnostico_started",
   "kynari_click",
+  /* Estados: pasar a la pantalla de estilos y compartir o descargar el PNG
+     ocurren solo en el móvil. Abrir el editor, crear y pedir ideas los
+     registra el servidor. */
+  "estado_estilo_abierto",
+  "estado_compartido",
 ]);
 
 const LIMIT = 60;

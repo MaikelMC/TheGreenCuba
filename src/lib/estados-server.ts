@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { trackEvent } from "@/lib/analytics/events";
 import { db } from "@/lib/db";
 import {
   ORIGENES_ESTADO,
@@ -344,6 +345,16 @@ export async function crearEstado(
       status: 409,
     };
   }
+
+  /* Aquí y no en la ruta: un reenvío de la cola devuelve la fila anterior
+     antes de llegar, así que cada estado se cuenta una sola vez. */
+  trackEvent({
+    type: "estado_creado",
+    userId: entrada.creadoPor ?? null,
+    businessId: negocioId,
+    /* `metadata` solo guarda textos. */
+    metadata: { plantilla, estilo, origen, marcaAgua: String(marcaAgua) },
+  });
 
   return { ok: true, estado };
 }

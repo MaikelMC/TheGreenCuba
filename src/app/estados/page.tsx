@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { EstadosCliente } from "@/app/estados/estados-cliente";
 import { siteConfig } from "@/config/site";
 import { accesoNegocio } from "@/lib/admin-server";
+import { trackEvent } from "@/lib/analytics/events";
 import { getAppUser, type AppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
 import { businessOwners, places } from "@/lib/db/schema";
@@ -60,6 +61,13 @@ export default async function EstadosPage({
        lleva a ningún sitio. */
     fichaUrl: `${siteConfig.url.replace(/\/$/, "")}${fichaPath(negocio)}`,
   };
+
+  trackEvent({
+    type: "estado_editor_abierto",
+    userId: user.id,
+    businessId: negocio.id,
+    metadata: { frase: frase.id },
+  });
 
   const hoy = hoyCuba();
   const [uso, datos] = await Promise.all([

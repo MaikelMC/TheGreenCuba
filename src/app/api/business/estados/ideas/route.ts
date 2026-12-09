@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { frasesDeRespaldo } from "@/content/estados-frases";
 import { accesoNegocio, respuestaSinAcceso } from "@/lib/admin-server";
+import { trackEvent } from "@/lib/analytics/events";
 import { chatJSON } from "@/lib/ai";
 import { getAppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
@@ -63,7 +64,16 @@ export async function POST(req: NextRequest) {
     .limit(1);
   const respaldo = frasesDeRespaldo(negocio?.categoria);
 
+  const registrar = (fuente: "ia" | "respaldo" | "tope") =>
+    trackEvent({
+      type: "estado_ideas_pedidas",
+      userId: user.id,
+      businessId: placeId,
+      metadata: { fuente },
+    });
+
   if (!(await tomarIdeaDelDia(placeId))) {
+    registrar("tope");
     return NextResponse.json(
       {
         ideas: limpiarIdeas(respaldo),
@@ -91,8 +101,10 @@ export async function POST(req: NextRequest) {
         setTimeout(() => rechazar(new Error("tiempo agotado")), ESPERA_MS),
       ),
     ]);
+    registrar("ia");
     return NextResponse.json({ ideas: limpiarIdeas(data.frases, respaldo) });
   } catch {
+    registrar("respaldo");
     return NextResponse.json({ ideas: limpiarIdeas(respaldo) });
   }
 }

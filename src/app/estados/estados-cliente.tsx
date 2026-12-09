@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { nombreArchivoEstado } from "@/components/estados/compartir";
+import { trackClientEvent } from "@/lib/analytics/client";
 import { encolar } from "@/lib/offline/cola";
 import { PantallaEstilos } from "@/components/estados/pantalla-estilos";
 import { PantallaFrase } from "@/components/estados/pantalla-frase";
@@ -243,6 +244,12 @@ export function EstadosCliente({
           tope === null ? null : Math.max(0, tope - usadasActuales)
         }
         onOtro={crearOtro}
+        onSalida={(via) =>
+          trackClientEvent("estado_compartido", {
+            businessId: placeId,
+            metadata: { via, plantilla, estilo },
+          })
+        }
       />
     );
   }
@@ -287,7 +294,13 @@ export function EstadosCliente({
         setPlantilla("libre");
         setElegida(null);
       }}
-      onSiguiente={() => setPaso("estilo")}
+      onSiguiente={() => {
+        trackClientEvent("estado_estilo_abierto", {
+          businessId: placeId,
+          metadata: { plantilla },
+        });
+        setPaso("estilo");
+      }}
     />
   );
 }

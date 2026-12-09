@@ -66,7 +66,14 @@ export type AnalyticsEventType =
   | "negocios_plan_click"
   | "diagnostico_started"
   | "diagnostico_sent"
-  | "kynari_click";
+  | "kynari_click"
+  /* Estados de WhatsApp, en el orden del embudo. Sin la frase: solo la
+     plantilla, el estilo y cómo salió el PNG. */
+  | "estado_editor_abierto"
+  | "estado_estilo_abierto"
+  | "estado_creado"
+  | "estado_compartido"
+  | "estado_ideas_pedidas";
 /* Fuera de catálogo: eventos que vienen del cliente y aún no tienen tipo
      propio se descartan, no se guardan como «otros». */
 
@@ -103,6 +110,11 @@ export const ANALYTICS_EVENT_TYPES: readonly AnalyticsEventType[] = [
   "diagnostico_started",
   "diagnostico_sent",
   "kynari_click",
+  "estado_editor_abierto",
+  "estado_estilo_abierto",
+  "estado_creado",
+  "estado_compartido",
+  "estado_ideas_pedidas",
 ];
 
 export interface TrackedEvent {

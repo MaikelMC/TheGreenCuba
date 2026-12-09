@@ -34,6 +34,7 @@ export function PantallaListo({
   descripcion,
   restantes,
   onOtro,
+  onSalida,
 }: {
   blob: Blob;
   /** Object URL del mismo blob; lo libera la máquina al reiniciar. */
@@ -44,6 +45,8 @@ export function PantallaListo({
   /** Estados que quedan esta semana, o `null` si el plan no tiene tope. */
   restantes: number | null;
   onOtro: () => void;
+  /** Cómo salió el PNG, para las métricas. No se llama si se cancela. */
+  onSalida?: (via: "compartido" | "descargado") => void;
 }) {
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -60,11 +63,13 @@ export function PantallaListo({
     if (resultado === "descargado") {
       setMensaje("PNG descargado. Ábrelo en WhatsApp › Estados.");
     }
+    if (resultado !== "cancelado") onSalida?.(resultado);
     setOcupado(false);
   }
 
   function descargar() {
     descargarPng(blob, nombreArchivo);
+    onSalida?.("descargado");
     setMensaje("PNG descargado.");
   }
 
