@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejemplo · Domicilio gratis hoy — referencia 360×640 (×3 = 1080×1920)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes dash{to{stroke-dashoffset:-40}}
+@keyframes drop{0%{transform:translateY(-30px);opacity:0}70%{transform:translateY(4px);opacity:1}100%{transform:translateY(0);opacity:1}}
+@keyframes ride{0%{transform:translateX(-6px)}100%{transform:translateX(6px)}}
+@keyframes speed{0%{opacity:0;transform:translateX(8px)}50%{opacity:1}100%{opacity:0;transform:translateX(-10px)}}
+.route{stroke-dasharray:8 8;animation:dash 1.5s linear infinite}
+.drop{animation:drop .8s cubic-bezier(.34,1.56,.64,1) .3s both}
+.ride{animation:ride 1.2s ease-in-out infinite alternate}
+.speed{animation:speed 1s linear infinite}
+</style>
+<style>html,body{background:#d9dde3} body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width:360px;height:640px;position:relative;overflow:hidden;background:#2563EB;font-family:Inter,system-ui,sans-serif;color:#fff;box-sizing:border-box;padding:28px 28px 24px;display:flex;flex-direction:column">
+  <div aria-hidden="true" style="position:absolute;left:28px;right:28px;top:78px;height:168px;border-radius:22px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);overflow:hidden">
+    <svg width="304" height="168" viewBox="0 0 304 168">
+      <g stroke="rgba(255,255,255,.16)" stroke-width="10" stroke-linecap="round">
+        <path d="M-10 40H320M-10 112H320M70 -10V180M190 -10V180M250 -10V180"></path>
+      </g>
+      <path class="route" d="M40 140C80 110 70 70 130 70S200 40 252 34" fill="none" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round"></path>
+      <rect x="22" y="124" width="30" height="26" rx="5" fill="#1E40AF" stroke="#fff" stroke-width="2.2"></rect>
+      <path d="M18 128l19-16 19 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"></path>
+    </svg>
+  </div>
+  <svg class="drop" aria-hidden="true" width="40" height="50" viewBox="0 0 24 30" style="position:absolute;left:260px;top:84px"><path d="M12 29s10-10 10-17A10 10 0 0 0 2 12c0 7 10 17 10 17z" fill="#FDE68A" stroke="#fff" stroke-width="1.5"></path><circle cx="12" cy="12" r="4" fill="#1E3A8A"></circle></svg>
+  <div aria-hidden="true" style="position:absolute;left:46px;top:88px;width:64px;height:64px;border-radius:50%;background:#FDE68A;color:#1E3A8A;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-10deg);box-shadow:0 8px 18px rgba(30,58,138,.35)">
+    <span style="font-size:8px;font-weight:900;letter-spacing:1px">ENVÍO</span>
+    <span style="font-size:19px;font-weight:900;line-height:1">0</span>
+    <span style="font-size:8px;font-weight:900;letter-spacing:1px">CUP</span>
+  </div>
+  <svg class="ride" aria-hidden="true" width="132" height="86" viewBox="0 0 132 86" style="position:absolute;right:20px;top:214px">
+    <g class="speed" stroke="#BFDBFE" stroke-width="3" stroke-linecap="round"><path d="M4 40h18M0 52h14M8 64h16"></path></g>
+    <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="40" cy="68" r="13"></circle>
+      <circle cx="104" cy="68" r="13"></circle>
+      <path d="M40 68h26l14-24h16l8 24"></path>
+      <path d="M90 44l6-14h10"></path>
+    </g>
+    <rect x="30" y="26" width="34" height="28" rx="5" fill="#FDE68A" stroke="#fff" stroke-width="2.5"></rect>
+    <path d="M30 36h34" stroke="#1E3A8A" stroke-width="2"></path>
+  </svg>
+
+  <div style="position:relative;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:11px;background:#fff;color:#1E3A8A;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center">TN</span>
+    <span style="font-size:15px;font-weight:800;letter-spacing:.6px">TU NEGOCIO</span>
+  </div>
+
+  <div style="position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-bottom:30px">
+    <span style="font-size:46px;font-weight:900;letter-spacing:-2px;line-height:1">DOMICILIO</span>
+    <span style="align-self:flex-start;padding:5px 18px;border-radius:16px;background:#fff;color:#1E3A8A;font-size:60px;font-weight:900;letter-spacing:-2px;line-height:1.05;transform:rotate(-3deg);box-shadow:0 12px 28px rgba(30,58,138,.4)">GRATIS</span>
+    <span style="margin-top:8px;font-size:32px;font-weight:900;color:#FDE68A;letter-spacing:-.5px">solo hoy</span>
+    <span style="font-size:15px;font-weight:700;opacity:.92">Pide por WhatsApp y te lo llevamos</span>
+  </div>
+
+  <div style="position:relative;display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;flex-direction:column">
+      <span style="font-size:12px;font-weight:700;opacity:.9">Búscanos en</span>
+      <span style="font-size:17px;font-weight:900">La Verde</span>
+    </div>
+    <div role="img" aria-label="QR de la ficha" style="width:56px;height:56px;border-radius:10px;background:#fff;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:3px;padding:7px;box-sizing:border-box">
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+      <span></span><span style="background:#13201A"></span><span></span><span style="background:#13201A"></span>
+      <span style="background:#13201A"></span><span style="background:#13201A"></span><span></span><span></span>
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

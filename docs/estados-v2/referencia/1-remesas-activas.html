@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejemplo · Remesas activas — referencia 360×640 (×3 = 1080×1920)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes pop{0%{transform:scale(.4) rotate(-8deg);opacity:0}70%{transform:scale(1.08) rotate(-1deg);opacity:1}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+@keyframes flow{to{stroke-dashoffset:-48}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes coin{0%{transform:translateY(16px);opacity:0}70%{transform:translateY(-3px);opacity:1}100%{transform:translateY(0);opacity:1}}
+.pop{animation:pop .7s cubic-bezier(.34,1.56,.64,1) .2s both}
+.flow{stroke-dasharray:6 6;animation:flow 2.4s linear infinite}
+.globe{animation:spin 60s linear infinite;transform-origin:262px 120px}
+.coin{animation:coin .7s cubic-bezier(.34,1.56,.64,1) both}
+</style>
+<style>html,body{background:#d9dde3} body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width:360px;height:640px;position:relative;overflow:hidden;background:#14532D;font-family:Inter,system-ui,sans-serif;color:#fff;box-sizing:border-box;padding:28px 28px 24px;display:flex;flex-direction:column">
+  <svg aria-hidden="true" width="360" height="260" viewBox="0 0 360 260" style="position:absolute;left:0;top:56px">
+    <defs><clipPath id="gl"><circle cx="262" cy="120" r="88"></circle></clipPath></defs>
+    <circle cx="262" cy="120" r="88" fill="rgba(255,255,255,.04)" stroke="rgba(255,255,255,.28)" stroke-width="1.2"></circle>
+    <g clip-path="url(#gl)" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1">
+      <g class="globe">
+        <ellipse cx="262" cy="120" rx="30" ry="88"></ellipse>
+        <ellipse cx="262" cy="120" rx="62" ry="88"></ellipse>
+        <line x1="262" y1="32" x2="262" y2="208"></line>
+      </g>
+      <line x1="170" y1="76" x2="354" y2="76"></line>
+      <line x1="170" y1="120" x2="354" y2="120"></line>
+      <line x1="170" y1="164" x2="354" y2="164"></line>
+    </g>
+    <path class="flow" d="M226 78Q150 40 64 142" fill="none" stroke="#FACC15" stroke-width="2" stroke-linecap="round"></path>
+    <path class="flow" d="M300 100Q170 30 64 142" fill="none" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" style="animation-delay:.4s"></path>
+    <path class="flow" d="M238 176Q150 190 64 142" fill="none" stroke="#86EFAC" stroke-width="1.8" stroke-linecap="round" style="animation-delay:.8s"></path>
+    <circle cx="226" cy="78" r="4.5" fill="#FACC15"></circle>
+    <circle cx="300" cy="100" r="4.5" fill="#FDE68A"></circle>
+    <circle cx="238" cy="176" r="4.5" fill="#86EFAC"></circle>
+    <path d="M64 156s-14-14-14-24a14 14 0 0 1 28 0c0 10-14 24-14 24z" fill="#FACC15"></path>
+    <circle cx="64" cy="132" r="5" fill="#14532D"></circle>
+    <text x="84" y="168" fill="#FFFFFF" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="800" letter-spacing="1.5">CUBA</text>
+  </svg>
+
+  <div style="position:relative;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:11px;background:#FACC15;color:#14532D;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center">TN</span>
+    <span style="font-size:15px;font-weight:800;letter-spacing:.6px">TU NEGOCIO</span>
+  </div>
+
+  <div style="position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding-bottom:22px">
+    <span style="font-size:54px;font-weight:900;letter-spacing:-2px;line-height:1">REMESAS</span>
+    <span class="pop" style="align-self:flex-start;padding:5px 16px;border-radius:16px;background:#FACC15;color:#14532D;font-size:46px;font-weight:900;letter-spacing:-1.5px;line-height:1.1;box-shadow:0 10px 24px rgba(0,0,0,.25)">ACTIVAS</span>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:800">
+      <span style="opacity:.85">Desde</span>
+      <span style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35)">EE. UU.</span>
+      <span style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35)">España</span>
+      <span style="padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35)">México</span>
+      <span style="opacity:.85">y más</span>
+    </div>
+    <span style="margin-top:6px;font-size:12px;font-weight:700;letter-spacing:1.5px;color:#BBF7D0">RECIBE EN</span>
+    <div style="display:flex;gap:12px">
+      <div class="coin" style="animation-delay:.5s;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:46px;height:46px;border-radius:50%;background:#FACC15;box-shadow:inset 0 0 0 3px #FDE68A,inset 0 0 0 5px #CA8A04;color:#14532D;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center">$</span><span style="font-size:10px;font-weight:800;letter-spacing:.5px">USD</span></div>
+      <div class="coin" style="animation-delay:.6s;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:46px;height:46px;border-radius:50%;background:#FACC15;box-shadow:inset 0 0 0 3px #FDE68A,inset 0 0 0 5px #CA8A04;color:#14532D;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center">€</span><span style="font-size:10px;font-weight:800;letter-spacing:.5px">EUR</span></div>
+      <div class="coin" style="animation-delay:.7s;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:46px;height:46px;border-radius:50%;background:#2DD4BF;box-shadow:inset 0 0 0 3px #99F6E4,inset 0 0 0 5px #0F766E;color:#134E4A;font-size:20px;font-weight:900;display:flex;align-items:center;justify-content:center">₮</span><span style="font-size:10px;font-weight:800;letter-spacing:.5px">USDT</span></div>
+      <div class="coin" style="animation-delay:.8s;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:46px;height:46px;border-radius:50%;background:#FFFFFF;box-shadow:inset 0 0 0 3px #DCFCE7,inset 0 0 0 5px #15803D;color:#14532D;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center">CUP</span><span style="font-size:10px;font-weight:800;letter-spacing:.5px">CUP</span></div>
+    </div>
+  </div>
+
+  <div style="position:relative;display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;flex-direction:column">
+      <span style="font-size:12px;font-weight:700;opacity:.9">Búscanos en</span>
+      <span style="font-size:17px;font-weight:900">La Verde</span>
+    </div>
+    <div role="img" aria-label="QR de la ficha" style="width:56px;height:56px;border-radius:10px;background:#fff;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:3px;padding:7px;box-sizing:border-box">
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+      <span></span><span style="background:#13201A"></span><span></span><span style="background:#13201A"></span>
+      <span style="background:#13201A"></span><span style="background:#13201A"></span><span></span><span></span>
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

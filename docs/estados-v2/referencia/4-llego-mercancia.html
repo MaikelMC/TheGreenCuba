@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejemplo · Llegó mercancía — referencia 360×640 (×3 = 1080×1920)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes twinkle{0%,100%{transform:scale(.6);opacity:.4}50%{transform:scale(1.15);opacity:1}}
+@keyframes swing{0%{transform:rotate(-10deg)}100%{transform:rotate(8deg)}}
+@keyframes badge{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.1) rotate(8deg)}100%{transform:scale(1) rotate(12deg)}}
+.tw{animation:twinkle 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.tag{animation:swing 2.2s ease-in-out infinite alternate;transform-origin:118px 52px}
+.badge{animation:badge .8s cubic-bezier(.34,1.56,.64,1) .4s both;transform-box:fill-box;transform-origin:center}
+</style>
+<style>html,body{background:#d9dde3} body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width:360px;height:640px;position:relative;overflow:hidden;background:#0F172A;font-family:Inter,system-ui,sans-serif;color:#fff;box-sizing:border-box;padding:28px 28px 24px;display:flex;flex-direction:column">
+  <div aria-hidden="true" style="position:absolute;width:300px;height:300px;border-radius:50%;background:#0E7490;opacity:.35;filter:blur(60px);top:80px;left:30px"></div>
+
+  <div style="position:relative;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:11px;background:#22D3EE;color:#0F172A;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center">TN</span>
+    <span style="font-size:15px;font-weight:800;letter-spacing:.6px">TU NEGOCIO</span>
+  </div>
+
+  <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+    <svg aria-hidden="true" width="230" height="180" viewBox="0 0 230 180">
+      <rect x="22" y="70" width="56" height="70" rx="8" fill="#1E293B" stroke="#64748B" stroke-width="2" transform="rotate(-10 50 105)"></rect>
+      <path d="M38 72c0-14 8-22 16-22s14 8 14 20" fill="none" stroke="#64748B" stroke-width="2.4" transform="rotate(-10 50 105)"></path>
+      <rect x="66" y="52" width="84" height="104" rx="10" fill="#1E293B" stroke="#22D3EE" stroke-width="2.6"></rect>
+      <path d="M88 54c0-22 10-34 20-34s20 12 20 34" fill="none" stroke="#22D3EE" stroke-width="2.6" stroke-linecap="round"></path>
+      <g class="tag">
+        <path d="M118 52l26 26" stroke="#CBD5E1" stroke-width="1.6"></path>
+        <path d="M140 74l26-6 22 22-6 26-26 6-22-22z" fill="#F8FAFC" transform="rotate(10 164 96)"></path>
+        <circle cx="152" cy="80" r="3.5" fill="#0F172A"></circle>
+        <rect x="148" y="94" width="34" height="5" rx="2.5" fill="#22D3EE" transform="rotate(55 165 96)"></rect>
+      </g>
+      <g class="badge">
+        <path d="M46 14l7 9 11-3 1 11 11 4-6 10 6 10-11 4-1 11-11-3-7 9-7-9-11 3-1-11-11-4 6-10-6-10 11-4 1-11 11 3z" fill="#FACC15"></path>
+        <text x="46" y="48" text-anchor="middle" fill="#0F172A" font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="900" letter-spacing=".5">NUEVO</text>
+      </g>
+      <path class="tw" d="M196 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#22D3EE"></path>
+      <path class="tw" style="animation-delay:.6s" d="M14 150l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#F472B6"></path>
+      <path class="tw" style="animation-delay:1.1s" d="M214 150l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FACC15"></path>
+    </svg>
+    <span style="margin-top:6px;padding:5px 18px;border-radius:16px;background:#22D3EE;color:#0F172A;font-size:54px;font-weight:900;letter-spacing:-1.5px;line-height:1.1;transform:rotate(-2deg)">LLEGÓ</span>
+    <span style="font-size:30px;font-weight:800;letter-spacing:-.6px">mercancía nueva</span>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:14px;font-weight:800">Ropa</span>
+      <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:14px;font-weight:800">Calzado</span>
+      <span style="padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-size:14px;font-weight:800">Aseo</span>
+    </div>
+    <span style="margin-top:8px;font-size:15px;font-weight:700;color:#CBD5E1">Ven antes de que se acabe</span>
+  </div>
+
+  <div style="position:relative;display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;flex-direction:column">
+      <span style="font-size:12px;font-weight:700;color:#CBD5E1">Búscanos en</span>
+      <span style="font-size:17px;font-weight:900">La Verde</span>
+    </div>
+    <div role="img" aria-label="QR de la ficha" style="width:56px;height:56px;border-radius:10px;background:#fff;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:3px;padding:7px;box-sizing:border-box">
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+      <span></span><span style="background:#13201A"></span><span></span><span style="background:#13201A"></span>
+      <span style="background:#13201A"></span><span style="background:#13201A"></span><span></span><span></span>
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

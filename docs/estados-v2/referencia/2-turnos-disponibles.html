@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ejemplo · Turnos disponibles — referencia 360×640 (×3 = 1080×1920)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap">
+<style>
+body{margin:0}
+@keyframes pop{0%{transform:scale(.4) rotate(6deg);opacity:0}70%{transform:scale(1.08) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(-2deg);opacity:1}}
+@keyframes snip{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
+@keyframes twinkle{0%,100%{transform:scale(.6);opacity:.4}50%{transform:scale(1.1);opacity:1}}
+.pop{animation:pop .7s cubic-bezier(.34,1.56,.64,1) .2s both}
+.snip{animation:snip 2.4s ease-in-out infinite;transform-origin:104px 100px}
+.tw{animation:twinkle 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+</style>
+<style>html,body{background:#d9dde3} body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width:360px;height:640px;position:relative;overflow:hidden;background:#FCE7F3;font-family:Inter,system-ui,sans-serif;color:#831843;box-sizing:border-box;padding:28px 28px 24px;display:flex;flex-direction:column">
+  <div aria-hidden="true" style="position:absolute;width:260px;height:260px;border-radius:50%;background:#FBCFE8;top:-70px;right:-80px"></div>
+  <svg aria-hidden="true" width="170" height="170" viewBox="0 0 140 140" style="position:absolute;right:6px;top:58px">
+    <g transform="rotate(-8 60 66)">
+      <rect x="14" y="24" width="84" height="84" rx="14" fill="#fff" stroke="#BE185D" stroke-width="2.4"></rect>
+      <path d="M14 38a14 14 0 0 1 14-14h56a14 14 0 0 1 14 14v8H14z" fill="#BE185D"></path>
+      <path d="M36 16v16M76 16v16" stroke="#831843" stroke-width="3.2" stroke-linecap="round"></path>
+      <g fill="#FBCFE8"><rect x="26" y="56" width="12" height="10" rx="3"></rect><rect x="44" y="56" width="12" height="10" rx="3"></rect><rect x="62" y="56" width="12" height="10" rx="3"></rect><rect x="26" y="74" width="12" height="10" rx="3"></rect><rect x="62" y="74" width="12" height="10" rx="3"></rect><rect x="26" y="92" width="12" height="10" rx="3"></rect><rect x="44" y="92" width="12" height="10" rx="3"></rect></g>
+      <rect x="42" y="72" width="16" height="14" rx="4" fill="#BE185D"></rect>
+      <path d="M46 79l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+    </g>
+    <g class="snip">
+      <circle cx="104" cy="100" r="24" fill="#FCE7F3" stroke="#BE185D" stroke-width="2.4"></circle>
+      <path d="M104 86v14l9 6" fill="none" stroke="#831843" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+    </g>
+    <path class="tw" d="M118 18l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#BE185D"></path>
+    <path class="tw" style="animation-delay:.7s" d="M16 112l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#DB2777"></path>
+    <path class="tw" style="animation-delay:1.3s" d="M100 120l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#F472B6"></path>
+  </svg>
+
+  <div style="position:relative;display:flex;align-items:center;gap:10px">
+    <span style="width:36px;height:36px;border-radius:11px;background:#BE185D;color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center">TN</span>
+    <span style="font-size:15px;font-weight:800;letter-spacing:.6px">TU NEGOCIO</span>
+  </div>
+
+  <div style="position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:20px">
+    <span class="pop" style="align-self:flex-start;padding:5px 16px;border-radius:16px;background:#BE185D;color:#fff;font-size:50px;font-weight:900;letter-spacing:-1.5px;line-height:1.1;box-shadow:0 10px 24px rgba(131,24,67,.3)">TURNOS</span>
+    <span style="font-size:30px;font-weight:800;letter-spacing:-.6px">disponibles</span>
+
+    <div style="margin-top:12px;border-radius:20px;background:#fff;overflow:hidden;box-shadow:0 14px 30px rgba(131,24,67,.16)">
+      <div style="display:flex;align-items:center;justify-content:space-between;background:#831843;color:#fff;padding:10px 16px">
+        <span style="font-size:16px;font-weight:900;letter-spacing:3px">SÁBADO</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FBCFE8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg>
+      </div>
+      <div style="padding:6px 16px">
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #FBCFE8">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <span style="flex:1;font-size:22px;font-weight:900">9:00 am</span>
+          <span style="padding:4px 10px;border-radius:999px;background:#DCFCE7;color:#166534;font-size:12px;font-weight:800">Libre</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#BE185D" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          <span style="flex:1;font-size:22px;font-weight:900">11:00 am</span>
+          <span style="padding:4px 10px;border-radius:999px;background:#DCFCE7;color:#166534;font-size:12px;font-weight:800">Libre</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;font-size:13px;font-weight:800">
+      <span style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:#FBCFE8"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#831843" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"></path><circle cx="12" cy="12" r="4"></circle></svg>Cupos limitados</span>
+    </div>
+    <span style="margin-top:4px;font-size:15px;font-weight:700">Reserva el tuyo por WhatsApp</span>
+  </div>
+
+  <div style="position:relative;display:flex;align-items:center;justify-content:space-between">
+    <div style="display:flex;flex-direction:column">
+      <span style="font-size:12px;font-weight:700">Búscanos en</span>
+      <span style="font-size:17px;font-weight:900">La Verde</span>
+    </div>
+    <div role="img" aria-label="QR de la ficha" style="width:56px;height:56px;border-radius:10px;background:#fff;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:3px;padding:7px;box-sizing:border-box">
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+      <span></span><span style="background:#13201A"></span><span></span><span style="background:#13201A"></span>
+      <span style="background:#13201A"></span><span style="background:#13201A"></span><span></span><span></span>
+      <span style="background:#13201A"></span><span></span><span style="background:#13201A"></span><span style="background:#13201A"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>
