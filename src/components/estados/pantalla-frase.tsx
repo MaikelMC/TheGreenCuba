@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 
 import { ChipsFrase } from "@/components/estados/chips-frase";
@@ -22,8 +24,8 @@ const CRISTAL =
  * perder las horas ya capturadas. El botón no avanza hasta que hay frase y —en
  * «Turnos»— al menos una hora, con el mismo criterio que aplicará el servidor.
  *
- * «Dame ideas» está a la vista pero apagado: el endpoint es de otro paso y un
- * botón que no responde sería peor que uno que avisa de que todavía no está.
+ * «Dame ideas» trae hasta seis frases pensadas para el negocio. Elegir una la
+ * pone en «Tu frase» con composición libre, como si se hubiera escrito a mano.
  */
 export function PantallaFrase({
   texto,
@@ -39,8 +41,14 @@ export function PantallaFrase({
   onFrase,
   onHoras,
   onDia,
+  onIdea,
+  placeId,
   onSiguiente,
 }: {
+  /** Negocio de la sesión; la ruta de ideas lo vuelve a comprobar. */
+  placeId: string;
+  /** Usar una idea: frase a mano, composición libre. */
+  onIdea: (texto: string) => void;
   texto: string;
   plantilla: PlantillaEstado;
   fraseElegida: string | null;
@@ -56,6 +64,32 @@ export function PantallaFrase({
   onDia: (dia: string) => void;
   onSiguiente: () => void;
 }) {
+  const [ideas, setIdeas] = useState<string[]>([]);
+  const [pidiendo, setPidiendo] = useState(false);
+
+  /* El servidor siempre devuelve ideas usables, también en el 429 (las de
+     respaldo); el aviso solo explica por qué no son nuevas. */
+  async function pedirIdeas() {
+    setPidiendo(true);
+    try {
+      const respuesta = await fetch("/api/business/estados/ideas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ placeId }),
+      });
+      const cuerpo = (await respuesta.json().catch(() => null)) as {
+        ideas?: string[];
+        error?: string;
+      } | null;
+      if (cuerpo?.ideas?.length) setIdeas(cuerpo.ideas);
+      if (!respuesta.ok) toast(cuerpo?.error ?? "No se pudieron traer ideas.");
+    } catch {
+      toast.error("Sin conexión. Prueba con las frases de arriba.");
+    } finally {
+      setPidiendo(false);
+    }
+  }
+
   const palabra = palabraClaveDe(texto);
   const sinFrase = texto.trim().length === 0;
   const faltanHoras = plantilla === "turnos" && horas.length === 0;
@@ -131,19 +165,49 @@ export function PantallaFrase({
             </h2>
             <button
               type="button"
-              disabled
-              title="Pronto"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-lv-display text-[13px] font-semibold text-[#15803D] opacity-55"
+              onClick={() => void pedirIdeas()}
+              disabled={pidiendo}
+              aria-busy={pidiendo}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-lv-display text-[13px] font-semibold text-[#15803D] transition-colors hover:bg-[#15803D]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2 disabled:opacity-55"
             >
-              <Sparkles size={15} aria-hidden />
-              Dame ideas
-              <span className="rounded-full bg-[#15803D]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]">
-                Pronto
-              </span>
+              <Sparkles
+                size={15}
+                aria-hidden
+                className={pidiendo ? "motion-safe:animate-pulse" : undefined}
+              />
+              {pidiendo ? "Pensando…" : "Dame ideas"}
             </button>
           </div>
 
           <ChipsFrase elegida={fraseElegida} onElegir={onFrase} />
+
+          {ideas.length > 0 && (
+            <div aria-live="polite" className="mt-4">
+              <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.14em] text-[#4B5B52]">
+                Ideas para ti
+              </p>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {ideas.map((idea) => (
+                  <li key={idea}>
+                    <button
+                      type="button"
+                      onClick={() => onIdea(idea)}
+                      aria-pressed={texto === idea}
+                      className={cn(
+                        "min-h-11 rounded-full px-3.5 font-lv-display text-[13px] font-semibold transition duration-200 ease-outquint",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2",
+                        texto === idea
+                          ? "bg-[#14532D] text-white"
+                          : "border border-dashed border-[#15803D]/40 bg-white/75 text-[#13201A] hover:bg-white active:scale-[0.98]",
+                      )}
+                    >
+                      {idea}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
         <section className={cn("mt-4 rounded-[22px] p-4", CRISTAL)}>

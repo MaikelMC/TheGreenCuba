@@ -42,6 +42,33 @@ export function validarFrase(valor: unknown): ResultadoFrase {
   return { ok: true, frase };
 }
 
+/** Cuántas ideas enseña «Dame ideas». */
+export const MAX_IDEAS = 6;
+
+/**
+ * Lo que vuelve de la IA, convertido en ideas que se pueden usar tal cual:
+ * solo textos, limpios, de 1 a 40 caracteres, sin repetir y como mucho seis.
+ * Si faltan, se completan con `respaldo` para que la lista nunca salga corta.
+ */
+export function limpiarIdeas(
+  valor: unknown,
+  respaldo: readonly string[] = [],
+): string[] {
+  const lista = Array.isArray(valor) ? valor : [];
+  const vistas = new Set<string>();
+  const ideas: string[] = [];
+  for (const item of [...lista, ...respaldo]) {
+    const r = validarFrase(typeof item === "string" ? item.replace(/^["'«]|["'»]$/g, "") : "");
+    if (!r.ok) continue;
+    const clave = r.frase.toLocaleLowerCase("es");
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+    ideas.push(r.frase);
+    if (ideas.length === MAX_IDEAS) break;
+  }
+  return ideas;
+}
+
 /**
  * La palabra que se resalta: la más larga de la frase.
  *

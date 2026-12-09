@@ -4,6 +4,7 @@ import {
   LARGO_MAX_FRASE,
   esFechaISO,
   limpiarFrase,
+  limpiarIdeas,
   palabraClaveDe,
   validarFrase,
   validarPayloadTurnos,
@@ -75,4 +76,17 @@ test("el payload de turnos exige día y horas válidas", () => {
     validarPayloadTurnos({ dia: "2026-10-10", horas: ["09:00", "9:00"] }),
     { ok: false, error: "Esa hora ya está" },
   );
+});
+
+test("las ideas de la IA se limpian, sin repetir, y se completan con el respaldo", () => {
+  const ia = ["  Pan  caliente ", "«Pan caliente»", 42, "", "x".repeat(41), "Hoy hay batidos"];
+  assert.deepEqual(limpiarIdeas(ia, ["Hoy hay batidos", "Abiertos"]), [
+    "Pan caliente",
+    "Hoy hay batidos",
+    "Abiertos",
+  ]);
+  /* Respuesta que no es lista: solo el respaldo. */
+  assert.deepEqual(limpiarIdeas({ frases: "no" }, ["A", "B"]), ["A", "B"]);
+  /* Nunca más de seis. */
+  assert.equal(limpiarIdeas(["1", "2", "3", "4", "5", "6", "7"]).length, 6);
 });

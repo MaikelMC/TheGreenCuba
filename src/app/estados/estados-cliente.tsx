@@ -235,6 +235,12 @@ export function EstadosCliente({
       onFrase={elegirFrase}
       onHoras={setHoras}
       onDia={setDia}
+      placeId={placeId}
+      onIdea={(idea) => {
+        setTexto(idea);
+        setPlantilla("libre");
+        setElegida(null);
+      }}
       onSiguiente={() => setPaso("estilo")}
     />
   );

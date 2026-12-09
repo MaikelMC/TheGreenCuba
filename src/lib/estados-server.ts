@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import {
   ORIGENES_ESTADO,
+  estadosIdeasUso,
   estadosPublicados,
   places,
   type OrigenEstado,
@@ -147,6 +148,28 @@ export async function listarEstados(
     .where(eq(estadosPublicados.negocioId, negocioId))
     .orderBy(desc(estadosPublicados.createdAt))
     .limit(maximo);
+}
+
+/** Peticiones de «Dame ideas» por negocio y día de Cuba. */
+export const IDEAS_POR_DIA = 10;
+
+/**
+ * Gasta una petición de ideas del día y dice si cabía.
+ *
+ * Suma y lee en la misma sentencia (`ON CONFLICT … DO UPDATE … RETURNING`): dos
+ * toques a la vez no pueden leer los dos el 9 y pasar. Una vez lleno, la cuenta
+ * sigue subiendo, pero no importa: solo se compara con el tope.
+ */
+export async function tomarIdeaDelDia(negocioId: string): Promise<boolean> {
+  const [fila] = await db
+    .insert(estadosIdeasUso)
+    .values({ negocioId, fecha: hoyCuba(), conteo: 1 })
+    .onConflictDoUpdate({
+      target: [estadosIdeasUso.negocioId, estadosIdeasUso.fecha],
+      set: { conteo: sql`${estadosIdeasUso.conteo} + 1` },
+    })
+    .returning({ conteo: estadosIdeasUso.conteo });
+  return (fila?.conteo ?? IDEAS_POR_DIA + 1) <= IDEAS_POR_DIA;
 }
 
 export interface EntradaEstado {
