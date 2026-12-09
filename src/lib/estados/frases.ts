@@ -1,0 +1,131 @@
+/**
+ * Las frases que el dueño puede elegir para su estado, y la plantilla de
+ * composición que lleva cada una.
+ *
+ * Es un catálogo puro —sin React ni canvas— porque lo leen los dos lados: el
+ * servidor para validar qué plantilla se guardó y el navegador para pintar los
+ * chips. La composición (tamaños, adornos, dónde va cada texto) vive en el
+ * motor del póster (`src/lib/poster-engine/`); aquí solo se nombra.
+ *
+ * Los `id` son los que viajan en `?frase=` desde los atajos del manifiesto y
+ * desde el panel, así que **no se renombran**: cambiarlos rompería un icono ya
+ * instalado. El texto que se enseña sí se puede cambiar.
+ */
+
+/** Cómo se compone el estado. `libre` es la frase escrita a mano. */
+export const PLANTILLAS_ESTADO = [
+  "remesas",
+  "turnos",
+  "hoy_hay",
+  "mercancia",
+  "domicilio",
+  "cerrado",
+  "libre",
+] as const;
+
+export type PlantillaEstado = (typeof PLANTILLAS_ESTADO)[number];
+
+/**
+ * Los estilos de color. Las claves son las mismas que usarán el motor y la
+ * tabla; los colores concretos viven en `poster-engine/estilos.ts`. `marca` se
+ * genera desde `places.color_marca` y por eso no tiene valores fijos.
+ */
+export const ESTILOS_ESTADO = [
+  "verde",
+  "papel",
+  "noche",
+  "rosa",
+  "limon",
+  "cielo",
+  "aviso",
+  "marca",
+] as const;
+
+export type EstiloEstado = (typeof ESTILOS_ESTADO)[number];
+
+export interface FraseEstado {
+  /** Clave estable: viaja en la URL y en la columna `plantilla` de la BD. */
+  id: string;
+  /** Lo que se lee en el chip de la pantalla 1. */
+  texto: string;
+  /** Composición del póster. */
+  plantilla: PlantillaEstado;
+  /** Estilo con el que se pinta si el dueño no elige otro. */
+  estilo: EstiloEstado;
+  /** Palabra que se resalta en la etiqueta, ya en mayúsculas. */
+  palabraClave: string;
+}
+
+/**
+ * Las seis frases de la pantalla 1, en el orden en que se enseñan. La frase
+ * libre no está aquí: es lo que queda cuando ninguna de estas encaja.
+ */
+/** La frase con la que abre el flujo si no llega un `?frase=` válido. */
+export const FRASE_POR_DEFECTO: FraseEstado = {
+  id: "remesas",
+  texto: "Remesas activas",
+  plantilla: "remesas",
+  estilo: "verde",
+  palabraClave: "REMESAS",
+};
+
+export const FRASES_ESTADO: readonly FraseEstado[] = [
+  FRASE_POR_DEFECTO,
+  {
+    id: "turnos",
+    texto: "Turnos disponibles",
+    plantilla: "turnos",
+    estilo: "rosa",
+    palabraClave: "TURNOS",
+  },
+  {
+    id: "hoy-hay",
+    texto: "Hoy hay",
+    plantilla: "hoy_hay",
+    estilo: "papel",
+    palabraClave: "HOY",
+  },
+  {
+    id: "llego-mercancia",
+    texto: "Llegó mercancía",
+    plantilla: "mercancia",
+    estilo: "noche",
+    palabraClave: "LLEGÓ",
+  },
+  {
+    id: "domicilio-gratis",
+    texto: "Domicilio gratis hoy",
+    plantilla: "domicilio",
+    estilo: "cielo",
+    palabraClave: "GRATIS",
+  },
+  {
+    id: "cerrado",
+    texto: "Cerrado hoy",
+    plantilla: "cerrado",
+    estilo: "aviso",
+    palabraClave: "CERRADO",
+  },
+];
+
+/** La frase por su id, o `null` si el valor no es una clave conocida. */
+export function frasePorId(valor: unknown): FraseEstado | null {
+  if (typeof valor !== "string") return null;
+  return FRASES_ESTADO.find((f) => f.id === valor) ?? null;
+}
+
+/** ¿Es una clave de plantilla válida? Sirve para validar el cuerpo del alta. */
+export function esPlantillaEstado(valor: unknown): valor is PlantillaEstado {
+  return (
+    typeof valor === "string" &&
+    (PLANTILLAS_ESTADO as readonly string[]).includes(valor)
+  );
+}
+
+/** ¿Es una clave de estilo válida? */
+export function esEstiloEstado(valor: unknown): valor is EstiloEstado {
+  return (
+    typeof valor === "string" &&
+    (ESTILOS_ESTADO as readonly string[]).includes(valor)
+  );
+}

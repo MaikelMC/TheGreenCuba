@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -487,6 +488,31 @@ export function HoyView({
           </dl>
         </details>
       </Bloque>
+
+      {/* El piloto de Estados: solo existe para el negocio al que
+          administración le encendió el interruptor. Sin él, la tarjeta no se
+          pinta y `/estados` tampoco abre. */}
+      {place.estadosWhatsappActivo && puede("estados") && (
+        <TarjetaPanel className="flex flex-col gap-gap-sm">
+          <div className="flex flex-wrap items-center justify-between gap-gap-sm">
+            <h2 className="flex items-center gap-gap-xs font-lv-display text-body font-semibold text-ink">
+              <Sparkles size={18} strokeWidth={1.8} className="text-verde-600" />
+              Estados de WhatsApp
+            </h2>
+            <Chapita tono="activa">Piloto</Chapita>
+          </div>
+          <p className="max-w-[62ch] text-small text-ink-soft/75">
+            Crea el estado de hoy con tu frase, tus horas y tu estilo. Queda
+            listo para subir a WhatsApp.
+          </p>
+          <Link
+            href="/estados"
+            className="inline-flex h-11 w-fit items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300 active:scale-[0.98]"
+          >
+            Crear estado
+          </Link>
+        </TarjetaPanel>
+      )}
 
       <MenuLinkCard
         placeId={place.id}

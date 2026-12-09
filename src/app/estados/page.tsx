@@ -1,0 +1,170 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { and, asc, eq } from "drizzle-orm";
+import { ArrowLeft } from "lucide-react";
+
+import { EstadosCliente } from "@/app/estados/estados-cliente";
+import { siteConfig } from "@/config/site";
+import { accesoNegocio } from "@/lib/admin-server";
+import { getAppUser, type AppUser } from "@/lib/auth/user";
+import { db } from "@/lib/db";
+import { businessOwners, places } from "@/lib/db/schema";
+import { usoDeLaSemana } from "@/lib/estados-server";
+import { hoyCuba } from "@/lib/estados/dia";
+import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
+import type { PosterBrand } from "@/lib/poster-engine";
+import { fichaPath } from "@/lib/structured-data";
+
+/**
+ * El flujo de los estados, con el negocio resuelto en el servidor.
+ *
+ * Solo se abre con las dos condiciones a la vez: el interruptor de despliegue
+ * (`places.estados_whatsapp_activo`) **y** la función del catálogo. El
+ * interruptor por sí solo no concede nada, y la función sin interruptor tampoco:
+ * es el piloto, no un servicio público todavía.
+ *
+ * Aquí se resuelve lo que el cliente no puede saber sin consultar: el tope del
+ * plan, los estados ya usados en la semana de Cuba y el día de hoy. El alta vive
+ * en `/api/business/estados`, que vuelve a comprobar permiso, plan y tope.
+ *
+ * El negocio se elige entre los que la cuenta puede llevar. Un trabajador
+ * necesita además el permiso `estados`; el dueño y un administrador pasan sin
+ * consultar la lista, como en el resto del panel.
+ */
+export default async function EstadosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ negocio?: string; frase?: string }>;
+}) {
+  const user = await getAppUser();
+  if (!user) redirect("/login?next=/estados");
+
+  const params = await searchParams;
+  const negocio = await negocioConEstados(user, params.negocio?.trim());
+  if (!negocio) return <SinEstados />;
+
+  const frase = frasePorId(params.frase) ?? FRASE_POR_DEFECTO;
+  const marca: PosterBrand = {
+    nombre: negocio.nombre,
+    /* El logo va por el endpoint propio: la URL del bucket contamina el canvas
+       y hace fallar `toBlob` al final del flujo. */
+    logoUrl: `/api/business/estados/logo?placeId=${encodeURIComponent(negocio.id)}&lado=512`,
+    colorMarca: negocio.colorMarca,
+    /* El QR necesita una URL absoluta: un `/santiago-de-cuba/...` escaneado no
+       lleva a ningún sitio. */
+    fichaUrl: `${siteConfig.url.replace(/\/$/, "")}${fichaPath(negocio)}`,
+  };
+
+  const uso = await usoDeLaSemana(negocio.id);
+
+  return (
+    <EstadosCliente
+      negocio={marca}
+      placeId={negocio.id}
+      fraseInicial={frase}
+      hoy={hoyCuba()}
+      tope={uso.tope}
+      usadas={uso.usadas}
+    />
+  );
+}
+
+type FilaNegocio = {
+  id: string;
+  nombre: string;
+  slug: string;
+  province: string | null;
+  logoUrl: string | null;
+  colorMarca: string | null;
+};
+
+const CAMPOS = {
+  id: places.id,
+  nombre: places.name,
+  slug: places.slug,
+  province: places.province,
+  logoUrl: places.logoUrl,
+  colorMarca: places.colorMarca,
+};
+
+/**
+ * El primer negocio con el servicio activo al que esta cuenta puede entrar.
+ *
+ * Se limita a 10 candidatos: un dueño normal tiene uno o dos, y un
+ * administrador no necesita recorrer toda la base para abrir la pantalla. Si
+ * en el futuro hay un selector, se hace con `?negocio=` y esta misma consulta.
+ */
+async function negocioConEstados(
+  user: AppUser,
+  pedido?: string,
+): Promise<FilaNegocio | null> {
+  const esAdmin = user.role === "admin";
+  const filas = esAdmin
+    ? await db
+        .select(CAMPOS)
+        .from(places)
+        .where(
+          and(
+            eq(places.estadosWhatsappActivo, true),
+            pedido ? eq(places.id, pedido) : undefined,
+          ),
+        )
+        .orderBy(asc(places.name))
+        .limit(10)
+    : await db
+        .select(CAMPOS)
+        .from(businessOwners)
+        .innerJoin(places, eq(places.id, businessOwners.placeId))
+        .where(
+          and(
+            eq(businessOwners.userId, user.id),
+            eq(places.estadosWhatsappActivo, true),
+            pedido ? eq(places.id, pedido) : undefined,
+          ),
+        )
+        .orderBy(asc(places.name))
+        .limit(10);
+
+  for (const fila of filas) {
+    const acceso = await accesoNegocio(user, fila.id);
+    if (!acceso) continue;
+    if (!acceso.esDueno && !acceso.permisos.includes("estados")) continue;
+    return fila;
+  }
+
+  return null;
+}
+
+/**
+ * Lo que se ve cuando falta el interruptor, la función o el permiso.
+ *
+ * No es un 404 a propósito: quien llega aquí desde el panel merece saber que
+ * la dirección existe y que lo que falta es la activación, no que se equivocó
+ * de enlace.
+ */
+function SinEstados() {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-[#F1F6F2] px-4 py-10 text-[#13201A]">
+      <div className="w-full max-w-[420px] rounded-[26px] border border-white/95 bg-white/75 p-6 shadow-[0_1px_2px_rgba(20,40,25,0.04),0_14px_34px_rgba(20,40,25,0.08)] backdrop-blur-[18px]">
+        <p className="font-lv-display text-[11px] font-bold uppercase tracking-[0.18em] text-[#15803D]">
+          Estados de WhatsApp
+        </p>
+        <h1 className="mt-2 font-lv-display text-[24px] font-extrabold leading-tight tracking-[-0.03em]">
+          Todavía no está activo
+        </h1>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#4B5B52]">
+          Este negocio no tiene el servicio activado, o tu cuenta no tiene
+          permiso para crear sus estados. Si crees que es un error, pídeselo al
+          dueño del negocio.
+        </p>
+        <Link
+          href="/business"
+          className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-[#13201A]/10 bg-white px-4 font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:border-[#15803D]/30 hover:bg-[#F1F6F2]"
+        >
+          <ArrowLeft size={16} aria-hidden />
+          Volver al panel
+        </Link>
+      </div>
+    </main>
+  );
+}

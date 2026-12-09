@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  LARGO_MAX_FRASE,
+  esFechaISO,
+  limpiarFrase,
+  palabraClaveDe,
+  validarFrase,
+  validarPayloadTurnos,
+} from "./validar";
+
+test("limpia la frase sin cambiar lo que se lee", () => {
+  assert.equal(limpiarFrase("  Remesas   activas  "), "Remesas activas");
+  assert.equal(limpiarFrase("Llegó\tmercancía"), "Llegó mercancía");
+  assert.equal(limpiarFrase(null), "");
+});
+
+test("la frase no puede estar vacía ni pasar del tope", () => {
+  assert.deepEqual(validarFrase("  "), {
+    ok: false,
+    error: "Escribe una frase",
+  });
+  assert.deepEqual(validarFrase("Turnos disponibles"), {
+    ok: true,
+    frase: "Turnos disponibles",
+  });
+
+  const justa = "a".repeat(LARGO_MAX_FRASE);
+  assert.equal(validarFrase(justa).ok, true);
+
+  const pasada = validarFrase("a".repeat(LARGO_MAX_FRASE + 1));
+  assert.deepEqual(pasada, {
+    ok: false,
+    error: `La frase no puede pasar de ${LARGO_MAX_FRASE} caracteres`,
+  });
+});
+
+test("la palabra clave es la más larga, sin signos", () => {
+  assert.equal(palabraClaveDe("Hoy hay"), "HOY");
+  assert.equal(palabraClaveDe("¡Llegó mercancía nueva!"), "MERCANCÍA");
+  assert.equal(palabraClaveDe("Remesas activas hoy"), "REMESAS");
+  assert.equal(palabraClaveDe("¿?"), "");
+});
+
+test("una fecha ISO tiene que existir", () => {
+  assert.equal(esFechaISO("2026-10-08"), true);
+  assert.equal(esFechaISO("2026-02-30"), false);
+  assert.equal(esFechaISO("2026-13-01"), false);
+  assert.equal(esFechaISO("8/10/2026"), false);
+  assert.equal(esFechaISO(null), false);
+});
+
+test("el payload de turnos exige día y horas válidas", () => {
+  assert.deepEqual(
+    validarPayloadTurnos({ dia: "2026-10-10", horas: ["11:00", "9:00"] }),
+    {
+      ok: true,
+      payload: { dia: "2026-10-10", horas: ["09:00", "11:00"] },
+    },
+  );
+
+  assert.deepEqual(validarPayloadTurnos(null), {
+    ok: false,
+    error: "Falta el día y las horas",
+  });
+  assert.deepEqual(validarPayloadTurnos({ dia: "2026-02-30", horas: [] }), {
+    ok: false,
+    error: "Elige un día válido",
+  });
+  assert.deepEqual(
+    validarPayloadTurnos({ dia: "2026-10-10", horas: [] }),
+    { ok: false, error: "Añade al menos una hora" },
+  );
+  assert.deepEqual(
+    validarPayloadTurnos({ dia: "2026-10-10", horas: ["09:00", "9:00"] }),
+    { ok: false, error: "Esa hora ya está" },
+  );
+});

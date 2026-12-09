@@ -27,6 +27,12 @@ export const PERMISOS_NEGOCIO = [
     descripcion: "Ver el historial y marcar pedidos como completados.",
   },
   {
+    clave: "estados",
+    label: "Crear estados de WhatsApp",
+    descripcion:
+      "Elegir la frase, las horas y el estilo de los estados del negocio.",
+  },
+  {
     clave: "telegram",
     label: "Usar el asistente",
     descripcion:

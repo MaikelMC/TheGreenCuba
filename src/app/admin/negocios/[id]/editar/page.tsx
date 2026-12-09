@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { MapPin, ArrowLeft, Upload } from "lucide-react";
 import { BusinessForm } from "@/components/admin/business-form";
+import { EstadosNegocioEditor } from "@/components/admin/estados-negocio";
 import { PackMedidaEditor } from "@/components/admin/pack-medida-editor";
 import { PruebaSocialEditor } from "@/components/admin/prueba-social-editor";
 import { SuscripcionEditor } from "@/components/admin/suscripcion-editor";
@@ -102,6 +103,9 @@ export default function EditarNegocioPage() {
         </div>
         <SuscripcionEditor placeId={place.id} />
         <PackMedidaEditor placeId={place.id} />
+        {/* El interruptor del piloto va con el acceso y no con la ficha: es una
+            decisión de despliegue, no un dato público del negocio. */}
+        <EstadosNegocioEditor placeId={place.id} />
       </section>
       {/* El dueño va aparte por el mismo motivo que el plan: escribe otra tabla
           —`business_owners`— y por otra ruta. */}

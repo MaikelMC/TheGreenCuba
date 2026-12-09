@@ -1,0 +1,119 @@
+/**
+ * Las reglas de lo que se puede guardar como estado, sin base ni React.
+ *
+ * Las llama el servidor antes de insertar y el editor antes de dejar avanzar,
+ * así que un cuerpo manipulado no puede colar una frase de 400 caracteres ni un
+ * día que no existe. Si las dos partes tuvieran sus propias reglas, la primera
+ * que se quede atrás abre un agujero silencioso.
+ */
+
+import { validarHoras } from "./franjas";
+
+/** El tope de la frase. El póster está medido para 40; más no cabe sin cortar. */
+export const LARGO_MAX_FRASE = 40;
+
+/** Minúsculas con acentos incluidas: lo que separa una palabra de la siguiente. */
+const PALABRA = /[\p{L}\p{N}]+/gu;
+
+export type ResultadoFrase =
+  | { ok: true; frase: string }
+  | { ok: false; error: string };
+
+/**
+ * Recorta y une los espacios de la frase. No toca tildes ni mayúsculas: lo que
+ * el dueño escribió es lo que va al póster.
+ */
+export function limpiarFrase(valor: unknown): string {
+  return typeof valor === "string"
+    ? valor.trim().replace(/\s+/g, " ")
+    : "";
+}
+
+/** Una frase de 1 a 40 caracteres, ya limpia. */
+export function validarFrase(valor: unknown): ResultadoFrase {
+  const frase = limpiarFrase(valor);
+  if (!frase) return { ok: false, error: "Escribe una frase" };
+  if (frase.length > LARGO_MAX_FRASE) {
+    return {
+      ok: false,
+      error: `La frase no puede pasar de ${LARGO_MAX_FRASE} caracteres`,
+    };
+  }
+  return { ok: true, frase };
+}
+
+/**
+ * La palabra que se resalta: la más larga de la frase.
+ *
+ * Se ignoran los signos —`¡Llegó mercancía!` da `MERCANCÍA`— y, si hay empate,
+ * gana la primera: «Hoy hay» resalta `HOY`, que es lo que el dueño espera. Sin
+ * palabras devuelve `""` y el póster no pinta etiqueta.
+ */
+export function palabraClaveDe(frase: string): string {
+  const palabras = frase.match(PALABRA) ?? [];
+  let mejor = "";
+  for (const palabra of palabras) {
+    if (palabra.length > mejor.length) mejor = palabra;
+  }
+  return mejor.toUpperCase();
+}
+
+/**
+ * Una fecha de calendario `YYYY-MM-DD` que existe de verdad.
+ *
+ * El regex por sí solo acepta `2026-02-30`; se comprueba que al reconstruirla
+ * en UTC los tres números sigan siendo los mismos.
+ */
+export function esFechaISO(valor: unknown): valor is string {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+    return false;
+  }
+  const [anio, mes, dia] = valor.split("-").map(Number) as [
+    number,
+    number,
+    number,
+  ];
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return (
+    fecha.getUTCFullYear() === anio &&
+    fecha.getUTCMonth() === mes - 1 &&
+    fecha.getUTCDate() === dia
+  );
+}
+
+/** Lo que guarda la plantilla de turnos en `payload`. */
+export interface PayloadTurnos {
+  /** Día del estado, «YYYY-MM-DD» en hora de Cuba. */
+  dia: string;
+  /** Horas libres, `HH:MM`, máximo 6 y ordenadas. */
+  horas: string[];
+}
+
+export type ResultadoPayloadTurnos =
+  | { ok: true; payload: PayloadTurnos }
+  | { ok: false; error: string };
+
+/**
+ * Valida el `payload` de «Turnos disponibles».
+ *
+ * No comprueba que las horas sean futuras: eso depende de cuándo se pinta y se
+ * hace con el reloj de Cuba en la pantalla (`partesEnCuba`). Aquí solo se
+ * asegura de que el dato tiene forma.
+ */
+export function validarPayloadTurnos(
+  valor: unknown,
+): ResultadoPayloadTurnos {
+  if (!valor || typeof valor !== "object") {
+    return { ok: false, error: "Falta el día y las horas" };
+  }
+  const payload = valor as Record<string, unknown>;
+
+  if (!esFechaISO(payload.dia)) {
+    return { ok: false, error: "Elige un día válido" };
+  }
+
+  const horas = validarHoras(payload.horas);
+  if (!horas.ok) return horas;
+
+  return { ok: true, payload: { dia: payload.dia, horas: horas.horas } };
+}

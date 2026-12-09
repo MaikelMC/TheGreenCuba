@@ -201,6 +201,9 @@ export function toUserPlace(
     ofertas: row.ofertas ?? [],
     status: row.status,
     pedidosWhatsapp: row.pedidosWhatsapp,
+    /* El interruptor de despliegue del piloto. Se lee tal cual: el panel del
+       negocio solo lo usa para enseñar o esconder la tarjeta de Estados. */
+    estadosWhatsappActivo: row.estadosWhatsappActivo,
     /* Misma conjunción que exige `puedePedir` en `/m/{slug}`: carta, interruptor
        del dueño, número y plan. Se resuelve aquí para que el buscador con IA
        —que arma su catálogo en el navegador— sepa a quién se puede pedir sin

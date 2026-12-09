@@ -1,0 +1,310 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+
+import { db } from "@/lib/db";
+import {
+  ORIGENES_ESTADO,
+  estadosPublicados,
+  places,
+  type OrigenEstado,
+} from "@/lib/db/schema";
+import {
+  esEstiloEstado,
+  esPlantillaEstado,
+  type EstiloEstado,
+  type PlantillaEstado,
+} from "@/lib/estados/frases";
+import { plazaLibre } from "@/lib/estados/plaza";
+import { semanaCubaDe } from "@/lib/estados/semana";
+import {
+  palabraClaveDe,
+  validarFrase,
+  validarPayloadTurnos,
+} from "@/lib/estados/validar";
+import { limiteDe } from "@/lib/plans";
+import { funcionesDeNegocio } from "@/lib/plans-server";
+import { generateId } from "@/lib/utils";
+
+/**
+ * El alta y el recuento de los estados, del lado del servidor.
+ *
+ * La ruta solo decide **quién** llama; lo que se puede guardar y cuántos caben
+ * se decide aquí, para que una petición manipulada no cuele una plantilla
+ * inventada, una frase de 400 caracteres, horas duplicadas ni un alta de más.
+ *
+ * El tope no es un contador: es la plaza `(negocio_id, semana, orden)` con su
+ * índice único. Este módulo lee qué plazas están ocupadas para elegir una y el
+ * `unique` cierra la carrera de dos altas simultáneas; si choca, se responde
+ * 409 y el cliente reintenta.
+ */
+
+/** Lo que el panel sabe de una semana del negocio. */
+export interface UsoSemana {
+  /** Clave ISO en hora de Cuba, «2026-W50». */
+  semana: string;
+  usadas: number;
+  /** `null` = el plan no tiene tope (complemento «Estados»). */
+  tope: number | null;
+  /** Si el servicio está encendido para este negocio. */
+  activo: boolean;
+  /** Si el PNG lleva «Hecho con La Verde». */
+  marcaAgua: boolean;
+}
+
+/** Las plazas del piloto mientras el catálogo no anuncie la función. */
+export const TOPE_PILOTO = 3;
+
+export interface ServicioEstados {
+  activo: boolean;
+  tope: number | null;
+  marcaAgua: boolean;
+}
+
+/**
+ * Si el negocio tiene los estados y con qué reglas.
+ *
+ * Hay **dos capas** y las dos cuentan:
+ *   1. `places.estados_whatsapp_activo`, el interruptor de despliegue que
+ *      enciende administración negocio a negocio. Apagado no hay nada.
+ *   2. El catálogo de planes. Si trae `estados_ilimitados`, no hay tope ni
+ *      marca; si trae `estados_whatsapp`, se aplica el tope de Gratis.
+ *
+ * Mientras el catálogo no anuncie la función —hoy sigue en «Próximamente»—, el
+ * interruptor **es** la concesión del piloto: el negocio prueba con las reglas
+ * de Gratis (3 por semana y marca de agua). Así se puede enseñar el servicio a
+ * un negocio concreto sin publicarlo ni cobrarlo. El día que el catálogo lo
+ * abra, el plan manda y el interruptor solo decide dónde se despliega.
+ */
+export async function estadoDelServicio(
+  negocioId: string,
+): Promise<ServicioEstados> {
+  const [fila] = await db
+    .select({ activo: places.estadosWhatsappActivo })
+    .from(places)
+    .where(eq(places.id, negocioId))
+    .limit(1);
+
+  if (!fila?.activo) return { activo: false, tope: 0, marcaAgua: true };
+
+  const funciones = await funcionesDeNegocio(negocioId);
+  if (funciones.has("estados_ilimitados")) {
+    return { activo: true, tope: null, marcaAgua: false };
+  }
+  if (funciones.has("estados_whatsapp")) {
+    return {
+      activo: true,
+      tope: limiteDe(funciones, "estados_semana"),
+      marcaAgua: true,
+    };
+  }
+
+  return { activo: true, tope: TOPE_PILOTO, marcaAgua: true };
+}
+
+export type EstadoPublicado = typeof estadosPublicados.$inferSelect;
+
+/**
+ * Cuántos estados lleva creados el negocio esta semana y cuál es su tope.
+ *
+ * Se cuenta por la clave de la semana y no por fechas: un estado creado el
+ * domingo a las 23:00 de Cuba pertenece a la semana que está terminando y no
+ * debe aparecer en la nueva.
+ */
+export async function usoDeLaSemana(
+  negocioId: string,
+  ahora: Date = new Date(),
+): Promise<UsoSemana> {
+  const semana = semanaCubaDe(ahora);
+  const [fila] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(estadosPublicados)
+    .where(
+      and(
+        eq(estadosPublicados.negocioId, negocioId),
+        eq(estadosPublicados.semana, semana),
+      ),
+    );
+
+  const servicio = await estadoDelServicio(negocioId);
+
+  return {
+    semana,
+    usadas: fila?.total ?? 0,
+    tope: servicio.tope,
+    activo: servicio.activo,
+    marcaAgua: servicio.marcaAgua,
+  };
+}
+
+/** Los últimos estados de un negocio, del más nuevo al más viejo. */
+export async function listarEstados(
+  negocioId: string,
+  maximo = 20,
+): Promise<EstadoPublicado[]> {
+  return db
+    .select()
+    .from(estadosPublicados)
+    .where(eq(estadosPublicados.negocioId, negocioId))
+    .orderBy(desc(estadosPublicados.createdAt))
+    .limit(maximo);
+}
+
+export interface EntradaEstado {
+  negocioId: string;
+  /** La cuenta de la sesión; `null` si se guarda desde una llave de admin. */
+  creadoPor?: string | null;
+  plantilla: unknown;
+  estilo: unknown;
+  frase: unknown;
+  /** Palabra que se resalta. Si falta o no vale, se calcula de la frase. */
+  palabraClave?: unknown;
+  /** «Turnos»: «YYYY-MM-DD» y horas `HH:MM`. */
+  dia?: unknown;
+  horas?: unknown;
+  origen?: unknown;
+}
+
+export type ResultadoCrearEstado =
+  | { ok: true; estado: EstadoPublicado }
+  | { ok: false; error: string; status: number };
+
+/**
+ * Guarda un estado nuevo, con el plan, el tope y la plaza ya comprobados.
+ *
+ * El orden importa: primero el servicio y la forma del dato, después la plaza.
+ * Así un cuerpo inválido no gasta una lectura del recuento, y cuando el tope
+ * está lleno el mensaje habla del tope y no de un campo mal escrito.
+ */
+export async function crearEstado(
+  entrada: EntradaEstado,
+): Promise<ResultadoCrearEstado> {
+  const { negocioId } = entrada;
+
+  if (!esPlantillaEstado(entrada.plantilla)) {
+    return { ok: false, error: "Plantilla no válida", status: 400 };
+  }
+  const plantilla: PlantillaEstado = entrada.plantilla;
+
+  if (!esEstiloEstado(entrada.estilo)) {
+    return { ok: false, error: "Estilo no válido", status: 400 };
+  }
+  const estilo: EstiloEstado = entrada.estilo;
+
+  const frase = validarFrase(entrada.frase);
+  if (!frase.ok) return { ok: false, error: frase.error, status: 400 };
+
+  let payload: Record<string, unknown> | null = null;
+  if (plantilla === "turnos") {
+    const turnos = validarPayloadTurnos({
+      dia: entrada.dia,
+      horas: entrada.horas,
+    });
+    if (!turnos.ok) return { ok: false, error: turnos.error, status: 400 };
+    payload = { ...turnos.payload };
+  }
+
+  const origen: OrigenEstado =
+    typeof entrada.origen === "string" &&
+    (ORIGENES_ESTADO as readonly string[]).includes(entrada.origen)
+      ? (entrada.origen as OrigenEstado)
+      : "panel";
+
+  const uso = await usoDeLaSemana(negocioId);
+  const { semana, tope, marcaAgua } = uso;
+
+  if (!uso.activo) {
+    return {
+      ok: false,
+      error: "Los estados de WhatsApp no están activos para este negocio.",
+      status: 403,
+    };
+  }
+
+  if (tope !== null && uso.usadas >= tope) {
+    return {
+      ok: false,
+      error:
+        tope === 1
+          ? "El plan permite 1 estado por semana y ya lo usaste. Espera al lunes o quita el tope."
+          : `El plan permite ${tope} estados por semana y ya los usaste. Espera al lunes o quita el tope.`,
+      status: 403,
+    };
+  }
+
+  /* Plazas ocupadas de esta semana. La lectura solo explica cuál toca; quien
+     impone el tope sigue siendo el índice único de la tabla. */
+  const usados = new Set(
+    (
+      await db
+        .select({ orden: estadosPublicados.orden })
+        .from(estadosPublicados)
+        .where(
+          and(
+            eq(estadosPublicados.negocioId, negocioId),
+            eq(estadosPublicados.semana, semana),
+          ),
+        )
+    ).map((fila) => fila.orden),
+  );
+
+  const orden = plazaLibre(usados, tope);
+  if (orden < 0) {
+    return {
+      ok: false,
+      error: "No queda plaza esta semana.",
+      status: 403,
+    };
+  }
+
+  const [estado] = await db
+    .insert(estadosPublicados)
+    .values({
+      id: generateId(),
+      negocioId,
+      creadoPor: entrada.creadoPor ?? null,
+      plantilla,
+      estilo,
+      frase: frase.frase,
+      palabraClave: limpiarPalabraClave(entrada.palabraClave, frase.frase),
+      payload,
+      /* La marca se guarda con el estado, no se recalcula al leer: si el plan
+         cambia después, lo que se compartió aquel día no se reescribe. */
+      marcaAgua,
+      origen,
+      semana,
+      orden,
+    })
+    .onConflictDoNothing({
+      target: [
+        estadosPublicados.negocioId,
+        estadosPublicados.semana,
+        estadosPublicados.orden,
+      ],
+    })
+    .returning();
+
+  if (!estado) {
+    /* Había plaza, así que el alta no entró porque otra petición se llevó esa
+       misma plaza entre la lectura y el INSERT. Dos clics a la vez. */
+    return {
+      ok: false,
+      error: "Otra alta ocupó la plaza a la vez. Inténtalo de nuevo.",
+      status: 409,
+    };
+  }
+
+  return { ok: true, estado };
+}
+
+/**
+ * La palabra que se resalta, en mayúsculas y sin espacios sobrantes.
+ *
+ * Se acepta la del cliente porque las frases de siempre resaltan una palabra
+ * concreta —«Domicilio gratis hoy» resalta `GRATIS`, no la más larga— y eso no
+ * se puede adivinar del texto. El tope de 40 y el respaldo a la palabra más
+ * larga evitan que un cuerpo manipulado guarde una etiqueta sin sentido.
+ */
+function limpiarPalabraClave(valor: unknown, frase: string): string {
+  if (typeof valor !== "string") return palabraClaveDe(frase);
+  const limpia = valor.trim().toUpperCase().slice(0, 40);
+  return limpia || palabraClaveDe(frase);
+}

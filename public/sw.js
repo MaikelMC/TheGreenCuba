@@ -135,6 +135,11 @@ const PRECACHE_URLS = [
      desde `/_next/static/media/` con hash —next/font/local— y ya caen en la
      caché estática inmutable al primer uso. No se pueden precachear aquí porque
      sus rutas cambian en cada build. */
+  /* El póster de estados sí necesita una ruta fija: dibuja en canvas fuera de
+     línea y tiene que ser el mismo PNG con y sin red. Son copias estables de
+     las dos familias, servidas desde `/fonts/`. */
+  "/fonts/space-grotesk.woff2",
+  "/fonts/plus-jakarta-sans.woff2",
   /* Mapa: estilo y sprite. Las fuentes del mapa (Noto Sans) se cachean en la
      primera carga por la misma ruta que el estilo —/mapa/ cae en STATIC_CACHE—;
      solo los rangos básicos se precachean aquí para que el texto de los mapas

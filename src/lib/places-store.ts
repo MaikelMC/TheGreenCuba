@@ -331,6 +331,16 @@ export interface UserPlace {
    */
   pedidosWhatsapp: boolean;
   /**
+   * Interruptor de **despliegue** de los estados de WhatsApp.
+   *
+   * Lo enciende administración negocio a negocio mientras el servicio está en
+   * piloto; no se edita desde el panel del dueño. Con el interruptor apagado la
+   * sección no existe para ese negocio, y con él encendido aparece la tarjeta
+   * «Estados de WhatsApp» y se abre `/estados`. No es un permiso de plan: el
+   * tope y la marca de agua los sigue decidiendo el catálogo.
+   */
+  estadosWhatsappActivo?: boolean;
+  /**
    * Si el negocio puede recibir pedidos por el catálogo **ahora mismo**: el
    * dueño no apagó `pedidosWhatsapp`, hay carta, hay número de WhatsApp y el
    * plan incluye `whatsapp_pedido`.

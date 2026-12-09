@@ -213,6 +213,19 @@ export const places = pgTable(
        El tope sigue estando arriba: sin el plan, esto no importa. */
     pedidosWhatsapp: boolean("pedidos_whatsapp").default(true).notNull(),
 
+    /* ── Estados de WhatsApp ────────────────────────────────────────────
+       Interruptor de **despliegue**, no de plan. Nace apagado y lo enciende
+       administración negocio a negocio mientras el servicio se prueba.
+
+       Mientras el catálogo no anuncie la función —hoy sigue en «Próximamente»—
+       encenderlo **es** la concesión del piloto: el negocio prueba con las
+       reglas de Gratis (3 por semana y marca de agua). Cuando el catálogo abra
+       `estados_whatsapp`, el plan manda y el interruptor solo decide en qué
+       negocios se despliega. Ver `estadoDelServicio` en `estados-server.ts`. */
+    estadosWhatsappActivo: boolean("estados_whatsapp_activo")
+      .default(false)
+      .notNull(),
+
     /* ── Reservas por WhatsApp ─────────────────────────────────────────
        Misma pareja que los pedidos: el plan (`reservas_whatsapp`, Pro)
        **enciende** la función y `acepta_reservas` es el interruptor del dueño

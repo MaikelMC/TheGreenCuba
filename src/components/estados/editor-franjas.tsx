@@ -1,0 +1,192 @@
+"use client";
+
+import { useState } from "react";
+import { Plus } from "lucide-react";
+
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { esHoraPasadaHoy } from "@/lib/estados/dia";
+import {
+  MAX_HORAS,
+  agregarHora,
+  normalizarHora,
+  quitarHora,
+} from "@/lib/estados/franjas";
+import { ChipHora } from "./chip-hora";
+
+/**
+ * Las horas de «Turnos disponibles», escritas a mano por el dueño.
+ *
+ * Reservas no tiene franjas —solo cupo por día—, así que esta es la única
+ * puerta de escritura. Las reglas no viven aquí: `agregarHora` normaliza,
+ * ordena, rechaza repetidas y corta en `MAX_HORAS`, y el servidor usará las
+ * mismas cuando exista el alta. Lo único que añade el editor es el reloj: hoy
+ * no se ofrecen horas que ya pasaron en La Habana.
+ *
+ * El «+» es el disparador del diálogo, así que Radix devuelve el foco ahí al
+ * cerrarlo. Con `prefers-reduced-motion` la animación de Radix ya está
+ * desactivada por la clase del proyecto; los chips entran sin salto.
+ */
+export function EditorFranjas({
+  horas,
+  dia,
+  onCambiar,
+}: {
+  /** `HH:MM` ya ordenadas y sin repetir. */
+  horas: readonly string[];
+  /** Día del estado, «YYYY-MM-DD» en hora de Cuba. */
+  dia: string;
+  onCambiar: (horas: string[]) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [valor, setValor] = useState("");
+  const [error, setError] = useState("");
+
+  const lleno = horas.length >= MAX_HORAS;
+
+  function abrir(estado: boolean) {
+    setAbierto(estado);
+    if (!estado) {
+      setValor("");
+      setError("");
+    }
+  }
+
+  function agregar() {
+    const hora = normalizarHora(valor);
+    if (!hora) {
+      setError("Elige una hora");
+      return;
+    }
+    /* Se comprueba antes que el duplicado: una hora pasada que además repite
+       no aporta nada, y el aviso de «ya pasó» es el que el dueño necesita. */
+    if (esHoraPasadaHoy(dia, hora)) {
+      setError("Esa hora ya pasó");
+      return;
+    }
+
+    const resultado = agregarHora(horas, hora);
+    if (!resultado.ok) {
+      setError(resultado.error);
+      return;
+    }
+
+    onCambiar(resultado.horas);
+    setAbierto(false);
+    setValor("");
+    setError("");
+  }
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-lv-display text-[13px] font-bold">Horas libres</p>
+        <p className="text-[12px] font-semibold tabular-nums text-[#4B5B52]">
+          {horas.length} de {MAX_HORAS}
+        </p>
+      </div>
+
+      <ul className="mt-2 flex flex-wrap items-center gap-2">
+        {horas.map((hora) => (
+          <ChipHora
+            key={hora}
+            hora={hora}
+            onQuitar={() => onCambiar(quitarHora(horas, hora))}
+          />
+        ))}
+
+        <li>
+          <Dialog open={abierto} onOpenChange={abrir}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                aria-label="Añadir una hora"
+                title={lleno ? `Máximo ${MAX_HORAS} horas` : "Añadir una hora"}
+                className="grid size-11 place-items-center rounded-full border-2 border-dashed border-[#15803D]/45 bg-white/60 text-[#15803D] transition duration-200 hover:border-[#15803D] hover:bg-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+              >
+                <Plus size={19} aria-hidden />
+              </button>
+            </DialogTrigger>
+
+            <DialogContent className="max-w-[360px] p-5">
+              <DialogHeader className="text-left">
+                <DialogTitle className="text-[18px] font-extrabold tracking-[-0.02em]">
+                  Añadir una hora
+                </DialogTitle>
+                <DialogDescription className="text-[13px] leading-snug">
+                  Elige la hora en que tienes un turno libre. Se añade en orden y
+                  se pinta tal cual en el estado.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form
+                onSubmit={(evento) => {
+                  evento.preventDefault();
+                  agregar();
+                }}
+              >
+                <label
+                  htmlFor="hora-turno"
+                  className="block font-lv-display text-[12px] font-bold uppercase tracking-[0.14em] text-[#4B5B52]"
+                >
+                  Hora
+                </label>
+                <input
+                  id="hora-turno"
+                  type="time"
+                  step={1800}
+                  min="00:00"
+                  max="23:30"
+                  value={valor}
+                  onChange={(evento) => {
+                    setValor(evento.target.value);
+                    setError("");
+                  }}
+                  className="mt-2 h-12 w-full rounded-[14px] border border-[#13201A]/12 bg-white px-3 font-lv-display text-[18px] font-bold tabular-nums text-[#13201A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D]"
+                />
+
+                <p
+                  aria-live="polite"
+                  className="mt-2 min-h-[18px] text-[12px] font-semibold text-[#B91C1C]"
+                >
+                  {error}
+                </p>
+
+                <DialogFooter className="mt-2 gap-2">
+                  <DialogClose asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-11 items-center justify-center rounded-full border border-[#13201A]/10 bg-white px-4 font-lv-display text-[14px] font-semibold text-[#13201A] transition-colors hover:bg-[#F1F6F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+                    >
+                      Cancelar
+                    </button>
+                  </DialogClose>
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 items-center justify-center rounded-full bg-[#15803D] px-5 font-lv-display text-[14px] font-bold text-white transition-colors hover:bg-[#14532D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#15803D] focus-visible:ring-offset-2"
+                  >
+                    Añadir
+                  </button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </li>
+      </ul>
+
+      {horas.length === 0 && (
+        <p className="mt-2 text-[12px] leading-snug text-[#4B5B52]">
+          Añade al menos una hora.
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,77 @@
+import type { EstiloEstado, PlantillaEstado } from "@/lib/estados/frases";
+
+/** Medidas del PNG final. El mockup está a 360 × 640: todo esto es ×3. */
+export const POSTER_ANCHO = 1080;
+export const POSTER_ALTO = 1920;
+
+/** La marca del negocio tal como entra en el póster. */
+export interface PosterBrand {
+  nombre: string;
+  /** Logo guardado (se pinta desde un endpoint propio, no desde el bucket). */
+  logoUrl?: string | null;
+  /** Un solo hex: `places.color_marca`. `null` = sin estilo «Tu marca». */
+  colorMarca?: string | null;
+  /** URL de la ficha, ya resuelta a `/<provincia>/<slug>`. Es lo que va en el QR. */
+  fichaUrl: string;
+}
+
+/** Lo que la plantilla pinta además de la frase. Todo opcional. */
+export interface PosterContenido {
+  frase: string;
+  /** Palabra que va en la etiqueta de resalte. Si falta, se calcula. */
+  palabraClave?: string;
+  subtitulo?: string;
+  /** Chips opcionales: «Entrega a domicilio», «Pago rápido»… */
+  etiquetas?: readonly string[];
+  /** «Turnos»: día ya formateado («SÁBADO 10 DE OCTUBRE»). */
+  dia?: string;
+  /** «Turnos»: horas `HH:MM`, ya ordenadas y sin repetir. */
+  horas?: readonly string[];
+  /** «Hoy hay»: hasta 4 nombres de producto. */
+  productos?: readonly string[];
+  /** «Cerrado»: hora a la que vuelven («9:00 am»). */
+  horaVuelta?: string;
+}
+
+export interface PosterOpciones {
+  /** Pinta el QR de la ficha. Por defecto, sí. */
+  qr?: boolean;
+  /** Pinta «Hecho con La Verde». Por defecto, sí. */
+  marcaAgua?: boolean;
+}
+
+/** Imágenes ya cargadas. El motor no sale a la red: se las pasa quien llama. */
+export interface PosterAssets {
+  logo?: CanvasImageSource | null;
+  qr?: CanvasImageSource | null;
+}
+
+export interface PosterInput {
+  plantilla: PlantillaEstado;
+  estilo: EstiloEstado;
+  brand: PosterBrand;
+  contenido: PosterContenido;
+  opciones?: PosterOpciones;
+  assets?: PosterAssets;
+}
+
+/** Paleta resuelta de un estilo, con los contrastes ya comprobados. */
+export interface EstiloPoster {
+  fondo: string;
+  texto: string;
+  resalte: string;
+  textoResalte: string;
+  etiquetaFondo: string;
+  etiquetaTexto: string;
+}
+
+/** Lo que recibe cada plantilla. */
+export interface ContextoPlantilla {
+  ctx: CanvasRenderingContext2D;
+  brand: PosterBrand;
+  contenido: PosterContenido;
+  estilo: EstiloPoster;
+  assets: PosterAssets;
+}
+
+export type DibujarPlantilla = (contexto: ContextoPlantilla) => void;

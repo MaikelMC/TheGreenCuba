@@ -353,6 +353,21 @@ test("el tope de publicaciones distingue el módulo suelto del ×3", () => {
   );
 });
 
+test("el tope de estados: 3 con la función, sin tope con el complemento", () => {
+  assert.equal(limiteDe(new Set<Funcion>(), "estados_semana"), 0);
+  assert.equal(
+    limiteDe(new Set<Funcion>(["estados_whatsapp"]), "estados_semana"),
+    3,
+  );
+  assert.equal(
+    limiteDe(
+      new Set<Funcion>(["estados_whatsapp", "estados_ilimitados"]),
+      "estados_semana",
+    ),
+    null,
+  );
+});
+
 test("los topes del catálogo y las fotos", () => {
   const gratis = funcionesDe(null, AHORA);
   assert.equal(limiteDe(gratis, "productos_max"), 15);

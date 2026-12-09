@@ -183,6 +183,29 @@ export const FUNCIONES = {
   /* Eventos. Todavía no existe: se enseña con «Próximamente». */
   eventos: { texto: "Crear o promocionar eventos", disponible: false },
 
+  /* ── Estados de WhatsApp ──────────────────────────────────────────────
+     Nacen en «Próximamente» y **sin dueño en el catálogo**: ni Gratis ni los
+     packs las nombran todavía. El módulo «Estados» (que concede
+     `estados_ilimitados`) y su entrada en Gratis se añaden en el paso de
+     lanzamiento, cuando haya interfaz que las dé —la prueba del catálogo
+     (`plans.test.ts`) impide que un pack anuncie lo que aún no existe—.
+
+     El tope de Gratis vive en `limite: 3` para que se pueda subir desde
+     `/admin/planes` sin tocar código. `estados_ilimitados` es lo que compra el
+     complemento: quita el tope y la marca de agua. */
+  estados_whatsapp: {
+    texto: "Estados de WhatsApp con tu marca",
+    disponible: false,
+    beneficio:
+      "Un estado vertical con tu logo, tu frase y el QR de tu ficha, listo para compartir.",
+    limite: 3,
+  },
+  estados_ilimitados: {
+    texto: "Estados ilimitados y sin la marca de La Verde",
+    disponible: false,
+    beneficio: "Crea todos los estados que quieras y sin la firma de La Verde.",
+  },
+
   /* Marketing activo. */
   flyers: {
     texto: "Flyers automáticos, hasta 10 al mes",
@@ -1160,7 +1183,8 @@ export type ClaveLimite =
   | "fotos_productos_max"
   | "publicaciones_semana"
   | "flyers_mes"
-  | "ofertas_vigentes_max";
+  | "ofertas_vigentes_max"
+  | "estados_semana";
 
 /** El tope de una clave. `null` = sin tope. */
 export function limiteDe(
@@ -1192,6 +1216,14 @@ export function limiteDe(
     case "ofertas_vigentes_max":
       return funciones.has("ofertas_flash")
         ? (cat.funciones.ofertas_flash.limite ?? 0)
+        : 0;
+    /* Gratis crea 3 por semana; el complemento «Estados» (`estados_ilimitados`)
+       las deja sin tope. Sin la función no hay servicio: 0, que no es lo mismo
+       que «sin tope». */
+    case "estados_semana":
+      if (funciones.has("estados_ilimitados")) return null;
+      return funciones.has("estados_whatsapp")
+        ? (cat.funciones.estados_whatsapp.limite ?? 0)
         : 0;
   }
 }
