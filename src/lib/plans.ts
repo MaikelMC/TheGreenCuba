@@ -184,25 +184,24 @@ export const FUNCIONES = {
   eventos: { texto: "Crear o promocionar eventos", disponible: false },
 
   /* ── Estados de WhatsApp ──────────────────────────────────────────────
-     Nacen en «Próximamente» y **sin dueño en el catálogo**: ni Gratis ni los
-     packs las nombran todavía. El módulo «Estados» (que concede
-     `estados_ilimitados`) y su entrada en Gratis se añaden en el paso de
-     lanzamiento, cuando haya interfaz que las dé —la prueba del catálogo
-     (`plans.test.ts`) impide que un pack anuncie lo que aún no existe—.
+     `estados_whatsapp` es de Gratis (3 por semana, con marca de agua) y
+     `estados_ilimitados` lo concede el módulo «Estados» y Publicidad Max.
+     Aun así, el interruptor `places.estados_whatsapp_activo` sigue decidiendo
+     en qué negocios se despliega: el plan concede, el interruptor enciende.
 
      El tope de Gratis vive en `limite: 3` para que se pueda subir desde
      `/admin/planes` sin tocar código. `estados_ilimitados` es lo que compra el
      complemento: quita el tope y la marca de agua. */
   estados_whatsapp: {
     texto: "Estados de WhatsApp con tu marca",
-    disponible: false,
+    disponible: true,
     beneficio:
       "Un estado vertical con tu logo, tu frase y el QR de tu ficha, listo para compartir.",
     limite: 3,
   },
   estados_ilimitados: {
     texto: "Estados ilimitados y sin la marca de La Verde",
-    disponible: false,
+    disponible: true,
     beneficio: "Crea todos los estados que quieras y sin la firma de La Verde.",
   },
 
@@ -284,6 +283,8 @@ export const GRATIS: readonly Funcion[] = [
   /* «Contador de visitas del mes»: también es de Gratis, y sin estar en la
      lista no lo veía ningún negocio. */
   "stats_resumen",
+  /* 3 estados por semana con la marca de La Verde (`limite` de la función). */
+  "estados_whatsapp",
 ];
 
 /* ── Los módulos sueltos ────────────────────────────────────────────────────
@@ -395,6 +396,14 @@ export const MODULOS = {
     funciones: ["telegram_menu", "asistente_ia"],
     requiere: [],
     alternativaA: ["telegram_botones"],
+  },
+  estados: {
+    nombre: "Estados",
+    lema: "Un estado al día, con tu marca.",
+    usd: 1,
+    funciones: ["estados_whatsapp", "estados_ilimitados"],
+    requiere: [],
+    alternativaA: [],
   },
 } as const satisfies Record<
   string,
@@ -520,6 +529,15 @@ export const PROPUESTA_MODULOS: Record<ClaveModulo, ModuloPropuesta> = {
        `asistente-server.ts`). */
     proximamente: ["Memoria de la conversación"],
   },
+  estados: {
+    beneficio:
+      "Estados de WhatsApp sin límite y sin la marca de La Verde, listos en un minuto.",
+    detalles: [
+      "Tu logo, tu frase y el QR de tu ficha en cada estado",
+      "Todos los estados que quieras, cada semana",
+      "Sin la firma «Hecho con La Verde»",
+    ],
+  },
 };
 
 /* ── Los packs ──────────────────────────────────────────────────────────────
@@ -574,6 +592,9 @@ const PUBLICIDAD_MAX: readonly Funcion[] = [
   "hoy_hay",
   "tasa_del_dia",
   "telegram_menu",
+  /* Lo del módulo «Estados»: el pack de publicidad trae estados sin tope. */
+  "estados_whatsapp",
+  "estados_ilimitados",
 ];
 
 /** Pro es la unión de los otros dos más el asistente y pedidos programados. */

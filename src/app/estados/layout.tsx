@@ -23,6 +23,14 @@ export const metadata: Metadata = {
   description:
     "Crea un estado vertical con tu marca para compartir en WhatsApp.",
   robots: { index: false, follow: false },
+  /* Sustituye al manifiesto global dentro de `/estados`: instalar desde aquí
+     crea la app «Estados», con su icono, y no otra copia de La Verde. */
+  manifest: "/api/estados/manifest",
+  /* iOS no lee los iconos del manifiesto: pide un PNG opaco del mismo origen. */
+  icons: {
+    apple: [{ url: "/api/estados/icono/180", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: { capable: true, title: "Estados" },
 };
 
 export default async function EstadosLayout({

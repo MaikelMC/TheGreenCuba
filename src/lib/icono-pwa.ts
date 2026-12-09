@@ -33,7 +33,7 @@ const TINTA = "#052017";
 /** Blanco del lienzo. Es también el aro que separa la insignia del logo. */
 const BLANCO = "#FFFFFF";
 
-export type InsigniaIcono = "menu";
+export type InsigniaIcono = "menu" | "estados";
 
 /**
  * Devuelve el PNG del icono, o `null` si no hay ni logo ni icono de reserva.
@@ -124,8 +124,10 @@ async function marcarIcono(
   insignia: InsigniaIcono,
   maskable: boolean,
 ): Promise<Buffer> {
-  const svg = insignia === "menu" ? insigniaMenuSvg(lado, maskable) : null;
-  if (!svg) return png;
+  const svg =
+    insignia === "menu"
+      ? insigniaMenuSvg(lado, maskable)
+      : insigniaEstadosSvg(lado, maskable);
 
   return (
     sharp(png)
@@ -154,6 +156,49 @@ async function marcarIcono(
  * desaparecería al instalar.
  */
 export function insigniaMenuSvg(lado: number, maskable: boolean): Buffer {
+  return insigniaSvg(lado, maskable, ({ cx, cy, diametro }) => {
+    const barraAlto = Math.max(2, Math.round(diametro * 0.085));
+    const barraAncho = Math.round(diametro * 0.46);
+    const hueco = Math.round(diametro * 0.1);
+    const bloque = barraAlto * 3 + hueco * 2;
+    const primeraY = cy - bloque / 2;
+    const rx = barraAlto / 2;
+
+    return [0, 1, 2]
+      .map(
+        (i) =>
+          `<rect x="${round(cx - barraAncho / 2)}" y="${round(
+            primeraY + i * (barraAlto + hueco),
+          )}" width="${barraAncho}" height="${barraAlto}" rx="${round(rx)}" fill="${BLANCO}"/>`,
+      )
+      .join("");
+  });
+}
+
+/**
+ * La insignia de la app de Estados: el mismo disco, con un aro discontinuo
+ * dentro, como el anillo de los estados de WhatsApp. Geometría y no texto, por
+ * lo mismo que la del menú.
+ */
+export function insigniaEstadosSvg(lado: number, maskable: boolean): Buffer {
+  return insigniaSvg(lado, maskable, ({ cx, cy, diametro }) => {
+    const grosor = Math.max(2, Math.round(diametro * 0.09));
+    const r = diametro * 0.27;
+    /* Cuatro tramos con hueco: se lee como «estados» y no como un aro liso. */
+    const tramo = (2 * Math.PI * r) / 4;
+    return (
+      `<circle cx="${round(cx)}" cy="${round(cy)}" r="${round(r)}" fill="none" stroke="${BLANCO}" ` +
+      `stroke-width="${grosor}" stroke-linecap="round" stroke-dasharray="${round(tramo * 0.72)} ${round(tramo * 0.28)}"/>`
+    );
+  });
+}
+
+/** El disco con aro blanco en su sitio; `glifo` dibuja lo de dentro. */
+function insigniaSvg(
+  lado: number,
+  maskable: boolean,
+  glifo: (disco: { cx: number; cy: number; diametro: number }) => string,
+): Buffer {
   const diametro = Math.max(8, Math.round(lado * (maskable ? 0.26 : 0.32)));
   const radio = diametro / 2;
   /* El aro blanco no es decoración: separa el disco del logo cuando el logo es
@@ -173,27 +218,11 @@ export function insigniaMenuSvg(lado: number, maskable: boolean): Buffer {
     cy = lado - margen - radio;
   }
 
-  const barraAlto = Math.max(2, Math.round(diametro * 0.085));
-  const barraAncho = Math.round(diametro * 0.46);
-  const hueco = Math.round(diametro * 0.1);
-  const bloque = barraAlto * 3 + hueco * 2;
-  const primeraY = cy - bloque / 2;
-  const rx = barraAlto / 2;
-
-  const barras = [0, 1, 2]
-    .map(
-      (i) =>
-        `<rect x="${round(cx - barraAncho / 2)}" y="${round(
-          primeraY + i * (barraAlto + hueco),
-        )}" width="${barraAncho}" height="${barraAlto}" rx="${round(rx)}" fill="${BLANCO}"/>`,
-    )
-    .join("");
-
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">` +
       `<circle cx="${round(cx)}" cy="${round(cy)}" r="${round(radio + aro / 2)}" fill="${BLANCO}"/>` +
       `<circle cx="${round(cx)}" cy="${round(cy)}" r="${round(radio)}" fill="${TINTA}"/>` +
-      barras +
+      glifo({ cx, cy, diametro }) +
       `</svg>`,
   );
 }

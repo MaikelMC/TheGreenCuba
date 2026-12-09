@@ -85,7 +85,7 @@ export const GRUPOS_CONSTRUCTOR: readonly {
   { titulo: "Tu carta", modulos: ["menu_pro"] },
   { titulo: "Pedidos y reservas", modulos: ["pedidos_reservas", "pedidos_programados"] },
   { titulo: "Clientes que vuelven", modulos: ["cliente_frecuente"] },
-  { titulo: "Que te vean", modulos: ["facebook", "facebook_3"] },
+  { titulo: "Que te vean", modulos: ["facebook", "facebook_3", "estados"] },
   { titulo: "Desde el móvil", modulos: ["telegram_botones", "asistente_telegram"] },
 ];
 
