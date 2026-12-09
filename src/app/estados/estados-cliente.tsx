@@ -17,7 +17,7 @@ import {
   type PlantillaEstado,
 } from "@/lib/estados/frases";
 import { limpiarFrase, palabraClaveDe } from "@/lib/estados/validar";
-import { diaLargoCuba } from "@/lib/estados/dia";
+import { diaLargoCuba, hoyCuba } from "@/lib/estados/dia";
 import {
   proximoDiaConCupo,
   type CupoReservas,
@@ -49,7 +49,7 @@ export function EstadosCliente({
   negocio,
   placeId,
   fraseInicial,
-  hoy,
+  hoy: hoyServidor,
   tope,
   usadas,
   reservas,
@@ -69,6 +69,10 @@ export function EstadosCliente({
   productos: readonly string[];
 }) {
   const inicial = fraseInicial ?? FRASE_POR_DEFECTO;
+  /* Abierta sin red, la página es la copia guardada del service worker y su
+     «hoy» puede ser de otro día. Tras hidratar se corrige con el reloj del
+     móvil (en hora de Cuba); con red coinciden y no cambia nada. */
+  const [hoy, setHoy] = useState(hoyServidor);
 
   const [paso, setPaso] = useState<Paso>("frase");
   const [texto, setTexto] = useState(inicial.texto);
@@ -106,6 +110,14 @@ export function EstadosCliente({
       .querySelector<HTMLElement>("[data-estado-titulo]")
       ?.focus({ preventScroll: true });
   }, [paso]);
+
+  useEffect(() => {
+    const real = hoyCuba();
+    if (real <= hoyServidor) return;
+    setHoy(real);
+    /* Un día ya pasado no se puede anunciar: se lleva al de hoy. */
+    setDia((actual) => (actual < real ? real : actual));
+  }, [hoyServidor]);
 
   /* Un solo sitio libera la URL del blob: cuando la imagen se reemplaza o el
      dueño pulsa «Crear otro», el efecto anterior limpia la suya. */

@@ -276,6 +276,7 @@ export async function purgarCachesPrivadas(): Promise<void> {
             nombre.startsWith("lv-pages-") ||
             nombre.startsWith("lv-api-") ||
             nombre.startsWith("lv-images-") ||
+            nombre.startsWith("lv-estados-") ||
             nombre.startsWith("lv-tiles-"),
         )
         .map((nombre) => caches.delete(nombre)),

@@ -86,7 +86,11 @@ try { importScripts("/sw-version.js"); } catch { /* sin sw-version.js: solo la d
    cartas que quedaron en `lv-pages-v9`; se reconstruyen al volver a abrirlas.
 
    v11: `/estados` pasa a documento privado (lleva el negocio, su marca y su
-   cupo). Se sube para purgar las copias que pudieron quedar en `lv-pages-v10`. */
+   cupo). Se sube para purgar las copias que pudieron quedar en `lv-pages-v10`.
+   Después, sin subir versión, `/estados` gana caché propia (`lv-estados-`):
+   la app instalada tiene que abrir el editor sin red. Nunca entra en
+   `lv-pages`; se borra al salir, al cambiar de cuenta y en cuanto el servidor
+   contesta sin sesión. */
 const CACHE_VERSION = "lv-v11";
 
 const STATIC_CACHE = `lv-static-${CACHE_VERSION}`;
@@ -108,6 +112,12 @@ const MENUS_CACHE = `lv-menus-${CACHE_VERSION}`;
    decidir a dónde lleva cada CTA, así que `sePuedeCachear` lo descartaría. Es
    el material que los aliados abren sin red, y por eso tiene su regla. */
 const CATALOGO_CACHE = `lv-catalogo-${CACHE_VERSION}`;
+/* Estados de WhatsApp: el documento del editor, el logo del negocio para el
+   canvas y el manifiesto con sus iconos. Es privado —lleva el negocio y su
+   cupo— y por eso tiene caché propia, que se purga con la sesión
+   (`PURGE_PRIVATE`, `purgarCachesPrivadas`). Sin ella el icono instalado
+   abría `offline.html` cada vez que no había red. */
+const ESTADOS_CACHE = `lv-estados-${CACHE_VERSION}`;
 
 const CURRENT_CACHES = new Set([
   STATIC_CACHE,
@@ -118,6 +128,7 @@ const CURRENT_CACHES = new Set([
   TARJETAS_CACHE,
   MENUS_CACHE,
   CATALOGO_CACHE,
+  ESTADOS_CACHE,
 ]);
 
 /* `lv-private-` se reserva para cachés de datos privados. Hoy no existe
@@ -363,6 +374,7 @@ self.addEventListener("activate", (event) => {
         const tarjetasCache = await caches.open(TARJETAS_CACHE);
         const menusCache = await caches.open(MENUS_CACHE);
         const catalogoCache = await caches.open(CATALOGO_CACHE);
+        const estadosCache = await caches.open(ESTADOS_CACHE);
         const clientList = await self.clients.matchAll({ type: "window" });
         await Promise.allSettled(
           clientList.map(async (client) => {
@@ -370,7 +382,15 @@ self.addEventListener("activate", (event) => {
             try { clientUrl = new URL(client.url); } catch { return; }
             if (clientUrl.origin !== self.location.origin) return;
 
-            if (esTarjeta(clientUrl)) {
+            if (esEstados(clientUrl)) {
+              /* La app «Estados» recién instalada: sin esto, cerrarla y
+                 abrirla sin red enseñaba `offline.html`. */
+              await refrescarEstados(
+                fetch(client.url),
+                estadosCache,
+                claveEstados(client.url),
+              );
+            } else if (esTarjeta(clientUrl)) {
               const res = await fetch(client.url).catch(() => null);
               if (res && res.status === 200 && !res.headers.get("Set-Cookie")) {
                 const copia = res.clone();
@@ -480,6 +500,7 @@ self.addEventListener("message", (event) => {
                 name.startsWith("lv-tarjetas-") ||
                 name.startsWith("lv-menus-") ||
                 name.startsWith("lv-catalogo-") ||
+                name.startsWith("lv-estados-") ||
                 name.startsWith("lv-tiles-"),
             )
             .map((name) => caches.delete(name)),
@@ -549,9 +570,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  /* El logo del póster vive bajo `/api/business/`, que nunca entra en una
+     caché compartida. Va a la caché privada de estados para que el PNG salga
+     igual sin red; el manifiesto y los iconos de la app «Estados», con él. */
+  if (esRecursoEstados(url)) {
+    event.respondWith(recursoEstados(event, request));
+    return;
+  }
+
   if (esApiProhibida(url)) return;
 
   if (request.mode === "navigate") {
+    /* El editor de estados: copia privada para abrirlo desde el icono sin red
+       o con red lenta. Va antes de la navegación privada genérica, que no
+       guarda nada. */
+    if (esEstados(url)) {
+      event.respondWith(navegacionEstados(event, request));
+      return;
+    }
+
     /* La tarjeta de sellos tiene su propia estrategia: red primero, con 4 s de
        espera si no hay copia y solo el margen corto si ya la hay, y si falla
        la copia guardada. Va antes de la navegación normal porque su documento
@@ -1358,6 +1395,158 @@ async function refrescarCatalogo(red, cache, clave) {
   } catch {
     /* Sin red: la copia guardada sigue siendo la válida. */
   }
+}
+
+function esEstados(url) {
+  return url.pathname === "/estados" || url.pathname.startsWith("/estados/");
+}
+
+function esRecursoEstados(url) {
+  return (
+    url.pathname === "/api/business/estados/logo" ||
+    url.pathname.startsWith("/api/estados/")
+  );
+}
+
+/**
+ * Clave del documento de estados: solo cuenta `?negocio=`, que elige el
+ * negocio. `?frase=` (los atajos del icono) se descarta: sin red, el atajo abre
+ * el editor con la frase de la copia guardada en vez de `offline.html`.
+ */
+function claveEstados(href) {
+  const url = new URL(href);
+  const negocio = url.searchParams.get("negocio");
+  url.search = negocio ? `?negocio=${encodeURIComponent(negocio)}` : "";
+  url.hash = "";
+  return url.href;
+}
+
+/**
+ * Navegación al editor de estados.
+ *
+ * Misma estrategia que la carta online: con copia guardada, la red tiene
+ * `NAV_CACHE_GRACE_MS` (nada si la conexión se anuncia lenta o caída) y
+ * refresca por detrás. Sin copia se espera la red; si no llega,
+ * `offline.html`.
+ *
+ * La copia es de una persona: no se guarda nunca una respuesta sin sesión, y
+ * en cuanto el servidor contesta sin ella (redirección a `/login`, 401, 403)
+ * la caché entera se borra. El alta del estado la vuelve a validar el
+ * servidor, así que una copia vieja solo puede enseñar, no conceder.
+ */
+async function navegacionEstados(event, request) {
+  const cache = await caches.open(ESTADOS_CACHE);
+  const clave = claveEstados(request.url);
+  const guardada = await cache.match(clave);
+  const red = fetch(request);
+
+  if (guardada) {
+    if (sinRedOLenta()) {
+      event.waitUntil(refrescarEstados(red, cache, clave));
+      return guardada;
+    }
+
+    try {
+      const response = await conTimeout(red, NAV_CACHE_GRACE_MS);
+      /* El clon se toma aquí, antes de entregar la respuesta al navegador. */
+      event.waitUntil(refrescarEstados(Promise.resolve(response.clone()), cache, clave));
+      return response;
+    } catch {
+      event.waitUntil(refrescarEstados(red, cache, clave));
+      return guardada;
+    }
+  }
+
+  let response = null;
+  try {
+    response = await conTimeout(red, NAV_TIMEOUT_MS);
+  } catch {
+    if (self.navigator?.onLine !== false) {
+      response = await red.catch(() => null);
+    }
+  }
+
+  if (response) {
+    event.waitUntil(refrescarEstados(Promise.resolve(response.clone()), cache, clave));
+    return response;
+  }
+
+  const offline = await caches.match("/offline.html");
+  if (offline) return offline;
+  return respuestaSinConexion();
+}
+
+/**
+ * Guarda el documento de estados si llegó con sesión; lo borra todo si no.
+ *
+ * Una navegación sigue los saltos a mano: sin sesión llega `opaqueredirect`.
+ * Un `fetch` normal (el de `activate`) sí los sigue y llega a `/login` con
+ * `redirected`. Los dos casos significan lo mismo.
+ */
+async function refrescarEstados(red, cache, clave) {
+  try {
+    const response = await red;
+    if (!response) return;
+    if (
+      response.type === "opaqueredirect" ||
+      response.redirected ||
+      response.status === 401 ||
+      response.status === 403
+    ) {
+      await caches.delete(ESTADOS_CACHE).catch(() => {});
+      return;
+    }
+    if (response.status !== 200) return;
+
+    const copia = response.clone();
+    await cache.put(clave, response);
+    /* Chunks y CSS del editor: sin ellos la copia se pinta sin estilos ni
+       botones. El manifiesto y los iconos, por si el sistema los vuelve a
+       pedir sin red. El logo se guarda al pedirlo el póster. */
+    await calentarDocumento(copia);
+    await Promise.allSettled(
+      ["/api/estados/manifest", "/api/estados/icono/192", "/api/estados/icono/512"].map(
+        async (ruta) => {
+          if (await cache.match(ruta)) return;
+          const res = await fetch(ruta);
+          if (res.status === 200) await cache.put(ruta, res);
+        },
+      ),
+    );
+    /* ponytail: sin recorte; las claves son una por negocio y la página no
+       ofrece más de 10. Recortar si algún día hay selector abierto. */
+  } catch {
+    /* Sin red o sin almacenamiento: la copia guardada sigue siendo la válida. */
+  }
+}
+
+/**
+ * Logo del póster, manifiesto e iconos de «Estados»: copia primero y refresco
+ * por detrás. Sin red y sin copia, el error llega al póster, que pinta las
+ * iniciales. Un 401/404 borra la copia: sin permiso o sin logo, no se enseña.
+ */
+async function recursoEstados(event, request) {
+  const cache = await caches.open(ESTADOS_CACHE);
+  const guardada = await cache.match(request);
+  const red = fetch(request);
+
+  /* Este `then` se engancha antes de devolver `red`, así que corre primero y
+     clona antes de que el navegador empiece a leer el cuerpo. */
+  event.waitUntil(
+    red
+      .then((response) => {
+        if (response.status === 200) {
+          return cache.put(request, response.clone());
+        }
+        if (response.status === 401 || response.status === 403 || response.status === 404) {
+          return cache.delete(request);
+        }
+        return undefined;
+      })
+      .catch(() => {}),
+  );
+
+  return guardada ?? red;
 }
 
 function respuestaSinConexion() {
