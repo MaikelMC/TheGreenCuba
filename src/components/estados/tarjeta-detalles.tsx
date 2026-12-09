@@ -2,6 +2,7 @@
 
 import { CalendarDays } from "lucide-react";
 
+import { quedanEnDia, type CupoReservas } from "@/lib/estados/datos-negocio";
 import { diaChipCuba } from "@/lib/estados/dia";
 import type { PlantillaEstado } from "@/lib/estados/frases";
 import { EditorFranjas } from "./editor-franjas";
@@ -14,26 +15,37 @@ const CRISTAL =
  *
  * En esta fase solo «Turnos disponibles» tiene algo que capturar además de la
  * frase: el día y las horas. Las demás plantillas enseñan sus datos en el
- * póster sin pedirlos todavía (productos del catálogo, precio, dirección), así
- * que la tarjeta no aparece para no ofrecer campos que no se guardan.
+ * póster sin pedirlos (los productos de «Hoy hay» salen de la carta), así que
+ * la tarjeta no aparece para no ofrecer campos que no se guardan.
  *
- * «Horas a mano» es la aclaración que importa: Reservas aporta fechas y cupo,
- * nunca franjas. El día se muestra fijo al de hoy en Cuba hasta que llegue el
- * selector de fecha; cambiarlo no borrará las horas que ya estén puestas.
+ * El chip del día abre el selector de fecha nativo, que está encima del chip y
+ * transparente. Con Reservas, a su lado va «Desde tus Reservas · Quedan N»: es
+ * lo único que aporta Reservas. Un día lleno avisa, pero no bloquea: el dueño
+ * puede anunciarlo igual. Las horas son siempre a mano y cambiar el día no las
+ * borra.
  */
 export function TarjetaDetalles({
   plantilla,
   dia,
+  hoy,
+  reservas,
   horas,
   onHoras,
+  onDia,
 }: {
   plantilla: PlantillaEstado;
   /** «YYYY-MM-DD» en hora de Cuba. */
   dia: string;
+  /** «YYYY-MM-DD» de hoy en Cuba: no se elige un día anterior. */
+  hoy: string;
+  reservas: CupoReservas | null;
   horas: readonly string[];
   onHoras: (horas: string[]) => void;
+  onDia: (dia: string) => void;
 }) {
   if (plantilla !== "turnos") return null;
+
+  const quedan = reservas ? quedanEnDia(reservas, dia) : null;
 
   return (
     <section className={`mt-4 rounded-[22px] p-4 ${CRISTAL}`}>
@@ -44,11 +56,32 @@ export function TarjetaDetalles({
         </p>
       </div>
 
-      <div className="mt-3">
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14532D] px-3 font-lv-display text-[12px] font-bold tabular-nums tracking-[0.04em] text-white">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#14532D] px-3 font-lv-display text-[12px] font-bold tabular-nums tracking-[0.04em] text-white focus-within:ring-2 focus-within:ring-[#15803D] focus-within:ring-offset-2">
           <CalendarDays size={14} aria-hidden />
           {diaChipCuba(dia) || "HOY"}
-        </span>
+          <input
+            type="date"
+            value={dia}
+            min={hoy}
+            aria-label="Día del estado"
+            onChange={(e) => {
+              /* Borrar la fecha en el selector deja `""`: se ignora y el chip
+                 sigue con el día que tenía. */
+              if (e.target.value && e.target.value >= hoy) onDia(e.target.value);
+            }}
+            className="absolute inset-0 cursor-pointer opacity-0"
+          />
+        </label>
+
+        {quedan !== null && (
+          <span
+            className={`text-[11px] font-semibold ${quedan > 0 ? "text-[#4B5B52]" : "text-[#B45309]"}`}
+          >
+            Desde tus Reservas ·{" "}
+            {quedan > 0 ? `Quedan ${quedan}` : "Ese día ya está lleno"}
+          </span>
+        )}
       </div>
 
       <div className="mt-3">

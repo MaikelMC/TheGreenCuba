@@ -16,6 +16,10 @@ import {
 } from "@/lib/estados/frases";
 import { limpiarFrase, palabraClaveDe } from "@/lib/estados/validar";
 import { diaLargoCuba } from "@/lib/estados/dia";
+import {
+  proximoDiaConCupo,
+  type CupoReservas,
+} from "@/lib/estados/datos-negocio";
 import type { PosterBrand, PosterContenido } from "@/lib/poster-engine";
 
 type Paso = "frase" | "estilo" | "listo";
@@ -46,6 +50,8 @@ export function EstadosCliente({
   hoy,
   tope,
   usadas,
+  reservas,
+  productos,
 }: {
   negocio: PosterBrand;
   /** Negocio de la sesión; el servidor lo vuelve a comprobar en el alta. */
@@ -55,6 +61,10 @@ export function EstadosCliente({
   hoy: string;
   tope: number | null;
   usadas: number;
+  /** Cupo de Reservas, si el negocio lo tiene. Solo propone el día. */
+  reservas: CupoReservas | null;
+  /** Productos disponibles de la carta, para «Hoy hay». */
+  productos: readonly string[];
 }) {
   const inicial = fraseInicial ?? FRASE_POR_DEFECTO;
 
@@ -66,7 +76,11 @@ export function EstadosCliente({
     inicial.estilo === "marca" && !negocio.colorMarca ? "verde" : inicial.estilo,
   );
   const [conQr, setConQr] = useState(true);
-  const [dia] = useState(hoy);
+  /* Con Reservas se propone el primer día con cupo; sin él, hoy. Cambiar el día
+     no toca las horas: se conservan para no perder lo ya escrito. */
+  const [dia, setDia] = useState(() =>
+    reservas ? (proximoDiaConCupo(reservas, hoy) ?? hoy) : hoy,
+  );
   const [horas, setHoras] = useState<string[]>([]);
   const [creando, setCreando] = useState(false);
   const [png, setPng] = useState<PngListo | null>(null);
@@ -92,8 +106,9 @@ export function EstadosCliente({
       palabraClave: preset?.palabraClave ?? palabraClaveDe(texto),
       dia: plantilla === "turnos" ? diaLargoCuba(dia) : undefined,
       horas: plantilla === "turnos" ? horas : undefined,
+      productos: plantilla === "hoy_hay" ? productos : undefined,
     };
-  }, [texto, elegida, plantilla, dia, horas]);
+  }, [texto, elegida, plantilla, dia, horas, productos]);
 
   function elegirFrase(frase: FraseEstado) {
     setTexto(frase.texto);
@@ -211,12 +226,15 @@ export function EstadosCliente({
       plantilla={plantilla}
       fraseElegida={elegida}
       dia={dia}
+      hoy={hoy}
+      reservas={reservas}
       horas={horas}
       usadas={usadasActuales}
       tope={tope}
       onTexto={escribirFrase}
       onFrase={elegirFrase}
       onHoras={setHoras}
+      onDia={setDia}
       onSiguiente={() => setPaso("estilo")}
     />
   );

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { ChipsFrase } from "@/components/estados/chips-frase";
 import { AvisoLimite, EtiquetaLimite } from "@/components/estados/etiqueta-limite";
 import { TarjetaDetalles } from "@/components/estados/tarjeta-detalles";
+import type { CupoReservas } from "@/lib/estados/datos-negocio";
 import type { FraseEstado, PlantillaEstado } from "@/lib/estados/frases";
 import { LARGO_MAX_FRASE, palabraClaveDe } from "@/lib/estados/validar";
 import { cn } from "@/lib/utils";
@@ -29,24 +30,30 @@ export function PantallaFrase({
   plantilla,
   fraseElegida,
   dia,
+  hoy,
+  reservas,
   horas,
   usadas,
   tope,
   onTexto,
   onFrase,
   onHoras,
+  onDia,
   onSiguiente,
 }: {
   texto: string;
   plantilla: PlantillaEstado;
   fraseElegida: string | null;
   dia: string;
+  hoy: string;
+  reservas: CupoReservas | null;
   horas: readonly string[];
   usadas: number;
   tope: number | null;
   onTexto: (texto: string) => void;
   onFrase: (frase: FraseEstado) => void;
   onHoras: (horas: string[]) => void;
+  onDia: (dia: string) => void;
   onSiguiente: () => void;
 }) {
   const palabra = palabraClaveDe(texto);
@@ -176,8 +183,11 @@ export function PantallaFrase({
         <TarjetaDetalles
           plantilla={plantilla}
           dia={dia}
+          hoy={hoy}
+          reservas={reservas}
           horas={horas}
           onHoras={onHoras}
+          onDia={onDia}
         />
 
         <p aria-live="polite" className="mt-4 min-h-[18px] text-center text-[12px] font-semibold text-[#4B5B52]">

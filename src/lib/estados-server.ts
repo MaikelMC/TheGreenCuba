@@ -13,6 +13,7 @@ import {
   type EstiloEstado,
   type PlantillaEstado,
 } from "@/lib/estados/frases";
+import { esHoraPasadaHoy, hoyCuba } from "@/lib/estados/dia";
 import { plazaLibre } from "@/lib/estados/plaza";
 import { semanaCubaDe } from "@/lib/estados/semana";
 import {
@@ -199,6 +200,15 @@ export async function crearEstado(
       horas: entrada.horas,
     });
     if (!turnos.ok) return { ok: false, error: turnos.error, status: 400 };
+    /* El selector ya lo impide, pero el cliente no manda: se repite con el
+       reloj de Cuba del servidor. */
+    const { dia, horas } = turnos.payload;
+    if (dia < hoyCuba()) {
+      return { ok: false, error: "Ese día ya pasó. Elige hoy o uno siguiente.", status: 400 };
+    }
+    if (horas.some((hora) => esHoraPasadaHoy(dia, hora))) {
+      return { ok: false, error: "Hay una hora que ya pasó. Quítala para seguir.", status: 400 };
+    }
     payload = { ...turnos.payload };
   }
 

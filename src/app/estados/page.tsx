@@ -11,6 +11,12 @@ import { db } from "@/lib/db";
 import { businessOwners, places } from "@/lib/db/schema";
 import { usoDeLaSemana } from "@/lib/estados-server";
 import { hoyCuba } from "@/lib/estados/dia";
+import {
+  productosDisponibles,
+  type CupoReservas,
+} from "@/lib/estados/datos-negocio";
+import { funcionesDeNegocio } from "@/lib/plans-server";
+import { ocupacionDesde } from "@/lib/reservas-server";
 import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
 import type { PosterBrand } from "@/lib/poster-engine";
 import { fichaPath } from "@/lib/structured-data";
@@ -55,18 +61,64 @@ export default async function EstadosPage({
     fichaUrl: `${siteConfig.url.replace(/\/$/, "")}${fichaPath(negocio)}`,
   };
 
-  const uso = await usoDeLaSemana(negocio.id);
+  const hoy = hoyCuba();
+  const [uso, datos] = await Promise.all([
+    usoDeLaSemana(negocio.id),
+    datosDelNegocio(negocio.id, hoy),
+  ]);
 
   return (
     <EstadosCliente
       negocio={marca}
       placeId={negocio.id}
       fraseInicial={frase}
-      hoy={hoyCuba()}
+      hoy={hoy}
       tope={uso.tope}
       usadas={uso.usadas}
+      reservas={datos.reservas}
+      productos={datos.productos}
     />
   );
+}
+
+/**
+ * Lo que el estado toma prestado del negocio, en solo lectura: el cupo de
+ * Reservas (si el plan lo incluye y el negocio tiene aforo) y los productos
+ * disponibles de la carta. Si algo falla, el flujo sigue a mano.
+ */
+async function datosDelNegocio(
+  placeId: string,
+  hoy: string,
+): Promise<{ reservas: CupoReservas | null; productos: string[] }> {
+  try {
+    const [[fila], funciones] = await Promise.all([
+      db
+        .select({
+          aceptaReservas: places.aceptaReservas,
+          aforo: places.aforoDiarioPersonas,
+          menu: places.menu,
+        })
+        .from(places)
+        .where(eq(places.id, placeId))
+        .limit(1),
+      funcionesDeNegocio(placeId),
+    ]);
+    if (!fila) return { reservas: null, productos: [] };
+
+    const conReservas =
+      funciones.has("reservas_whatsapp") &&
+      fila.aceptaReservas &&
+      Boolean(fila.aforo);
+
+    return {
+      reservas: conReservas
+        ? { capacidad: fila.aforo!, ocupacion: await ocupacionDesde(placeId, hoy) }
+        : null,
+      productos: productosDisponibles(fila.menu ?? []),
+    };
+  } catch {
+    return { reservas: null, productos: [] };
+  }
 }
 
 type FilaNegocio = {
