@@ -16,11 +16,12 @@ const INTERVALO_FLUSH_MS = 60_000;
  * `NEXT_PUBLIC_PWA_ENABLED="false"`. El `id` fijo evita que el arranque sin red
  * y el evento `offline` —que llegan casi juntos— apilen dos copias iguales.
  */
-/** «1 pedido», «2 reservas», «1 pedido y 1 reserva». */
-function contar(pedidos: number, reservas: number): string {
+/** «1 pedido», «2 reservas», «1 pedido y 1 reserva», «1 estado». */
+function contar(pedidos: number, reservas: number, estados = 0): string {
   const partes: string[] = [];
   if (pedidos > 0) partes.push(`${pedidos} ${pedidos === 1 ? "pedido" : "pedidos"}`);
   if (reservas > 0) partes.push(`${reservas} ${reservas === 1 ? "reserva" : "reservas"}`);
+  if (estados > 0) partes.push(`${estados} ${estados === 1 ? "estado" : "estados"}`);
   return partes.join(" y ");
 }
 
@@ -58,18 +59,30 @@ export function EstadoConexion() {
          todo se avisaba como «pedido». */
       if (mostrarToast && nPendientes > 0) {
         const reservas = cola.filter((a) => a.tipo === "reserva").length;
-        toast(`Enviando ${contar(nPendientes - reservas, reservas)} pendiente${nPendientes === 1 ? "" : "s"}…`, {
+        const estados = cola.filter((a) => a.tipo === "estado").length;
+        toast(`Enviando ${contar(nPendientes - reservas - estados, reservas, estados)} pendiente${nPendientes === 1 ? "" : "s"}…`, {
           duration: 3000,
         });
       }
 
       const resultado = await procesarCola();
 
-      if (resultado.rechazados > 0) {
-        const reservas = resultado.rechazadosReservas;
-        const pedidos = resultado.rechazados - reservas;
+      /* Los estados van aparte: no hubo mensaje de WhatsApp, hubo una imagen
+         que el dueño ya tiene y que no contó en la semana. */
+      const estados = resultado.rechazadosEstados;
+      if (estados > 0) {
         toast.error(
-          resultado.rechazados === 1
+          `${contar(0, 0, estados)} creado${estados === 1 ? "" : "s"} sin conexión no se ${estados === 1 ? "pudo" : "pudieron"} registrar (tope de la semana o servicio apagado). La imagen la tienes igual.`,
+          { duration: 8000 },
+        );
+      }
+
+      const otros = resultado.rechazados - estados;
+      if (otros > 0) {
+        const reservas = resultado.rechazadosReservas;
+        const pedidos = otros - reservas;
+        toast.error(
+          otros === 1
             ? `${contar(pedidos, reservas)} no pudo registrarse (sin cupo o negocio no disponible). El mensaje de WhatsApp sí salió.`
             : `${contar(pedidos, reservas)} no pudieron registrarse. Los mensajes de WhatsApp sí salieron.`,
           { duration: 8000 },

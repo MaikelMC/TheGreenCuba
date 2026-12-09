@@ -73,6 +73,7 @@ export async function POST(req: NextRequest) {
   }
 
   const resultado = await crearEstado({
+    id: body.id,
     negocioId: placeId,
     creadoPor: user.id,
     plantilla: body.plantilla,

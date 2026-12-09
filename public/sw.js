@@ -83,8 +83,11 @@ try { importScripts("/sw-version.js"); } catch { /* sin sw-version.js: solo la d
    con su propia estrategia de navegación —igual que la tarjeta de sellos— en vez
    de compartir `lv-pages`. Se guarda calentando sus estáticos, con límite propio
    y sin que las fichas de `/place/` la recorten. Al subir a v10 se purgan las
-   cartas que quedaron en `lv-pages-v9`; se reconstruyen al volver a abrirlas. */
-const CACHE_VERSION = "lv-v10";
+   cartas que quedaron en `lv-pages-v9`; se reconstruyen al volver a abrirlas.
+
+   v11: `/estados` pasa a documento privado (lleva el negocio, su marca y su
+   cupo). Se sube para purgar las copias que pudieron quedar en `lv-pages-v10`. */
+const CACHE_VERSION = "lv-v11";
 
 const STATIC_CACHE = `lv-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `lv-pages-${CACHE_VERSION}`;
@@ -229,7 +232,7 @@ const _recorte = {
 
 /* Documentos que nunca se guardan: son privados. Se comparan por segmento para
    que `/business` no atrape a `/business-algo` y `/m/x` siga siendo público. */
-const DOCUMENTOS_PRIVADOS = ["/admin", "/business", "/profile", "/notifications"];
+const DOCUMENTOS_PRIVADOS = ["/admin", "/business", "/profile", "/notifications", "/estados"];
 
 /* Rutas privadas que sin red sirven /sin-conexion/perfil (snapshot en IndexedDB). */
 const DOCUMENTOS_PERFIL_OFFLINE = ["/profile", "/notifications"];

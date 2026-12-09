@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { nombreArchivoEstado } from "@/components/estados/compartir";
+import { encolar } from "@/lib/offline/cola";
 import { PantallaEstilos } from "@/components/estados/pantalla-estilos";
 import { PantallaFrase } from "@/components/estados/pantalla-frase";
 import { PantallaListo } from "@/components/estados/pantalla-listo";
@@ -141,19 +142,64 @@ export function EstadosCliente({
         return;
       }
 
-      const respuesta = await fetch("/api/business/estados", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          placeId,
-          plantilla,
-          estilo,
-          frase: contenido.frase,
-          palabraClave: contenido.palabraClave,
-          origen: "panel",
-          ...(plantilla === "turnos" ? { dia, horas } : {}),
-        }),
+      /* El id lo pone el cliente: si la cola reenvía el alta, el servidor
+         reconoce la fila y no gasta otra plaza. */
+      const id = crypto.randomUUID();
+      const cuerpo = JSON.stringify({
+        id,
+        placeId,
+        plantilla,
+        estilo,
+        frase: contenido.frase,
+        palabraClave: contenido.palabraClave,
+        origen: "panel",
+        ...(plantilla === "turnos" ? { dia, horas } : {}),
       });
+
+      /* Sin red: el PNG ya está hecho en el móvil, así que se entrega igual y
+         el alta espera en la cola. Con el tope lleno no se encola: el servidor
+         lo rechazaría después de que el dueño ya lo compartiera. */
+      const guardarSinRed = async (): Promise<boolean> => {
+        if (tope !== null && usadasActuales >= tope) {
+          toast.error("Ya usaste los estados de esta semana.");
+          return false;
+        }
+        const encolado = await encolar({
+          id,
+          tipo: "estado",
+          ruta: "/api/business/estados",
+          metodo: "POST",
+          cuerpo,
+        });
+        if (!encolado) {
+          toast.error("Sin conexión y no se pudo guardar. Inténtalo con red.");
+          return false;
+        }
+        toast("Sin conexión: el estado se registrará cuando vuelva la red.", {
+          duration: 5000,
+        });
+        setUsadasActuales((total) => total + 1);
+        setPng({ blob, url: URL.createObjectURL(blob) });
+        setPaso("listo");
+        return true;
+      };
+
+      if (!navigator.onLine) {
+        await guardarSinRed();
+        return;
+      }
+
+      let respuesta: Response;
+      try {
+        respuesta = await fetch("/api/business/estados", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: cuerpo,
+        });
+      } catch {
+        await guardarSinRed();
+        return;
+      }
 
       if (!respuesta.ok) {
         const cuerpo = (await respuesta.json().catch(() => null)) as {

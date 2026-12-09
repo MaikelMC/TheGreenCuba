@@ -2,7 +2,7 @@
  * Cola de envíos pendientes para el modo offline.
  *
  * Cuando el navegador no tiene red, las acciones que necesitan el servidor
- * —pedidos, reservas— se guardan aquí y se reenvían al volver la conexión.
+ * —pedidos, reservas, altas de estados— se guardan aquí y se reenvían al volver la conexión.
  * Solo se encolan acciones que el usuario ya confirmó: el mensaje de WhatsApp
  * ya salió, esto es solo el registro en la base de datos.
  *
@@ -17,7 +17,7 @@ import { setSinRed } from "./estado-red";
 
 const STORE_COLA = "cola";
 
-export type TipoAccion = "pedido" | "reserva";
+export type TipoAccion = "pedido" | "reserva" | "estado";
 
 export interface AccionPendiente {
   id: string;
@@ -158,9 +158,16 @@ export interface ResultadoFlush {
   /** Cuántas de las rechazadas eran reservas: el aviso tiene que nombrarlas
       bien y no llamarlas «pedidos». */
   rechazadosReservas: number;
+  /** Lo mismo para los estados de WhatsApp: su aviso no habla de mensajes. */
+  rechazadosEstados: number;
 }
 
-const NADA: ResultadoFlush = { enviados: 0, rechazados: 0, rechazadosReservas: 0 };
+const NADA: ResultadoFlush = {
+  enviados: 0,
+  rechazados: 0,
+  rechazadosReservas: 0,
+  rechazadosEstados: 0,
+};
 
 /** Núcleo del flush. Se llama dentro del lock. */
 async function _procesarCola(): Promise<ResultadoFlush> {
@@ -183,6 +190,7 @@ async function _procesarCola(): Promise<ResultadoFlush> {
   let enviados = 0;
   let rechazados = 0;
   let rechazadosReservas = 0;
+  let rechazadosEstados = 0;
 
   for (const accion of cola) {
     /* Backoff: si ya falló y no ha pasado el tiempo mínimo, omitir. */
@@ -213,6 +221,7 @@ async function _procesarCola(): Promise<ResultadoFlush> {
         await escribirAccion(db, { ...accion, status: "rejected", error: errorMsg });
         rechazados++;
         if (accion.tipo === "reserva") rechazadosReservas++;
+        if (accion.tipo === "estado") rechazadosEstados++;
       } else {
         /* 5xx: transitorio, volver a `pending`. */
         await escribirAccion(db, { ...accion, status: "pending", intentos: accion.intentos + 1 });
@@ -224,7 +233,7 @@ async function _procesarCola(): Promise<ResultadoFlush> {
     }
   }
 
-  return { enviados, rechazados, rechazadosReservas };
+  return { enviados, rechazados, rechazadosReservas, rechazadosEstados };
 }
 
 /**

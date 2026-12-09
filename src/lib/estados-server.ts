@@ -173,6 +173,8 @@ export async function tomarIdeaDelDia(negocioId: string): Promise<boolean> {
 }
 
 export interface EntradaEstado {
+  /** Id que genera el cliente, para que un reenvío no cree otra fila. */
+  id?: unknown;
   negocioId: string;
   /** La cuenta de la sesión; `null` si se guarda desde una llave de admin. */
   creadoPor?: string | null;
@@ -241,6 +243,24 @@ export async function crearEstado(
       ? (entrada.origen as OrigenEstado)
       : "panel";
 
+  /* Idempotencia: el cliente manda su propio id y la cola sin conexión puede
+     reenviar la misma alta si se perdió la respuesta. Si ya está guardada, se
+     devuelve la misma fila y no se gasta otra plaza. */
+  const id =
+    typeof entrada.id === "string" && /^[A-Za-z0-9_-]{10,64}$/.test(entrada.id)
+      ? entrada.id
+      : generateId();
+  const [previo] = await db
+    .select()
+    .from(estadosPublicados)
+    .where(eq(estadosPublicados.id, id))
+    .limit(1);
+  if (previo) {
+    return previo.negocioId === negocioId
+      ? { ok: true, estado: previo }
+      : { ok: false, error: "Identificador de estado no válido", status: 400 };
+  }
+
   const uso = await usoDeLaSemana(negocioId);
   const { semana, tope, marcaAgua } = uso;
 
@@ -291,7 +311,7 @@ export async function crearEstado(
   const [estado] = await db
     .insert(estadosPublicados)
     .values({
-      id: generateId(),
+      id,
       negocioId,
       creadoPor: entrada.creadoPor ?? null,
       plantilla,
