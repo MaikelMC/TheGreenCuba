@@ -14,7 +14,9 @@ import { FRASES_ESTADO } from "@/lib/estados/frases";
  * No depende del usuario ni del negocio, así que se cachea igual para todos.
  */
 export function GET() {
-  const icono = (lado: number) => `/api/estados/icono/${lado}`;
+  /* Iconos estáticos de `public/estados/icons/`, tal cual se diseñaron. La
+     ruta `/api/estados/icono/[size]` queda sin uso. */
+  const ICONOS = "/estados/icons";
 
   const manifest = {
     name: "Estados de WhatsApp · La Verde",
@@ -39,20 +41,16 @@ export function GET() {
     theme_color: "#14532D",
     lang: "es",
     icons: [
-      { src: icono(192), sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: icono(512), sizes: "512x512", type: "image/png", purpose: "any" },
-      {
-        src: `${icono(512)}?maskable=1`,
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
+      { src: `${ICONOS}/estados-icono-192.png`, sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: `${ICONOS}/estados-icono-512.png`, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: `${ICONOS}/estados-icono-maskable-192.png`, sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: `${ICONOS}/estados-icono-maskable-512.png`, sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     /* Android enseña como mucho cuatro atajos. */
     shortcuts: FRASES_ESTADO.slice(0, 4).map((frase) => ({
       name: frase.texto,
       url: `/estados?frase=${encodeURIComponent(frase.id)}`,
-      icons: [{ src: icono(192), sizes: "192x192", type: "image/png" }],
+      icons: [{ src: `${ICONOS}/estados-icono-192.png`, sizes: "192x192", type: "image/png" }],
     })),
   };
 

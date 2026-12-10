@@ -90,8 +90,12 @@ try { importScripts("/sw-version.js"); } catch { /* sin sw-version.js: solo la d
    Después, sin subir versión, `/estados` gana caché propia (`lv-estados-`):
    la app instalada tiene que abrir el editor sin red. Nunca entra en
    `lv-pages`; se borra al salir, al cambiar de cuenta y en cuanto el servidor
-   contesta sin sesión. */
-const CACHE_VERSION = "lv-v11";
+   contesta sin sesión.
+
+   v12: la app «Estados» estrena icono propio, estático en `/estados/icons/`
+   (antes lo generaba `/api/estados/icono/[size]`). Se sube para que los móviles
+   con la app instalada tiren el manifiesto y los iconos viejos de la caché. */
+const CACHE_VERSION = "lv-v12";
 
 const STATIC_CACHE = `lv-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `lv-pages-${CACHE_VERSION}`;
@@ -145,6 +149,13 @@ const PRECACHE_URLS = [
   "/icons/icon-512.png",
   "/icons/icon-512-maskable.png",
   "/logo.png",
+  /* Iconos de la app instalada «Estados». */
+  "/estados/icons/estados-icono-192.png",
+  "/estados/icons/estados-icono-512.png",
+  "/estados/icons/estados-icono-maskable-192.png",
+  "/estados/icons/estados-icono-maskable-512.png",
+  "/estados/icons/apple-touch-icon-estados.png",
+  "/estados/icons/estados-favicon-32.png",
   /* Las fuentes de la app (DM Sans, Source Sans 3, Space Grotesk) se sirven
      desde `/_next/static/media/` con hash —next/font/local— y ya caen en la
      caché estática inmutable al primer uso. No se pueden precachear aquí porque
@@ -737,6 +748,7 @@ function esEstaticoInmutable(url) {
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/fonts/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/estados/icons/") ||
     /* Estilo, sprite y fuentes del mapa. No llevan hash —viven en rutas fijas—,
        pero la caché se purga con CACHE_VERSION en cada despliegue. */
     url.pathname.startsWith("/mapa/") ||
@@ -1501,11 +1513,12 @@ async function refrescarEstados(red, cache, clave) {
     const copia = response.clone();
     await cache.put(clave, response);
     /* Chunks y CSS del editor: sin ellos la copia se pinta sin estilos ni
-       botones. El manifiesto y los iconos, por si el sistema los vuelve a
-       pedir sin red. El logo se guarda al pedirlo el póster. */
+       botones. El manifiesto, por si el sistema lo vuelve a pedir sin red;
+       sus iconos ya van en la precaché estática. El logo se guarda al pedirlo
+       el póster. */
     await calentarDocumento(copia);
     await Promise.allSettled(
-      ["/api/estados/manifest", "/api/estados/icono/192", "/api/estados/icono/512"].map(
+      ["/api/estados/manifest"].map(
         async (ruta) => {
           if (await cache.match(ruta)) return;
           const res = await fetch(ruta);

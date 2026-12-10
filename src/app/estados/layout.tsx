@@ -26,9 +26,24 @@ export const metadata: Metadata = {
   /* Sustituye al manifiesto global dentro de `/estados`: instalar desde aquí
      crea la app «Estados», con su icono, y no otra copia de La Verde. */
   manifest: "/api/estados/manifest",
-  /* iOS no lee los iconos del manifiesto: pide un PNG opaco del mismo origen. */
+  /* iOS no lee los iconos del manifiesto: pide un PNG opaco del mismo origen.
+     El favicon propio solo vale dentro de `/estados`; el resto de La Verde
+     sigue con el suyo. */
   icons: {
-    apple: [{ url: "/api/estados/icono/180", sizes: "180x180", type: "image/png" }],
+    icon: [
+      {
+        url: "/estados/icons/estados-favicon-32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+    ],
+    apple: [
+      {
+        url: "/estados/icons/apple-touch-icon-estados.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
   appleWebApp: { capable: true, title: "Estados" },
 };
