@@ -32,6 +32,8 @@ export type PlantillaEstado = (typeof PLANTILLAS_ESTADO)[number];
  */
 export const ESTILOS_ESTADO = [
   "verde",
+  /* Solo con las plantillas v2 (`places.estados_plantillas_v2`). */
+  "bosque",
   "papel",
   "noche",
   "rosa",

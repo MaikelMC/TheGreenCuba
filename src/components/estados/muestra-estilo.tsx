@@ -7,6 +7,7 @@ import type { EstiloEstado } from "@/lib/estados/frases";
 /** El nombre que se lee encima de la fila de muestras. */
 export const ETIQUETA_ESTILO: Record<EstiloEstado, string> = {
   verde: "Verde",
+  bosque: "Bosque",
   papel: "Papel",
   noche: "Noche",
   rosa: "Rosa",

@@ -554,6 +554,13 @@
       "when": 1796715655012,
       "tag": "0078_classy_george_stacy",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796900380612,
+      "tag": "0079_pale_lester",
+      "breakpoints": true
     }
   ]
 }

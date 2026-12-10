@@ -1,0 +1,1 @@
+ALTER TABLE "places" ADD COLUMN "estados_plantillas_v2" boolean DEFAULT false NOT NULL;

@@ -216,6 +216,19 @@ export async function crearEstado(
   }
   const estilo: EstiloEstado = entrada.estilo;
 
+  /* «Bosque» solo existe con las plantillas v2: con el interruptor apagado el
+     negocio no lo ve, y el servidor no acepta lo que el cliente no ofrece. */
+  if (estilo === "bosque") {
+    const [fila] = await db
+      .select({ v2: places.estadosPlantillasV2 })
+      .from(places)
+      .where(eq(places.id, negocioId))
+      .limit(1);
+    if (!fila?.v2) {
+      return { ok: false, error: "Estilo no válido", status: 400 };
+    }
+  }
+
   const frase = validarFrase(entrada.frase);
   if (!frase.ok) return { ok: false, error: frase.error, status: 400 };
 

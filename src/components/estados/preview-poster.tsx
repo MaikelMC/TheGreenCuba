@@ -37,6 +37,7 @@ export function PreviewPoster({
   conQr,
   marcaAgua = true,
   canvasRef,
+  v2 = false,
 }: {
   brand: PosterBrand;
   contenido: PosterContenido;
@@ -47,6 +48,8 @@ export function PreviewPoster({
   marcaAgua?: boolean;
   /** Referencia externa para leer el canvas antes de desmontarlo. */
   canvasRef?: RefObject<HTMLCanvasElement | null>;
+  /** Pinta con las plantillas v2. */
+  v2?: boolean;
 }) {
   const propioRef = useRef<HTMLCanvasElement>(null);
   const refCanvas = canvasRef ?? propioRef;
@@ -57,7 +60,7 @@ export function PreviewPoster({
     let cancelado = false;
 
     async function pintar() {
-      await cargarFuentesPoster();
+      await cargarFuentesPoster(v2);
       if (cancelado) return;
 
       const svg = qrRef.current?.querySelector("svg") ?? null;
@@ -78,6 +81,7 @@ export function PreviewPoster({
         contenido,
         opciones: { qr: conQr, marcaAgua },
         assets,
+        v2,
       });
       if (!cancelado) setListo(true);
     }
@@ -92,7 +96,7 @@ export function PreviewPoster({
     return () => {
       cancelado = true;
     };
-  }, [brand, contenido, plantilla, estilo, conQr, marcaAgua, refCanvas]);
+  }, [brand, contenido, plantilla, estilo, conQr, marcaAgua, refCanvas, v2]);
 
   return (
     <div className="relative">

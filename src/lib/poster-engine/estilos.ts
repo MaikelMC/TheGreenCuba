@@ -26,6 +26,18 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#14532D",
     etiquetaFondo: "rgba(255,255,255,0.22)",
     etiquetaTexto: "#FFFFFF",
+    acento2: "#BBF7D0",
+  },
+  /* «Bosque»: el estilo por defecto de «Remesas» en la v2. Solo se ofrece con
+     las plantillas v2 encendidas. Su etiqueta es un borde, no un relleno. */
+  bosque: {
+    fondo: "#14532D",
+    texto: "#FFFFFF",
+    resalte: "#FACC15",
+    textoResalte: "#14532D",
+    etiquetaFondo: "rgba(255,255,255,0.35)",
+    etiquetaTexto: "#FFFFFF",
+    acento2: "#86EFAC",
   },
   papel: {
     fondo: "#FFF7ED",
@@ -34,6 +46,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#FFFFFF",
     etiquetaFondo: "#FED7AA",
     etiquetaTexto: "#7C2D12",
+    acento2: "#FDBA74",
   },
   noche: {
     fondo: "#0F172A",
@@ -42,6 +55,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#0F172A",
     etiquetaFondo: "rgba(255,255,255,0.14)",
     etiquetaTexto: "#FFFFFF",
+    acento2: "#F472B6",
   },
   rosa: {
     fondo: "#FCE7F3",
@@ -50,6 +64,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#FFFFFF",
     etiquetaFondo: "#FBCFE8",
     etiquetaTexto: "#831843",
+    acento2: "#F472B6",
   },
   limon: {
     fondo: "#ECFCCB",
@@ -58,6 +73,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#FFFFFF",
     etiquetaFondo: "#D9F99D",
     etiquetaTexto: "#365314",
+    acento2: "#A3E635",
   },
   cielo: {
     fondo: "#2563EB",
@@ -66,6 +82,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#1E3A8A",
     etiquetaFondo: "rgba(255,255,255,0.20)",
     etiquetaTexto: "#FFFFFF",
+    acento2: "#FDE68A",
   },
   aviso: {
     fondo: "#F5F5F4",
@@ -74,6 +91,7 @@ export const ESTILOS_POSTER: Record<
     textoResalte: "#FFFFFF",
     etiquetaFondo: "#E7E5E4",
     etiquetaTexto: "#292524",
+    acento2: "#F59E0B",
   },
 };
 
@@ -212,5 +230,6 @@ export function estiloPoster(
     textoResalte,
     etiquetaFondo: claro ? "rgba(19,32,26,0.10)" : "rgba(255,255,255,0.16)",
     etiquetaTexto: claro ? "#13201A" : "#FFFFFF",
+    acento2: mezclar(resalte, 0.35),
   };
 }

@@ -58,6 +58,11 @@ export interface PosterInput {
   contenido: PosterContenido;
   opciones?: PosterOpciones;
   assets?: PosterAssets;
+  /**
+   * Composición v2 (`places.estados_plantillas_v2`). Sin ella, el póster sale
+   * exactamente como en la v1: la v1 no se toca hasta retirarla.
+   */
+  v2?: boolean;
 }
 
 /** Paleta resuelta de un estilo, con los contrastes ya comprobados. */
@@ -68,6 +73,8 @@ export interface EstiloPoster {
   textoResalte: string;
   etiquetaFondo: string;
   etiquetaTexto: string;
+  /** Color secundario de los adornos. Solo lo usan las plantillas v2. */
+  acento2: string;
 }
 
 /** Lo que recibe cada plantilla. */

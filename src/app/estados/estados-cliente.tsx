@@ -67,6 +67,7 @@ export function EstadosCliente({
   usadas,
   reservas,
   productos,
+  v2 = false,
 }: {
   negocio: PosterBrand;
   /** Negocio de la sesión; el servidor lo vuelve a comprobar en el alta. */
@@ -80,8 +81,18 @@ export function EstadosCliente({
   reservas: CupoReservas | null;
   /** Productos disponibles de la carta, para «Hoy hay». */
   productos: readonly string[];
+  /** Plantillas v2 (`places.estados_plantillas_v2`). */
+  v2?: boolean;
 }) {
   const inicial = fraseInicial ?? FRASE_POR_DEFECTO;
+  /* El estilo con el que abre una frase. «Tu marca» sin color cae al verde;
+     con la v2, «Remesas» abre en «Bosque», que es como se diseñó. */
+  const estiloDe = (frase: FraseEstado): EstiloEstado =>
+    v2 && frase.plantilla === "remesas"
+      ? "bosque"
+      : frase.estilo === "marca" && !negocio.colorMarca
+        ? "verde"
+        : frase.estilo;
   /* Abierta sin red, la página es la copia guardada del service worker y su
      «hoy» puede ser de otro día. Tras hidratar se corrige con el reloj del
      móvil (en hora de Cuba); con red coinciden y no cambia nada. */
@@ -98,9 +109,7 @@ export function EstadosCliente({
   ]);
   /* Los chips siguen la misma regla que el apoyo. */
   const [chips, setChips] = useState<string[]>(() => chipsDe(inicial.plantilla));
-  const [estilo, setEstilo] = useState<EstiloEstado>(() =>
-    inicial.estilo === "marca" && !negocio.colorMarca ? "verde" : inicial.estilo,
-  );
+  const [estilo, setEstilo] = useState<EstiloEstado>(() => estiloDe(inicial));
   const [conQr, setConQr] = useState(true);
   /* Con Reservas se propone el primer día con cupo; sin él, hoy. Cambiar el día
      no toca las horas: se conservan para no perder lo ya escrito. */
@@ -172,9 +181,7 @@ export function EstadosCliente({
     }
     setPlantilla(frase.plantilla);
     setElegida(frase.id);
-    setEstilo(
-      frase.estilo === "marca" && !negocio.colorMarca ? "verde" : frase.estilo,
-    );
+    setEstilo(estiloDe(frase));
   }
 
   function escribirFrase(valor: string) {
@@ -284,9 +291,7 @@ export function EstadosCliente({
     setApoyo([...APOYO_POR_PLANTILLA[inicial.plantilla]]);
     setChips(chipsDe(inicial.plantilla));
     setElegida(inicial.id);
-    setEstilo(
-      inicial.estilo === "marca" && !negocio.colorMarca ? "verde" : inicial.estilo,
-    );
+    setEstilo(estiloDe(inicial));
     setConQr(true);
     setHoras([]);
   }
@@ -327,6 +332,7 @@ export function EstadosCliente({
         creando={creando}
         onCrear={crearEstado}
         onVolver={() => setPaso("frase")}
+        v2={v2}
       />
     );
   }

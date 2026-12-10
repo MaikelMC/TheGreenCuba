@@ -225,6 +225,12 @@ export const places = pgTable(
     estadosWhatsappActivo: boolean("estados_whatsapp_activo")
       .default(false)
       .notNull(),
+    /** Plantillas v2 de `/estados` (composición nueva y estilo «Bosque").
+        Apagado = el póster sale exactamente como en la v1. Es un interruptor
+        de despliegue: cuando esté encendido en todos, se borra con la v1. */
+    estadosPlantillasV2: boolean("estados_plantillas_v2")
+      .default(false)
+      .notNull(),
 
     /* ── Reservas por WhatsApp ─────────────────────────────────────────
        Misma pareja que los pedidos: el plan (`reservas_whatsapp`, Pro)

@@ -86,6 +86,7 @@ export default async function EstadosPage({
       usadas={uso.usadas}
       reservas={datos.reservas}
       productos={datos.productos}
+      v2={negocio.plantillasV2}
     />
   );
 }
@@ -137,6 +138,7 @@ type FilaNegocio = {
   province: string | null;
   logoUrl: string | null;
   colorMarca: string | null;
+  plantillasV2: boolean;
   /* El rol y los permisos vienen en la misma consulta del dueño o trabajador:
      antes se preguntaban otra vez, negocio por negocio. */
   rol?: "owner" | "manager" | "editor";
@@ -150,6 +152,7 @@ const CAMPOS = {
   province: places.province,
   logoUrl: places.logoUrl,
   colorMarca: places.colorMarca,
+  plantillasV2: places.estadosPlantillasV2,
 };
 
 /**

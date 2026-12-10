@@ -49,6 +49,7 @@ export function PantallaEstilos({
   creando = false,
   onCrear,
   onVolver,
+  v2 = false,
 }: {
   negocio: PosterBrand;
   contenido: PosterContenido;
@@ -64,13 +65,17 @@ export function PantallaEstilos({
   creando?: boolean;
   onCrear?: () => void;
   onVolver: () => void;
+  /** Plantillas v2: también ofrecen «Bosque». */
+  v2?: boolean;
 }) {
   const visibles = useMemo(
     () =>
       ESTILOS_ESTADO.filter(
-        (clave) => clave !== "marca" || Boolean(negocio.colorMarca),
+        (clave) =>
+          (clave !== "marca" || Boolean(negocio.colorMarca)) &&
+          (clave !== "bosque" || v2),
       ),
-    [negocio.colorMarca],
+    [negocio.colorMarca, v2],
   );
 
   return (
@@ -117,6 +122,7 @@ export function PantallaEstilos({
             conQr={conQr}
             marcaAgua={marcaAgua}
             canvasRef={canvasRef}
+            v2={v2}
           />
         </section>
 

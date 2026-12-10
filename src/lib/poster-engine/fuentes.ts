@@ -16,14 +16,45 @@ import { FAMILIA_TEXTO, FAMILIA_TITULO } from "./lienzo";
 
 export const RUTA_FUENTE_TITULO = "/fonts/space-grotesk.woff2";
 export const RUTA_FUENTE_TEXTO = "/fonts/plus-jakarta-sans.woff2";
+/** Inter, solo para las plantillas v2: la v1 no la descarga. */
+export const RUTA_FUENTE_INTER = "/fonts/inter.woff2";
+export const FAMILIA_INTER = "LV Poster Inter";
 
 /** Una sola carga por pestaña. Si falla, se puede reintentar en la siguiente. */
 let carga: Promise<void> | null = null;
+let cargaInter: Promise<void> | null = null;
 
-export function cargarFuentesPoster(): Promise<void> {
+export function cargarFuentesPoster(v2 = false): Promise<void> {
   if (typeof document === "undefined" || typeof FontFace === "undefined") {
     return Promise.resolve();
   }
+  /* La v2 pinta todo —cabecera y pie incluidos— con Inter. */
+  if (v2) return cargarInter();
+  return cargarBase();
+}
+
+/**
+ * Inter va aparte para que quien no tiene la v2 no pague sus 48 KB. Se pide a
+ * `/fonts/`, que el service worker guarda en caché la primera vez: después el
+ * PNG sale igual sin red.
+ */
+function cargarInter(): Promise<void> {
+  if (cargaInter) return cargaInter;
+  cargaInter = new FontFace(FAMILIA_INTER, `url(${RUTA_FUENTE_INTER})`, {
+    weight: "400 900",
+    display: "block",
+  })
+    .load()
+    .then((f) => {
+      document.fonts.add(f);
+    })
+    .catch(() => {
+      cargaInter = null;
+    });
+  return cargaInter;
+}
+
+function cargarBase(): Promise<void> {
   if (carga) return carga;
 
   carga = Promise.all([
