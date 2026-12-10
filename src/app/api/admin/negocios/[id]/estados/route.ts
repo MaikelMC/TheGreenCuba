@@ -20,6 +20,12 @@ import { places } from "@/lib/db/schema";
 
 type Params = { params: Promise<{ id: string }> };
 
+/* `activo`: el servicio. `v2`: las plantillas nuevas (`estados_plantillas_v2`). */
+const CAMPOS = {
+  activo: places.estadosWhatsappActivo,
+  v2: places.estadosPlantillasV2,
+};
+
 export async function GET(req: NextRequest, { params }: Params) {
   if (!(await isAdminRequest(req))) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
@@ -27,7 +33,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 
   const { id } = await params;
   const [fila] = await db
-    .select({ activo: places.estadosWhatsappActivo })
+    .select(CAMPOS)
     .from(places)
     .where(eq(places.id, id))
     .limit(1);
@@ -47,9 +53,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  let body: { activo?: unknown };
+  let body: { activo?: unknown; v2?: unknown };
   try {
-    body = (await req.json()) as { activo?: unknown };
+    body = (await req.json()) as { activo?: unknown; v2?: unknown };
   } catch {
     return NextResponse.json(
       { error: "Cuerpo JSON inválido" },
@@ -59,19 +65,32 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   /* Booleano de verdad: `Boolean("false")` es `true` y encendería justo lo que
      se venía a apagar. */
-  if (typeof body.activo !== "boolean") {
-    return NextResponse.json(
-      { error: "El interruptor tiene que ser verdadero o falso." },
-      { status: 400 },
-    );
+  const cambios: { estadosWhatsappActivo?: boolean; estadosPlantillasV2?: boolean } =
+    {};
+  for (const [campo, columna] of [
+    ["activo", "estadosWhatsappActivo"],
+    ["v2", "estadosPlantillasV2"],
+  ] as const) {
+    const valor = body[campo];
+    if (valor === undefined) continue;
+    if (typeof valor !== "boolean") {
+      return NextResponse.json(
+        { error: "El interruptor tiene que ser verdadero o falso." },
+        { status: 400 },
+      );
+    }
+    cambios[columna] = valor;
+  }
+  if (Object.keys(cambios).length === 0) {
+    return NextResponse.json({ error: "Nada que cambiar." }, { status: 400 });
   }
 
   const { id } = await params;
   const [fila] = await db
     .update(places)
-    .set({ estadosWhatsappActivo: body.activo })
+    .set(cambios)
     .where(eq(places.id, id))
-    .returning({ activo: places.estadosWhatsappActivo });
+    .returning(CAMPOS);
 
   if (!fila) {
     return NextResponse.json(

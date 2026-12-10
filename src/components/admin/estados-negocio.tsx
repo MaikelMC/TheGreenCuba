@@ -10,20 +10,25 @@ import { Skeleton } from "@/components/ui/loading";
 import { usePlaces } from "@/providers/places-provider";
 
 /**
- * El interruptor del piloto de Estados, en la ficha del negocio del admin.
+ * Los interruptores del piloto de Estados, en la ficha del negocio del admin.
  *
- * Enciende `places.estados_whatsapp_activo` para **este** negocio: con él
- * aparece la tarjeta «Estados de WhatsApp» en su panel y se abre `/estados`.
- * Guarda al instante y no espera al botón de la ficha, porque es una decisión
- * de despliegue y no un campo del formulario.
+ * - `activo` enciende `places.estados_whatsapp_activo` para **este** negocio:
+ *   con él aparece la tarjeta «Estados de WhatsApp» en su panel y se abre
+ *   `/estados`.
+ * - `v2` enciende `places.estados_plantillas_v2`: las plantillas nuevas.
  *
- * Mientras el catálogo no anuncie la función, encender esto concede el piloto
- * con las reglas de Gratis (3 por semana y marca de agua). El texto lo dice
- * para que nadie espere el tope ilimitado del complemento.
+ * Guardan al instante y no esperan al botón de la ficha, porque son decisiones
+ * de despliegue y no campos del formulario.
+ *
+ * Mientras el catálogo no anuncie la función, encender el servicio concede el
+ * piloto con las reglas de Gratis (3 por semana y marca de agua). El texto lo
+ * dice para que nadie espere el tope ilimitado del complemento.
  */
+type Interruptores = { activo: boolean; v2: boolean };
+
 export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
   const { refreshPlaces } = usePlaces();
-  const [activo, setActivo] = useState<boolean | null>(null);
+  const [estado, setEstado] = useState<Interruptores | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [fallo, setFallo] = useState(false);
 
@@ -33,8 +38,8 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
       cache: "no-store",
     })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error())))
-      .then((fila: { activo: boolean }) => {
-        if (vivo) setActivo(fila.activo);
+      .then((fila: Interruptores) => {
+        if (vivo) setEstado(fila);
       })
       .catch(() => {
         if (vivo) setFallo(true);
@@ -44,9 +49,8 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
     };
   }, [placeId]);
 
-  async function cambiar() {
-    if (activo === null || guardando) return;
-    const siguiente = !activo;
+  async function cambiar(campo: keyof Interruptores) {
+    if (estado === null || guardando) return;
     setGuardando(true);
     try {
       const res = await fetch(
@@ -54,24 +58,27 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ activo: siguiente }),
+          body: JSON.stringify({ [campo]: !estado[campo] }),
         },
       );
-      const cuerpo = (await res.json().catch(() => null)) as {
-        activo?: boolean;
-        error?: string;
-      } | null;
+      const cuerpo = (await res.json().catch(() => null)) as
+        | (Partial<Interruptores> & { error?: string })
+        | null;
 
-      if (!res.ok || typeof cuerpo?.activo !== "boolean") {
+      if (
+        !res.ok ||
+        typeof cuerpo?.activo !== "boolean" ||
+        typeof cuerpo?.v2 !== "boolean"
+      ) {
         toast.error(cuerpo?.error ?? "No se pudo cambiar el interruptor.");
         return;
       }
 
-      setActivo(cuerpo.activo);
+      setEstado({ activo: cuerpo.activo, v2: cuerpo.v2 });
       toast.success(
-        cuerpo.activo
-          ? "Estados activados para este negocio"
-          : "Estados desactivados para este negocio",
+        `${campo === "v2" ? "Plantillas v2" : "Estados"} ${
+          cuerpo[campo] ? "activadas" : "desactivadas"
+        } para este negocio`,
       );
       /* La lista de negocios y el resto del panel leen la ficha cacheada: que
          el cambio se vea sin recargar. */
@@ -96,7 +103,7 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
         Gratis: 3 estados por semana y marca de agua.
       </p>
 
-      {activo === null ? (
+      {estado === null ? (
         fallo ? (
           <p role="alert" className="text-meta font-semibold text-destructive-ink">
             No se pudo leer el interruptor. Recarga la página antes de tocarlo.
@@ -105,25 +112,66 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
           <Skeleton className="h-[72px] rounded-xl" />
         )
       ) : (
-        <div className="flex items-center justify-between gap-gap-sm rounded-xl border border-ink/10 bg-white p-gap-sm">
-          <div className="min-w-0">
-            <p className="font-lv-display text-small font-semibold text-ink">
-              Servicio activo para este negocio
-            </p>
-            <p className="text-meta text-ink-soft/75">
-              {activo
+        <>
+          <Fila
+            titulo="Servicio activo para este negocio"
+            detalle={
+              estado.activo
                 ? "El negocio ya ve la sección y puede crear estados."
-                : "Apagado: la sección no existe para este negocio."}
-            </p>
-          </div>
-          <Switch
-            checked={activo}
-            onToggle={() => void cambiar()}
+                : "Apagado: la sección no existe para este negocio."
+            }
+            checked={estado.activo}
             label="Estados de WhatsApp activos"
             disabled={guardando}
+            onToggle={() => void cambiar("activo")}
           />
-        </div>
+          <Fila
+            titulo="Plantillas v2"
+            detalle={
+              estado.v2
+                ? "El negocio ve las plantillas nuevas (Bosque, Remesas…)."
+                : "Apagado: el negocio sigue con las plantillas actuales."
+            }
+            checked={estado.v2}
+            label="Plantillas v2 de Estados activas"
+            disabled={guardando}
+            onToggle={() => void cambiar("v2")}
+          />
+        </>
       )}
     </FormSection>
+  );
+}
+
+function Fila({
+  titulo,
+  detalle,
+  checked,
+  label,
+  disabled,
+  onToggle,
+}: {
+  titulo: string;
+  detalle: string;
+  checked: boolean;
+  label: string;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-gap-sm rounded-xl border border-ink/10 bg-white p-gap-sm">
+      <div className="min-w-0">
+        <p className="font-lv-display text-small font-semibold text-ink">
+          {titulo}
+        </p>
+        <p className="text-meta text-ink-soft/75">{detalle}</p>
+      </div>
+      <Switch
+        checked={checked}
+        onToggle={onToggle}
+        label={label}
+        disabled={disabled}
+      />
+    </div>
   );
 }
