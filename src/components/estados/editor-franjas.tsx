@@ -119,7 +119,7 @@ export function EditorFranjas({
               </button>
             </DialogTrigger>
 
-            <DialogContent className="estados-flow max-w-[360px] p-5">
+            <DialogContent className="estados-flow max-w-[360px] overflow-x-hidden p-5">
               <DialogHeader className="text-left">
                 <DialogTitle className="text-[18px] font-extrabold tracking-[-0.02em]">
                   Añadir una hora
@@ -151,7 +151,7 @@ export function EditorFranjas({
                     setValor(evento.target.value);
                     setError("");
                   }}
-                  className="mt-2 h-12 w-full rounded-xl border border-estado-borde-control bg-estado-superficie-opaca px-3 font-lv-display text-[18px] font-bold tabular-nums text-estado-tinta transition-colors duration-300 ease-outquint focus:border-estado-accion focus:outline-none focus:ring-2 focus:ring-estado-anillo"
+                  className="mt-2 block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-estado-borde-control bg-estado-superficie-opaca px-3 font-lv-display text-[18px] font-bold tabular-nums text-estado-tinta transition-colors duration-300 ease-outquint focus:border-estado-accion focus:outline-none focus:ring-2 focus:ring-estado-anillo"
                 />
 
                 <p
