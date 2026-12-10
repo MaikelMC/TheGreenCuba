@@ -17,6 +17,7 @@ import { dibujarLibre } from "./plantillas/libre";
 import { dibujarMercancia } from "./plantillas/mercancia";
 import { dibujarRemesas } from "./plantillas/remesas";
 import { dibujarTurnos } from "./plantillas/turnos";
+import { PLANTILLAS_V2, renderizarV2 } from "./v2";
 
 export { cargarFuentesPoster } from "./fuentes";
 export { estiloPoster } from "./estilos";
@@ -66,6 +67,15 @@ export function renderizarPoster(
     marcaAgua: input.opciones?.marcaAgua ?? true,
   };
   const assets: PosterAssets = input.assets ?? {};
+
+  /* La v2 es un camino aparte: con el interruptor apagado no se toca ni una
+     línea de lo que sigue, y el PNG sale igual que siempre. */
+  const v2 = input.v2 ? PLANTILLAS_V2[input.plantilla] : undefined;
+  if (v2) {
+    ctx.clearRect(0, 0, POSTER_ANCHO, POSTER_ALTO);
+    renderizarV2(ctx, input, v2, estilo, opciones, assets);
+    return;
+  }
 
   ctx.save();
   ctx.clearRect(0, 0, POSTER_ANCHO, POSTER_ALTO);

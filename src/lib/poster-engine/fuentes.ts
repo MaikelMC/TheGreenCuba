@@ -28,8 +28,9 @@ export function cargarFuentesPoster(v2 = false): Promise<void> {
   if (typeof document === "undefined" || typeof FontFace === "undefined") {
     return Promise.resolve();
   }
-  /* La v2 pinta todo —cabecera y pie incluidos— con Inter. */
-  if (v2) return cargarInter();
+  /* La v2 pinta sus seis plantillas con Inter; la frase libre sigue siendo
+     la de la v1 y necesita las de siempre. */
+  if (v2) return Promise.all([cargarBase(), cargarInter()]).then(() => {});
   return cargarBase();
 }
 

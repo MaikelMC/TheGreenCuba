@@ -36,6 +36,20 @@ export interface PosterContenido {
   apoyo?: readonly string[];
   /** «Cerrado»: hora a la que vuelven («9:00 am»). */
   horaVuelta?: string;
+
+  /* ── Solo v2 ── */
+  /** «Remesas»: de 0 a 3 países de origen. */
+  paises?: readonly string[];
+  /** «Remesas»: de 1 a 4 monedas (`USD`, `EUR`, `USDT`, `CUP`, `MLC`). */
+  monedas?: readonly string[];
+  /** «Hoy hay»: la categoría de cada producto, en el mismo orden. */
+  categoriasProductos?: readonly (string | null)[];
+  /** «Turnos»: la etiqueta «Cupos limitados». */
+  cuposLimitados?: boolean;
+  /** «Domicilio»: «solo hoy», «este fin de semana»… */
+  cuando?: string;
+  /** «Domicilio»: la moneda del sello «ENVÍO 0 …». */
+  moneda?: string;
 }
 
 export interface PosterOpciones {
