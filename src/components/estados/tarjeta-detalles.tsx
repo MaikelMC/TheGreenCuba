@@ -32,7 +32,9 @@ export function TarjetaDetalles({
   horas,
   onHoras,
   onDia,
+  maxHoras,
 }: {
+  maxHoras?: number;
   plantilla: PlantillaEstado;
   /** «YYYY-MM-DD» en hora de Cuba. */
   dia: string;
@@ -85,7 +87,7 @@ export function TarjetaDetalles({
       </div>
 
       <div className="mt-3">
-        <EditorFranjas horas={horas} dia={dia} onCambiar={onHoras} />
+        <EditorFranjas horas={horas} dia={dia} onCambiar={onHoras} max={maxHoras} />
       </div>
     </section>
   );

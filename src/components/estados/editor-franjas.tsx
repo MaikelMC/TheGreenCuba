@@ -39,7 +39,10 @@ export function EditorFranjas({
   horas,
   dia,
   onCambiar,
+  max = MAX_HORAS,
 }: {
+  /** La agenda de la v2 pinta 4 horas; la v1, `MAX_HORAS`. */
+  max?: number;
   /** `HH:MM` ya ordenadas y sin repetir. */
   horas: readonly string[];
   /** Día del estado, «YYYY-MM-DD» en hora de Cuba. */
@@ -50,7 +53,7 @@ export function EditorFranjas({
   const [valor, setValor] = useState("");
   const [error, setError] = useState("");
 
-  const lleno = horas.length >= MAX_HORAS;
+  const lleno = horas.length >= max;
 
   function abrir(estado: boolean) {
     setAbierto(estado);
@@ -73,7 +76,7 @@ export function EditorFranjas({
       return;
     }
 
-    const resultado = agregarHora(horas, hora);
+    const resultado = agregarHora(horas, hora, max);
     if (!resultado.ok) {
       setError(resultado.error);
       return;
@@ -90,7 +93,7 @@ export function EditorFranjas({
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-lv-display text-[13px] font-bold">Horas libres</p>
         <p className="text-[12px] font-semibold tabular-nums text-estado-tinta-suave">
-          {horas.length} de {MAX_HORAS}
+          {horas.length} de {max}
         </p>
       </div>
 
@@ -109,7 +112,7 @@ export function EditorFranjas({
               <button
                 type="button"
                 aria-label="Añadir una hora"
-                title={lleno ? `Máximo ${MAX_HORAS} horas` : "Añadir una hora"}
+                title={lleno ? `Máximo ${max} horas` : "Añadir una hora"}
                 className="grid size-11 place-items-center rounded-full border-2 border-dashed border-estado-accion-borde bg-estado-superficie-opaca text-estado-accion transition duration-200 hover:border-estado-accion hover:bg-estado-superficie active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-estado-accion focus-visible:ring-offset-2 focus-visible:ring-offset-estado-fondo"
               >
                 <Plus size={19} aria-hidden />

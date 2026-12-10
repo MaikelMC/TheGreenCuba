@@ -17,6 +17,26 @@ import {
   palabraClaveDe,
 } from "@/lib/estados/validar";
 import { cn } from "@/lib/utils";
+import {
+  MONEDAS_REMESAS,
+  PAISES_POR_DEFECTO,
+} from "@/lib/poster-engine/v2/remesas";
+
+/** Los campos que solo pide la v2 de las plantillas. */
+export interface CamposV2 {
+  /** «Remesas»: hasta 3 países (hueco vacío = no sale). */
+  paises: string[];
+  /** «Remesas»: de 1 a 4 monedas. */
+  monedas: string[];
+  /** «Turnos»: la etiqueta «Cupos limitados». */
+  cupos: boolean;
+  /** «Domicilio»: «solo hoy». */
+  cuando: string;
+  /** «Cerrado»: la hora de vuelta. */
+  horaVuelta: string;
+}
+
+const MAX_MONEDAS = 4;
 
 /* Cristal solo donde flota: el botón de volver. Las tarjetas de contenido van
    en superficie sólida, que se lee mejor y no apila desenfoques. */
@@ -63,7 +83,16 @@ export function PantallaFrase({
   chipsPorDefecto,
   onChips,
   onSiguiente,
+  v2 = false,
+  campos,
+  camposPorDefecto,
+  onCampos,
 }: {
+  /** Plantillas v2: añade sus campos y quita lo que la v2 no pinta. */
+  v2?: boolean;
+  campos: CamposV2;
+  camposPorDefecto: CamposV2;
+  onCampos: (campos: CamposV2) => void;
   /** Etiquetas del póster, en huecos fijos (vacío = no sale). */
   chips: readonly string[];
   /** Huecos de la plantilla; vacío si la plantilla no pinta chips. */
@@ -268,7 +297,9 @@ export function PantallaFrase({
           </p>
         </section>
 
-        {apoyoPorDefecto.length > 0 && (
+        {/* La v2 de «Remesas» no lleva línea de apoyo ni etiquetas: lleva
+            países y monedas. */}
+        {apoyoPorDefecto.length > 0 && !(v2 && plantilla === "remesas") && (
           <TextosEditables
             id="apoyo"
             titulo={apoyoPorDefecto.length === 1 ? "Frase de apoyo" : "Frases de apoyo"}
@@ -281,10 +312,10 @@ export function PantallaFrase({
           />
         )}
 
-        {chipsPorDefecto.length > 0 && (
+        {chipsPorDefecto.length > 0 && !(v2 && plantilla === "remesas") && (
           <TextosEditables
             id="chips"
-            titulo="Etiquetas"
+            titulo={v2 && plantilla === "mercancia" ? "Categorías" : "Etiquetas"}
             nombreCampo="Etiqueta"
             valores={chips}
             porDefecto={chipsPorDefecto}
@@ -292,6 +323,15 @@ export function PantallaFrase({
             ejemplos={["Ej.: Entrega a domicilio", "Ej.: Pago rápido", "Ej.: Envíos a toda Cuba"]}
             ayuda="Salen como pastillas en el póster. Pon solo lo que ofreces; las vacías no salen."
             onCambio={onChips}
+          />
+        )}
+
+        {v2 && (
+          <CamposPlantillaV2
+            plantilla={plantilla}
+            campos={campos}
+            porDefecto={camposPorDefecto}
+            onCampos={onCampos}
           />
         )}
 
@@ -303,6 +343,7 @@ export function PantallaFrase({
           horas={horas}
           onHoras={onHoras}
           onDia={onDia}
+          maxHoras={v2 ? 4 : undefined}
         />
 
         <p
@@ -406,4 +447,156 @@ function TextosEditables({
       </p>
     </section>
   );
+}
+
+/**
+ * Los campos propios de la v2, con las mismas piezas que el resto de la
+ * pantalla: textos editables con «Restaurar», pastillas y el interruptor.
+ */
+function CamposPlantillaV2({
+  plantilla,
+  campos,
+  porDefecto,
+  onCampos,
+}: {
+  plantilla: PlantillaEstado;
+  campos: CamposV2;
+  porDefecto: CamposV2;
+  onCampos: (campos: CamposV2) => void;
+}) {
+  if (plantilla === "remesas") {
+    const alternar = (moneda: string) => {
+      const elegida = campos.monedas.includes(moneda);
+      if (elegida && campos.monedas.length === 1) return;
+      if (!elegida && campos.monedas.length >= MAX_MONEDAS) return;
+      /* Se guardan en el orden del catálogo, no en el de los toques. */
+      const siguiente = MONEDAS_REMESAS.filter((m) =>
+        m === moneda ? !elegida : campos.monedas.includes(m),
+      );
+      onCampos({ ...campos, monedas: siguiente });
+    };
+    return (
+      <>
+        <TextosEditables
+          id="paises"
+          titulo="Países de origen"
+          nombreCampo="País"
+          valores={campos.paises}
+          porDefecto={porDefecto.paises}
+          largoMax={LARGO_MAX_CHIP}
+          ejemplos={PAISES_POR_DEFECTO.map((p) => `Ej.: ${p}`)}
+          ayuda="Salen tras «Desde». Deja vacíos los que no uses; sin ninguno, la línea no sale."
+          onCambio={(paises) => onCampos({ ...campos, paises })}
+        />
+        <section className={cn("mt-4 p-4", SUPERFICIE)}>
+          <h2
+            id="monedas-titulo"
+            className="font-lv-display text-[13px] font-semibold text-estado-tinta-suave"
+          >
+            Monedas que entregas
+          </h2>
+          <ul
+            role="group"
+            aria-labelledby="monedas-titulo"
+            aria-describedby="monedas-ayuda"
+            className="mt-2 flex flex-wrap gap-2"
+          >
+            {MONEDAS_REMESAS.map((moneda) => {
+              const elegida = campos.monedas.includes(moneda);
+              return (
+                <li key={moneda}>
+                  <button
+                    type="button"
+                    aria-pressed={elegida}
+                    onClick={() => alternar(moneda)}
+                    className={cn(
+                      "min-h-11 rounded-full px-4 font-lv-display text-[13px] font-semibold tabular-nums transition duration-200 ease-outquint",
+                      FOCO,
+                      elegida
+                        ? "bg-estado-fuerte text-estado-accion-texto"
+                        : "border border-dashed border-estado-accion-borde bg-estado-superficie-opaca text-estado-tinta hover:bg-estado-fondo active:scale-[0.98]",
+                    )}
+                  >
+                    {moneda}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p id="monedas-ayuda" className="mt-2 text-[12px] leading-snug text-estado-tinta-suave">
+            De 1 a {MAX_MONEDAS}. Salen bajo «Recibe en».
+          </p>
+        </section>
+      </>
+    );
+  }
+
+  if (plantilla === "turnos") {
+    return (
+      <div className={cn("mt-4 px-4 py-2", SUPERFICIE)}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={campos.cupos}
+          onClick={() => onCampos({ ...campos, cupos: !campos.cupos })}
+          className={cn("flex min-h-11 w-full items-center justify-between gap-4 text-left", FOCO)}
+        >
+          <span className="min-w-0">
+            <span className="block font-lv-display text-[15px] font-bold">Cupos limitados</span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-estado-tinta-suave">
+              Pone la etiqueta bajo la agenda.
+            </span>
+          </span>
+          <span
+            aria-hidden
+            className={cn(
+              "relative h-7 w-12 shrink-0 rounded-full transition-colors duration-300",
+              campos.cupos ? "bg-estado-accion" : "bg-estado-apagado",
+            )}
+          >
+            <span
+              className={cn(
+                "panel-switch-thumb absolute top-1 size-5 rounded-full bg-white shadow-sm transition-transform duration-300",
+                campos.cupos ? "translate-x-6" : "translate-x-1",
+              )}
+            />
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  if (plantilla === "domicilio") {
+    return (
+      <TextosEditables
+        id="cuando"
+        titulo="Cuándo"
+        nombreCampo="Cuándo"
+        valores={[campos.cuando]}
+        porDefecto={[porDefecto.cuando]}
+        largoMax={LARGO_MAX_APOYO}
+        ejemplos={["Ej.: este fin de semana"]}
+        ayuda="Va bajo «GRATIS». Déjalo vacío si no quieres ponerlo."
+        onCambio={([cuando = ""]) => onCampos({ ...campos, cuando })}
+      />
+    );
+  }
+
+  if (plantilla === "cerrado") {
+    return (
+      <TextosEditables
+        id="hora-vuelta"
+        titulo="Hora de vuelta"
+        nombreCampo="Hora de vuelta"
+        valores={[campos.horaVuelta]}
+        porDefecto={[porDefecto.horaVuelta]}
+        largoMax={12}
+        ejemplos={["Ej.: 9:00 am"]}
+        ayuda="Sale en la tarjeta, bajo «Volvemos mañana». Viene del horario de tu ficha."
+        onCambio={([horaVuelta = ""]) => onCampos({ ...campos, horaVuelta })}
+      />
+    );
+  }
+
+  return null;
 }

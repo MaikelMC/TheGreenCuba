@@ -24,7 +24,13 @@ import { diaLargoCuba, hoyCuba } from "@/lib/estados/dia";
 import {
   proximoDiaConCupo,
   type CupoReservas,
+  type DatosV2,
 } from "@/lib/estados/datos-negocio";
+import type { CamposV2 } from "@/components/estados/pantalla-frase";
+import {
+  MONEDAS_POR_DEFECTO,
+  PAISES_POR_DEFECTO,
+} from "@/lib/poster-engine/v2/remesas";
 import type { PosterBrand, PosterContenido } from "@/lib/poster-engine";
 
 type Paso = "frase" | "estilo" | "listo";
@@ -33,9 +39,12 @@ type Paso = "frase" | "estilo" | "listo";
  * Los chips de la plantilla en `MAX_CHIPS` huecos (los que faltan, vacíos), o
  * ninguno si la plantilla no pinta chips.
  */
-function chipsDe(plantilla: PlantillaEstado): string[] {
-  const base = CHIPS_POR_PLANTILLA[plantilla];
-  if (!base) return [];
+function chipsDe(
+  plantilla: PlantillaEstado,
+  propuestas?: readonly string[],
+): string[] {
+  if (!CHIPS_POR_PLANTILLA[plantilla]) return [];
+  const base = propuestas?.length ? propuestas : CHIPS_POR_PLANTILLA[plantilla]!;
   return Array.from({ length: MAX_CHIPS }, (_, i) => base[i] ?? "");
 }
 
@@ -68,6 +77,7 @@ export function EstadosCliente({
   reservas,
   productos,
   v2 = false,
+  datosV2,
 }: {
   negocio: PosterBrand;
   /** Negocio de la sesión; el servidor lo vuelve a comprobar en el alta. */
@@ -83,6 +93,8 @@ export function EstadosCliente({
   productos: readonly string[];
   /** Plantillas v2 (`places.estados_plantillas_v2`). */
   v2?: boolean;
+  /** Lo que la v2 toma del negocio: categorías, moneda, hora de apertura. */
+  datosV2?: DatosV2;
 }) {
   const inicial = fraseInicial ?? FRASE_POR_DEFECTO;
   /* El estilo con el que abre una frase. «Tu marca» sin color cae al verde;
@@ -93,6 +105,22 @@ export function EstadosCliente({
       : frase.estilo === "marca" && !negocio.colorMarca
         ? "verde"
         : frase.estilo;
+  /* Con la v2, «Llegó mercancía» propone las categorías recientes del
+     catálogo, y «Cerrado» cambia «Gracias por entender» por el motivo de la
+     pausa de cocina si lo hay. Son valores por defecto: el dueño los edita. */
+  const chipsPorDefecto = (p: PlantillaEstado) =>
+    chipsDe(p, v2 && p === "mercancia" ? datosV2?.categoriasRecientes : undefined);
+  const apoyoPorDefecto = (p: PlantillaEstado): string[] =>
+    v2 && p === "cerrado" && datosV2?.motivoCierre
+      ? [APOYO_POR_PLANTILLA.cerrado[0] ?? "", datosV2.motivoCierre]
+      : [...APOYO_POR_PLANTILLA[p]];
+  const camposIniciales = (): CamposV2 => ({
+    paises: [...PAISES_POR_DEFECTO],
+    monedas: [...MONEDAS_POR_DEFECTO],
+    cupos: true,
+    cuando: "solo hoy",
+    horaVuelta: datosV2?.horaApertura ?? "9:00 am",
+  });
   /* Abierta sin red, la página es la copia guardada del service worker y su
      «hoy» puede ser de otro día. Tras hidratar se corrige con el reloj del
      móvil (en hora de Cuba); con red coinciden y no cambia nada. */
@@ -104,11 +132,11 @@ export function EstadosCliente({
   const [elegida, setElegida] = useState<string | null>(inicial.id);
   /* Las líneas de apoyo arrancan con las de la plantilla y se reponen al
      cambiar de composición; escribir la frase a mano no las toca. */
-  const [apoyo, setApoyo] = useState<string[]>(() => [
-    ...APOYO_POR_PLANTILLA[inicial.plantilla],
-  ]);
+  const [apoyo, setApoyo] = useState<string[]>(() => apoyoPorDefecto(inicial.plantilla));
   /* Los chips siguen la misma regla que el apoyo. */
-  const [chips, setChips] = useState<string[]>(() => chipsDe(inicial.plantilla));
+  const [chips, setChips] = useState<string[]>(() => chipsPorDefecto(inicial.plantilla));
+  /* Los campos que solo existen en la v2 (países, monedas, cupos…). */
+  const [campos, setCampos] = useState<CamposV2>(camposIniciales);
   const [estilo, setEstilo] = useState<EstiloEstado>(() => estiloDe(inicial));
   const [conQr, setConQr] = useState(true);
   /* Con Reservas se propone el primer día con cupo; sin él, hoy. Cambiar el día
@@ -170,14 +198,26 @@ export function EstadosCliente({
       etiquetas: CHIPS_POR_PLANTILLA[plantilla]
         ? chips.map(limpiarFrase).filter(Boolean)
         : undefined,
+      /* Con la v2 apagada no se añade nada: el póster sale igual que hoy. */
+      ...(v2
+        ? {
+            paises: campos.paises.map(limpiarFrase).filter(Boolean),
+            monedas: campos.monedas,
+            cuposLimitados: campos.cupos,
+            cuando: limpiarFrase(campos.cuando),
+            moneda: datosV2?.moneda,
+            horaVuelta: limpiarFrase(campos.horaVuelta),
+            categoriasProductos: datosV2?.categoriasProductos,
+          }
+        : {}),
     };
-  }, [texto, elegida, plantilla, dia, horas, productos, apoyo, chips]);
+  }, [texto, elegida, plantilla, dia, horas, productos, apoyo, chips, v2, campos, datosV2]);
 
   function elegirFrase(frase: FraseEstado) {
     setTexto(frase.texto);
     if (frase.plantilla !== plantilla) {
-      setApoyo([...APOYO_POR_PLANTILLA[frase.plantilla]]);
-      setChips(chipsDe(frase.plantilla));
+      setApoyo(apoyoPorDefecto(frase.plantilla));
+      setChips(chipsPorDefecto(frase.plantilla));
     }
     setPlantilla(frase.plantilla);
     setElegida(frase.id);
@@ -288,8 +328,9 @@ export function EstadosCliente({
     setPaso("frase");
     setTexto(inicial.texto);
     setPlantilla(inicial.plantilla);
-    setApoyo([...APOYO_POR_PLANTILLA[inicial.plantilla]]);
-    setChips(chipsDe(inicial.plantilla));
+    setApoyo(apoyoPorDefecto(inicial.plantilla));
+    setChips(chipsPorDefecto(inicial.plantilla));
+    setCampos(camposIniciales());
     setElegida(inicial.id);
     setEstilo(estiloDe(inicial));
     setConQr(true);
@@ -353,11 +394,15 @@ export function EstadosCliente({
       onHoras={setHoras}
       onDia={setDia}
       apoyo={apoyo}
-      apoyoPorDefecto={APOYO_POR_PLANTILLA[plantilla]}
+      apoyoPorDefecto={apoyoPorDefecto(plantilla)}
       onApoyo={setApoyo}
       chips={chips}
-      chipsPorDefecto={chipsDe(plantilla)}
+      chipsPorDefecto={chipsPorDefecto(plantilla)}
       onChips={setChips}
+      v2={v2}
+      campos={campos}
+      camposPorDefecto={camposIniciales()}
+      onCampos={setCampos}
       placeId={placeId}
       onIdea={(idea) => {
         setTexto(idea);

@@ -13,9 +13,16 @@ import { businessOwners, places } from "@/lib/db/schema";
 import { usoDeLaSemana } from "@/lib/estados-server";
 import { hoyCuba } from "@/lib/estados/dia";
 import {
-  productosDisponibles,
+  categoriasRecientes,
+  horaDeApertura,
+  monedaDelNegocio,
+  productosConCategoria,
   type CupoReservas,
+  type DatosV2,
 } from "@/lib/estados/datos-negocio";
+import { estadoCocina } from "@/lib/ficha/cocina";
+import type { EntregaConfig } from "@/lib/ficha/entrega";
+import type { Horario } from "@/lib/ficha/horario";
 import { funcionesDeNegocio } from "@/lib/plans-server";
 import { ocupacionDesde } from "@/lib/reservas-server";
 import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
@@ -87,6 +94,7 @@ export default async function EstadosPage({
       reservas={datos.reservas}
       productos={datos.productos}
       v2={negocio.plantillasV2}
+      datosV2={negocio.plantillasV2 ? datos.v2 : undefined}
     />
   );
 }
@@ -99,7 +107,11 @@ export default async function EstadosPage({
 async function datosDelNegocio(
   placeId: string,
   hoy: string,
-): Promise<{ reservas: CupoReservas | null; productos: string[] }> {
+): Promise<{
+  reservas: CupoReservas | null;
+  productos: string[];
+  v2?: DatosV2;
+}> {
   try {
     const [[fila], funciones] = await Promise.all([
       db
@@ -107,6 +119,9 @@ async function datosDelNegocio(
           aceptaReservas: places.aceptaReservas,
           aforo: places.aforoDiarioPersonas,
           menu: places.menu,
+          horario: places.horario,
+          entrega: places.entrega,
+          currencies: places.currencies,
         })
         .from(places)
         .where(eq(places.id, placeId))
@@ -120,11 +135,24 @@ async function datosDelNegocio(
       fila.aceptaReservas &&
       Boolean(fila.aforo);
 
+    const menu = fila.menu ?? [];
+    const productos = productosConCategoria(menu);
+    const entrega = (fila.entrega as EntregaConfig | null) ?? null;
+    const horario = (fila.horario as Horario | null) ?? null;
+    const cocina = entrega ? estadoCocina(entrega, horario) : null;
     return {
       reservas: conReservas
         ? { capacidad: fila.aforo!, ocupacion: await ocupacionDesde(placeId, hoy) }
         : null,
-      productos: productosDisponibles(fila.menu ?? []),
+      productos: productos.map((p) => p.nombre),
+      /* Solo lo lee la v2; calcularlo no consulta nada más. */
+      v2: {
+        categoriasProductos: productos.map((p) => p.categoria),
+        categoriasRecientes: categoriasRecientes(menu),
+        moneda: monedaDelNegocio(entrega, fila.currencies),
+        horaApertura: horaDeApertura(horario, hoy),
+        motivoCierre: cocina && !cocina.abierta ? cocina.motivo : null,
+      },
     };
   } catch {
     return { reservas: null, productos: [] };

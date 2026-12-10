@@ -72,12 +72,13 @@ export function formatearHora(hora: string): string {
 export function agregarHora(
   horas: readonly string[],
   valor: unknown,
+  max: number = MAX_HORAS,
 ): ResultadoHoras {
   const hora = normalizarHora(valor);
   if (!hora) return { ok: false, error: "Hora no válida" };
   if (horas.includes(hora)) return { ok: false, error: "Esa hora ya está" };
-  if (horas.length >= MAX_HORAS) {
-    return { ok: false, error: `Máximo ${MAX_HORAS} horas por estado` };
+  if (horas.length >= max) {
+    return { ok: false, error: `Máximo ${max} horas por estado` };
   }
   return { ok: true, horas: ordenarHoras([...horas, hora]) };
 }

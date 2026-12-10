@@ -131,7 +131,10 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
   const { principal, secundaria } = partirFrase(contenido.frase);
   const palabra = (principal || "Turnos").toUpperCase();
   const sub = (secundaria || "disponibles").toLowerCase();
-  const horas = (contenido.horas ?? []).slice(0, MAX_HORAS).map(formatearHora).filter(Boolean);
+  const horas = (contenido.horas ?? [])
+    .slice(0, MAX_HORAS)
+    .map((h) => formatearHora(h).toLowerCase())
+    .filter(Boolean);
   const dia = (contenido.dia || "HOY").toUpperCase();
   const cupos = contenido.cuposLimitados ?? true;
   const linea = apoyoDe(contenido, 0, "Reserva el tuyo por WhatsApp");

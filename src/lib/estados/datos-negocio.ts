@@ -10,6 +10,9 @@
  */
 
 import { estaAgotado, type EstadoDisponibilidad } from "@/lib/disponibilidad";
+import type { EntregaConfig } from "@/lib/ficha/entrega";
+import { DIAS_SEMANA, type Horario } from "@/lib/ficha/horario";
+import { horaAmPmDeTexto } from "@/lib/hora-ampm";
 
 /** El cupo diario del negocio y lo ya comprometido por fecha. */
 export interface CupoReservas {
@@ -57,16 +60,93 @@ const MAX_PRODUCTOS = 4;
  * fecha de vuelta ya pasó cuenta como disponible, igual que en la carta.
  */
 export function productosDisponibles(
-  menu: readonly (EstadoDisponibilidad & {
-    name: string;
-    oculto?: boolean;
-    destacado?: boolean;
-  })[],
+  menu: readonly ProductoCatalogo[],
   ahora: number = Date.now(),
 ): string[] {
+  return productosConCategoria(menu, ahora).map((p) => p.nombre);
+}
+
+type ProductoCatalogo = EstadoDisponibilidad & {
+  name: string;
+  oculto?: boolean;
+  destacado?: boolean;
+  category?: string;
+};
+
+/** Los mismos productos que `productosDisponibles`, con su categoría (v2). */
+export function productosConCategoria(
+  menu: readonly ProductoCatalogo[],
+  ahora: number = Date.now(),
+): { nombre: string; categoria: string | null }[] {
   return menu
     .filter((p) => !p.oculto && p.name.trim() && !estaAgotado(p, ahora))
     .sort((a, b) => Number(Boolean(b.destacado)) - Number(Boolean(a.destacado)))
     .slice(0, MAX_PRODUCTOS)
-    .map((p) => p.name.trim());
+    .map((p) => ({ nombre: p.name.trim(), categoria: p.category?.trim() || null }));
+}
+
+/**
+ * Las categorías que «Llegó mercancía» propone: las de los productos más
+ * recientes del catálogo. La carta no guarda fechas por producto; los nuevos
+ * se añaden al final, así que se lee de atrás hacia delante.
+ */
+export function categoriasRecientes(
+  menu: readonly ProductoCatalogo[],
+  cuantas = 3,
+): string[] {
+  const vistas: string[] = [];
+  for (let i = menu.length - 1; i >= 0 && vistas.length < cuantas; i -= 1) {
+    const p = menu[i]!;
+    const categoria = p.category?.trim();
+    if (p.oculto || !categoria) continue;
+    if (!vistas.some((v) => v.toLowerCase() === categoria.toLowerCase())) vistas.push(categoria);
+  }
+  return vistas;
+}
+
+/**
+ * «Cerrado»: la hora a la que vuelve a abrir, del horario de la ficha. Es la
+ * primera franja del siguiente día abierto (mañana, si abre), en «9:00 am».
+ * `null` si la ficha no tiene horario: la plantilla pone la suya.
+ */
+export function horaDeApertura(
+  horario: Horario | null | undefined,
+  hoy: string,
+): string | null {
+  if (!horario?.semana) return null;
+  for (let d = 1; d <= 7; d += 1) {
+    const fecha = sumarDias(hoy, d);
+    const [y, m, dd] = fecha.split("-").map(Number);
+    const dia = DIAS_SEMANA[new Date(Date.UTC(y!, m! - 1, dd!)).getUTCDay()]!;
+    const excepcion = horario.excepciones?.find((e) => e.fecha === fecha);
+    if (excepcion?.cerrado) continue;
+    const abre = (excepcion?.franjas ?? horario.semana[dia] ?? [])[0]?.abre;
+    const texto = abre ? horaAmPmDeTexto(abre).toLowerCase() : "";
+    if (texto) return texto;
+  }
+  return null;
+}
+
+/**
+ * «Domicilio»: la moneda del sello «ENVÍO 0 …». La del costo de entrega si la
+ * tiene, si no la primera que acepta el negocio, y CUP por defecto.
+ */
+export function monedaDelNegocio(
+  entrega: EntregaConfig | null | undefined,
+  monedas: readonly string[] | null | undefined,
+): string {
+  const costo = entrega?.costo;
+  const deEntrega = costo && "moneda" in costo ? costo.moneda : null;
+  const moneda = (deEntrega || monedas?.[0] || "CUP").trim().toUpperCase();
+  return /^[A-Z]{3,4}$/.test(moneda) ? moneda : "CUP";
+}
+
+/** Lo que la página resuelve para las plantillas v2. */
+export interface DatosV2 {
+  categoriasProductos: (string | null)[];
+  categoriasRecientes: string[];
+  moneda: string;
+  horaApertura: string | null;
+  /** Motivo de la pausa de cocina, si está cerrada con uno. */
+  motivoCierre: string | null;
 }

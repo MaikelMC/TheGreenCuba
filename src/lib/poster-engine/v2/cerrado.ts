@@ -88,7 +88,8 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
   const palabra = (principal || "Cerrado").toUpperCase();
   const resto = secundaria || "hoy";
   const cuando = apoyoDe(contenido, 0, "Volvemos mañana");
-  const hora = contenido.horaVuelta?.trim() || "9:00 am";
+  /* Sin dato, la de ejemplo; vacía a propósito, no sale. */
+  const hora = (contenido.horaVuelta ?? "9:00 am").trim();
   const cierre = apoyoDe(contenido, 1, "Gracias por entender");
 
   const lo = { tam: 11, peso: 800, ls: 3 } as const;
@@ -102,9 +103,10 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
   const letraHora = ajustar(ctx, hora, { tam: 26, peso: 900, ls: -0.5 }, 210);
   const columnaAncho = Math.max(
     cuando ? medir(ctx, cuando, letraCuando) : 0,
-    medir(ctx, hora, letraHora),
+    hora ? medir(ctx, hora, letraHora) : 0,
   );
-  const columnaAlto = (cuando ? caja(letraCuando.tam).alto : 0) + caja(letraHora.tam).alto;
+  const columnaAlto =
+    (cuando ? caja(letraCuando.tam).alto : 0) + (hora ? caja(letraHora.tam).alto : 0);
   const tarjetaAncho = 18 + 44 + 14 + columnaAncho + 18;
   const tarjetaAlto = Math.max(34, columnaAlto) + 24;
   const letraCierre = ajustar(ctx, cierre, { tam: 15, peso: 600 }, ANCHO - 56);
@@ -194,7 +196,7 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
     texto(ctx, cuando, colX, colY + caja(letraCuando.tam).base, letraCuando, c.suaveTarjeta);
     colY += caja(letraCuando.tam).alto;
   }
-  texto(ctx, hora, colX, colY + caja(letraHora.tam).base, letraHora, c.tinta);
+  if (hora) texto(ctx, hora, colX, colY + caja(letraHora.tam).base, letraHora, c.tinta);
   ctx.restore();
 
   if (cierre) {
