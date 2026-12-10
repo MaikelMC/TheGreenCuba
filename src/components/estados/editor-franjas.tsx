@@ -131,6 +131,7 @@ export function EditorFranjas({
               </DialogHeader>
 
               <form
+                noValidate
                 onSubmit={(evento) => {
                   evento.preventDefault();
                   agregar();
@@ -145,9 +146,6 @@ export function EditorFranjas({
                 <input
                   id="hora-turno"
                   type="time"
-                  step={1800}
-                  min="00:00"
-                  max="23:30"
                   value={valor}
                   onChange={(evento) => {
                     setValor(evento.target.value);
