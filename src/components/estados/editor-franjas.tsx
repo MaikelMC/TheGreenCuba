@@ -151,7 +151,7 @@ export function EditorFranjas({
                     setValor(evento.target.value);
                     setError("");
                   }}
-                  className="mt-2 block h-12 w-full min-w-0 max-w-full appearance-none rounded-xl border border-estado-borde-control bg-estado-superficie-opaca px-3 font-lv-display text-[18px] font-bold tabular-nums text-estado-tinta transition-colors duration-300 ease-outquint focus:border-estado-accion focus:outline-none focus:ring-2 focus:ring-estado-anillo"
+                  className="mt-2 block h-12 w-full min-w-0 max-w-full appearance-none text-center [&::-webkit-date-and-time-value]:text-center [&::-webkit-datetime-edit]:inline-flex [&::-webkit-datetime-edit]:justify-center rounded-xl border border-estado-borde-control bg-estado-superficie-opaca px-3 font-lv-display text-[18px] font-bold tabular-nums text-estado-tinta transition-colors duration-300 ease-outquint focus:border-estado-accion focus:outline-none focus:ring-2 focus:ring-estado-anillo"
                 />
 
                 <p
