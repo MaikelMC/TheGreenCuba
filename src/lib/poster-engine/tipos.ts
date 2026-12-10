@@ -27,6 +27,11 @@ export interface PosterContenido {
   dia?: string;
   /** «Turnos»: horas `HH:MM`, ya ordenadas y sin repetir. */
   horas?: readonly string[];
+  /**
+   * «Turnos» con más de un día: cada uno con su día ya formateado y sus horas.
+   * Con un solo día va vacío y mandan `dia` y `horas`.
+   */
+  dias?: readonly { dia: string; horas: readonly string[] }[];
   /** «Hoy hay»: hasta 4 nombres de producto. */
   productos?: readonly string[];
   /**

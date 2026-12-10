@@ -65,6 +65,8 @@ const CASOS: Record<string, [PlantillaEstado, PosterContenido][]> = {
     ["remesas", { frase: "Remesas activas", paises: ["EE. UU.", "España", "México"], monedas: [] }],
     ["turnos", { frase: "Turnos disponibles", dia: "MIÉRCOLES 30 DE SEPTIEMBRE", horas: ["09:00"] }],
     ["turnos", { frase: "Turnos disponibles", dia: "SÁBADO", horas: ["09:00", "10:30", "12:00", "15:00"], cuposLimitados: false }],
+    ["turnos", { frase: "Turnos disponibles", dias: [{ dia: "SÁBADO 10 DE OCTUBRE", horas: ["09:00", "10:30"] }, { dia: "DOMINGO 11 DE OCTUBRE", horas: ["11:00"] }] }],
+    ["turnos", { frase: "Turnos disponibles", dias: ["MIÉRCOLES 30 DE SEPTIEMBRE", "JUEVES 1 DE OCTUBRE", "VIERNES 2 DE OCTUBRE"].map((dia) => ({ dia, horas: ["09:00", "10:30", "12:00", "15:00"] })) }],
     ["hoy_hay", { frase: "Hoy hay", productos: ["Pan"] }],
     ["hoy_hay", { frase: "Hoy hay", productos: ["A", "Un producto con un nombre larguísimo de verdad", "C", "D"], categoriasProductos: [null, "Rarezas"] }],
     ["hoy_hay", { frase: "Hoy hay", productos: [] }],

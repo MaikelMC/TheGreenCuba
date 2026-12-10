@@ -19,7 +19,11 @@ import {
   type FraseEstado,
   type PlantillaEstado,
 } from "@/lib/estados/frases";
-import { limpiarFrase, palabraClaveDe } from "@/lib/estados/validar";
+import {
+  limpiarFrase,
+  palabraClaveDe,
+  type TurnoDia,
+} from "@/lib/estados/validar";
 import { diaLargoCuba, hoyCuba } from "@/lib/estados/dia";
 import {
   proximoDiaConCupo,
@@ -141,10 +145,12 @@ export function EstadosCliente({
   const [conQr, setConQr] = useState(true);
   /* Con Reservas se propone el primer día con cupo; sin él, hoy. Cambiar el día
      no toca las horas: se conservan para no perder lo ya escrito. */
-  const [dia, setDia] = useState(() =>
-    reservas ? (proximoDiaConCupo(reservas, hoy) ?? hoy) : hoy,
-  );
-  const [horas, setHoras] = useState<string[]>([]);
+  const [turnos, setTurnos] = useState<TurnoDia[]>(() => [
+    {
+      dia: reservas ? (proximoDiaConCupo(reservas, hoy) ?? hoy) : hoy,
+      horas: [],
+    },
+  ]);
   const [creando, setCreando] = useState(false);
   const [png, setPng] = useState<PngListo | null>(null);
   /* El uso que enseña la chapita. Arranca con el del servidor y sube al
@@ -172,8 +178,14 @@ export function EstadosCliente({
     const real = hoyCuba();
     if (real <= hoyServidor) return;
     setHoy(real);
-    /* Un día ya pasado no se puede anunciar: se lleva al de hoy. */
-    setDia((actual) => (actual < real ? real : actual));
+    /* Los días ya pasados no se pueden anunciar: se quitan, y si no queda
+       ninguno, el primero pasa a hoy. */
+    setTurnos((actual) => {
+      const vigentes = actual.filter((t) => t.dia >= real);
+      return vigentes.length > 0
+        ? vigentes
+        : [{ dia: real, horas: actual[0]?.horas ?? [] }];
+    });
   }, [hoyServidor]);
 
   /* Un solo sitio libera la URL del blob: cuando la imagen se reemplaza o el
@@ -191,8 +203,12 @@ export function EstadosCliente({
     return {
       frase: limpiarFrase(texto),
       palabraClave: preset?.palabraClave ?? palabraClaveDe(texto),
-      dia: plantilla === "turnos" ? diaLargoCuba(dia) : undefined,
-      horas: plantilla === "turnos" ? horas : undefined,
+      dia: plantilla === "turnos" ? diaLargoCuba(turnos[0]?.dia ?? "") : undefined,
+      horas: plantilla === "turnos" ? turnos[0]?.horas : undefined,
+      dias:
+        plantilla === "turnos" && turnos.length > 1
+          ? turnos.map((t) => ({ dia: diaLargoCuba(t.dia), horas: t.horas }))
+          : undefined,
       productos: plantilla === "hoy_hay" ? productos : undefined,
       apoyo: apoyo.map(limpiarFrase),
       etiquetas: CHIPS_POR_PLANTILLA[plantilla]
@@ -211,7 +227,7 @@ export function EstadosCliente({
           }
         : {}),
     };
-  }, [texto, elegida, plantilla, dia, horas, productos, apoyo, chips, v2, campos, datosV2]);
+  }, [texto, elegida, plantilla, turnos, productos, apoyo, chips, v2, campos, datosV2]);
 
   function elegirFrase(frase: FraseEstado) {
     setTexto(frase.texto);
@@ -257,7 +273,7 @@ export function EstadosCliente({
         frase: contenido.frase,
         palabraClave: contenido.palabraClave,
         origen: "panel",
-        ...(plantilla === "turnos" ? { dia, horas } : {}),
+        ...(plantilla === "turnos" ? { dias: turnos } : {}),
       });
 
       /* Sin red: el PNG ya está hecho en el móvil, así que se entrega igual y
@@ -334,7 +350,8 @@ export function EstadosCliente({
     setElegida(inicial.id);
     setEstilo(estiloDe(inicial));
     setConQr(true);
-    setHoras([]);
+    /* Se queda el primer día, sin horas. */
+    setTurnos((actual) => [{ dia: actual[0]?.dia ?? hoy, horas: [] }]);
   }
 
   if (paso === "listo" && png) {
@@ -383,16 +400,14 @@ export function EstadosCliente({
       texto={texto}
       plantilla={plantilla}
       fraseElegida={elegida}
-      dia={dia}
+      turnos={turnos}
       hoy={hoy}
       reservas={reservas}
-      horas={horas}
       usadas={usadasActuales}
       tope={tope}
       onTexto={escribirFrase}
       onFrase={elegirFrase}
-      onHoras={setHoras}
-      onDia={setDia}
+      onTurnos={setTurnos}
       apoyo={apoyo}
       apoyoPorDefecto={apoyoPorDefecto(plantilla)}
       onApoyo={setApoyo}

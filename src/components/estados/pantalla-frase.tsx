@@ -15,6 +15,7 @@ import {
   LARGO_MAX_CHIP,
   LARGO_MAX_FRASE,
   palabraClaveDe,
+  type TurnoDia,
 } from "@/lib/estados/validar";
 import { cn } from "@/lib/utils";
 import {
@@ -64,16 +65,14 @@ export function PantallaFrase({
   texto,
   plantilla,
   fraseElegida,
-  dia,
+  turnos,
   hoy,
   reservas,
-  horas,
   usadas,
   tope,
   onTexto,
   onFrase,
-  onHoras,
-  onDia,
+  onTurnos,
   onIdea,
   placeId,
   apoyo,
@@ -110,16 +109,15 @@ export function PantallaFrase({
   texto: string;
   plantilla: PlantillaEstado;
   fraseElegida: string | null;
-  dia: string;
+  /** «Turnos»: los días con sus horas. */
+  turnos: readonly TurnoDia[];
   hoy: string;
   reservas: CupoReservas | null;
-  horas: readonly string[];
   usadas: number;
   tope: number | null;
   onTexto: (texto: string) => void;
   onFrase: (frase: FraseEstado) => void;
-  onHoras: (horas: string[]) => void;
-  onDia: (dia: string) => void;
+  onTurnos: (turnos: TurnoDia[]) => void;
   onSiguiente: () => void;
 }) {
   const [ideas, setIdeas] = useState<string[]>([]);
@@ -150,13 +148,17 @@ export function PantallaFrase({
 
   const palabra = palabraClaveDe(texto);
   const sinFrase = texto.trim().length === 0;
-  const faltanHoras = plantilla === "turnos" && horas.length === 0;
+  /* El servidor exige al menos una hora en cada día: aquí, lo mismo. */
+  const faltanHoras =
+    plantilla === "turnos" && turnos.some((t) => t.horas.length === 0);
   const listo = !sinFrase && !faltanHoras;
 
   const ayuda = sinFrase
     ? "Escribe una frase para continuar"
     : faltanHoras
-      ? "Añade al menos una hora"
+      ? turnos.length > 1
+        ? "Añade al menos una hora en cada día"
+        : "Añade al menos una hora"
       : "";
 
   return (
@@ -337,12 +339,10 @@ export function PantallaFrase({
 
         <TarjetaDetalles
           plantilla={plantilla}
-          dia={dia}
+          turnos={turnos}
           hoy={hoy}
           reservas={reservas}
-          horas={horas}
-          onHoras={onHoras}
-          onDia={onDia}
+          onTurnos={onTurnos}
           maxHoras={v2 ? 4 : undefined}
         />
 

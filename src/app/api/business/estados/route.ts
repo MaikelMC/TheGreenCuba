@@ -80,6 +80,7 @@ export async function POST(req: NextRequest) {
     estilo: body.estilo,
     frase: body.frase,
     palabraClave: body.palabraClave,
+    dias: body.dias,
     dia: body.dia,
     horas: body.horas,
     origen: body.origen,

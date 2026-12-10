@@ -24,6 +24,7 @@ import {
   trazar,
   viewBox,
   type Etiqueta,
+  type Letra,
 } from "./dibujo";
 import { MARGEN, apilar, zonaCentral, type MarcoV2 } from "./marco";
 import type { ContextoV2, PlantillaV2 } from "./tipos";
@@ -163,7 +164,8 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
   const contenidoFila = Math.max(18, caja(letraHora.tam).alto, altoChip);
   const altoFila = contenidoFila + padFila * 2;
   const cuerpo = horas.length > 0 ? 12 + horas.length * altoFila + (horas.length - 1) : 0;
-  const tarjetaAlto = 40 + cuerpo;
+  const varios = (contenido.dias ?? []).slice(0, 3);
+  const tarjetaAlto = varios.length > 1 ? altoVariosDias(varios) : 40 + cuerpo;
 
   const letraCupos = { tam: 13, peso: 800 } as const;
   const cuposAlto = Math.max(14, caja(13).alto) + 12;
@@ -186,30 +188,167 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
   texto(ctx, sub, MARGEN, ySub + caja(letraSub.tam).base, letraSub, estilo.texto);
 
   /* ── Agenda ── */
-  const marco = rutaRrect(MARGEN, yTarjeta, CONTENIDO, tarjetaAlto, 20);
+  if (varios.length > 1) {
+    agendaVariosDias(ctx, c, varios, yTarjeta, tarjetaAlto);
+  } else {
+    agendaUnDia(ctx, c, dia, horas, yTarjeta, tarjetaAlto, letraHora, altoFila, altoChip, libre);
+  }
+
+  /* ── Cupos limitados ── */
+  if (yCupos !== undefined) {
+    const ancho = 12 + 14 + 6 + medir(ctx, "Cupos limitados", letraCupos) + 12;
+    rellenar(ctx, rutaRrect(MARGEN, yCupos, ancho, cuposAlto, cuposAlto / 2), c.cupos);
+    ctx.save();
+    viewBox(ctx, MARGEN + 12, yCupos + (cuposAlto - 14) / 2, 14 / 24);
+    const sol = { color: c.cuposTexto, ancho: 2.6, cap: "round", join: "round" } as const;
+    trazar(ctx, "M12 3v3M12 18v3M3 12h3M18 12h3", sol);
+    trazar(ctx, rutaCirculo(12, 12, 4), sol);
+    ctx.restore();
+    texto(
+      ctx,
+      "Cupos limitados",
+      MARGEN + 12 + 14 + 6,
+      yCupos + 6 + (cuposAlto - 12 - caja(13).alto) / 2 + caja(13).base,
+      letraCupos,
+      c.cuposTexto,
+    );
+  }
+
+  if (yLinea !== undefined) {
+    texto(ctx, linea, MARGEN, yLinea + caja(letraLinea.tam).base, letraLinea, estilo.texto);
+  }
+
+  return {};
+}
+
+type Colores = ReturnType<typeof colores>;
+
+/** La tarjeta blanca con sombra y, recortadas por ella, las franjas de cabecera. */
+function tarjeta(
+  ctx: CanvasRenderingContext2D,
+  c: Colores,
+  yTarjeta: number,
+  alto: number,
+  franjas: readonly { y: number; alto: number }[],
+): void {
+  const marco = rutaRrect(MARGEN, yTarjeta, CONTENIDO, alto, 20);
   ctx.save();
   sombra(ctx, c.sombraTarjeta, 30, 14);
   rellenar(ctx, marco, "#FFFFFF");
   sinSombra(ctx);
   ctx.clip(marco);
-  rellenar(ctx, `M${MARGEN} ${yTarjeta}h${CONTENIDO}v40H${MARGEN}z`, c.cabecera);
+  for (const f of franjas) {
+    rellenar(ctx, `M${MARGEN} ${f.y}h${CONTENIDO}v${f.alto}H${MARGEN}z`, c.cabecera);
+  }
   ctx.restore();
+}
 
-  const letraDia = ajustar(ctx, dia, { tam: 16, peso: 900, ls: 3 }, CONTENIDO - 32 - 20 - 10);
+/** Texto del día centrado en vertical dentro de su franja, con el icono a la derecha. */
+function cabeceraDia(
+  ctx: CanvasRenderingContext2D,
+  c: Colores,
+  dia: string,
+  y: number,
+  alto: number,
+  tam: number,
+): void {
+  const icono = Math.min(20, alto - 8);
+  const letra = ajustar(ctx, dia, { tam, peso: 900, ls: 3 }, CONTENIDO - 32 - icono - 10);
   texto(
     ctx,
     dia,
     MARGEN + 16,
-    yTarjeta + 10 + (20 - caja(letraDia.tam).alto) / 2 + caja(letraDia.tam).base,
-    letraDia,
+    y + (alto - caja(letra.tam).alto) / 2 + caja(letra.tam).base,
+    letra,
     c.cabeceraTexto,
   );
   ctx.save();
-  viewBox(ctx, MARGEN + CONTENIDO - 16 - 20, yTarjeta + 10, 20 / 24);
-  const icono = { color: c.cabeceraIcono, ancho: 2, cap: "round", join: "round" } as const;
-  trazar(ctx, rutaRrect(3, 5, 18, 16, 3), icono);
-  trazar(ctx, "M8 3v4M16 3v4M3 10h18", icono);
+  viewBox(ctx, MARGEN + CONTENIDO - 16 - icono, y + (alto - icono) / 2, icono / 24);
+  const trazo = { color: c.cabeceraIcono, ancho: 2, cap: "round", join: "round" } as const;
+  trazar(ctx, rutaRrect(3, 5, 18, 16, 3), trazo);
+  trazar(ctx, "M8 3v4M16 3v4M3 10h18", trazo);
   ctx.restore();
+}
+
+/* Varios días: franja de 26 por día y sus horas en chips de 4 columnas. */
+const FRANJA = 26;
+const COLS = 4;
+const CHIP_ALTO = 24;
+const CHIP_GAP = 6;
+const PAD_BLOQUE = 8;
+
+function filasDe(horas: readonly string[]): number {
+  return Math.max(1, Math.ceil(Math.min(horas.length, MAX_HORAS) / COLS));
+}
+
+function altoBloque(horas: readonly string[]): number {
+  const filas = filasDe(horas);
+  return FRANJA + PAD_BLOQUE + filas * CHIP_ALTO + (filas - 1) * CHIP_GAP + PAD_BLOQUE;
+}
+
+function altoVariosDias(dias: NonNullable<ContextoV2["contenido"]["dias"]>): number {
+  return dias.reduce((total, d) => total + altoBloque(d.horas), 0);
+}
+
+function agendaVariosDias(
+  ctx: CanvasRenderingContext2D,
+  c: Colores,
+  dias: NonNullable<ContextoV2["contenido"]["dias"]>,
+  yTarjeta: number,
+  alto: number,
+): void {
+  const tops: number[] = [];
+  let y = yTarjeta;
+  for (const d of dias) {
+    tops.push(y);
+    y += altoBloque(d.horas);
+  }
+  tarjeta(ctx, c, yTarjeta, alto, tops.map((t) => ({ y: t, alto: FRANJA })));
+
+  const interior = CONTENIDO - 32;
+  const chipAncho = (interior - CHIP_GAP * (COLS - 1)) / COLS;
+  const letraChip = { tam: 12, peso: 900 } as const;
+
+  dias.forEach((d, i) => {
+    const top = tops[i] ?? yTarjeta;
+    cabeceraDia(ctx, c, (d.dia || "HOY").toUpperCase(), top, FRANJA, 13);
+
+    const horas = d.horas
+      .slice(0, MAX_HORAS)
+      .map((h) => formatearHora(h).toLowerCase())
+      .filter(Boolean);
+    horas.forEach((hora, j) => {
+      const x = MARGEN + 16 + (j % COLS) * (chipAncho + CHIP_GAP);
+      const yChip = top + FRANJA + PAD_BLOQUE + Math.floor(j / COLS) * (CHIP_ALTO + CHIP_GAP);
+      rellenar(ctx, rutaRrect(x, yChip, chipAncho, CHIP_ALTO, CHIP_ALTO / 2), "#DCFCE7");
+      const letra = ajustar(ctx, hora, letraChip, chipAncho - 8);
+      texto(
+        ctx,
+        hora,
+        x + chipAncho / 2,
+        yChip + (CHIP_ALTO - caja(letra.tam).alto) / 2 + caja(letra.tam).base,
+        letra,
+        "#166534",
+        "center",
+      );
+    });
+  });
+}
+
+function agendaUnDia(
+  ctx: CanvasRenderingContext2D,
+  c: Colores,
+  dia: string,
+  horas: readonly string[],
+  yTarjeta: number,
+  tarjetaAlto: number,
+  letraHora: Letra,
+  altoFila: number,
+  altoChip: number,
+  libre: Letra,
+): void {
+  tarjeta(ctx, c, yTarjeta, tarjetaAlto, [{ y: yTarjeta, alto: 40 }]);
+  cabeceraDia(ctx, c, dia, yTarjeta, 40, 16);
 
   horas.forEach((hora, i) => {
     const top = yTarjeta + 40 + 6 + i * (altoFila + 1);
@@ -239,32 +378,6 @@ function dibujar({ ctx, contenido, estilo, defecto }: ContextoV2): MarcoV2 {
       });
     }
   });
-
-  /* ── Cupos limitados ── */
-  if (yCupos !== undefined) {
-    const ancho = 12 + 14 + 6 + medir(ctx, "Cupos limitados", letraCupos) + 12;
-    rellenar(ctx, rutaRrect(MARGEN, yCupos, ancho, cuposAlto, cuposAlto / 2), c.cupos);
-    ctx.save();
-    viewBox(ctx, MARGEN + 12, yCupos + (cuposAlto - 14) / 2, 14 / 24);
-    const sol = { color: c.cuposTexto, ancho: 2.6, cap: "round", join: "round" } as const;
-    trazar(ctx, "M12 3v3M12 18v3M3 12h3M18 12h3", sol);
-    trazar(ctx, rutaCirculo(12, 12, 4), sol);
-    ctx.restore();
-    texto(
-      ctx,
-      "Cupos limitados",
-      MARGEN + 12 + 14 + 6,
-      yCupos + 6 + (cuposAlto - 12 - caja(13).alto) / 2 + caja(13).base,
-      letraCupos,
-      c.cuposTexto,
-    );
-  }
-
-  if (yLinea !== undefined) {
-    texto(ctx, linea, MARGEN, yLinea + caja(letraLinea.tam).base, letraLinea, estilo.texto);
-  }
-
-  return {};
 }
 
 export const turnosV2: PlantillaV2 = { estilo: "rosa", dibujar };

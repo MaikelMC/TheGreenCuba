@@ -114,12 +114,21 @@ export function esFechaISO(valor: unknown): valor is string {
   );
 }
 
-/** Lo que guarda la plantilla de turnos en `payload`. */
-export interface PayloadTurnos {
-  /** Día del estado, «YYYY-MM-DD» en hora de Cuba. */
+/** Días que caben en un estado de turnos sin apretar el póster. */
+export const MAX_DIAS_TURNOS = 3;
+
+/** Un día de la agenda de turnos. */
+export interface TurnoDia {
+  /** «YYYY-MM-DD» en hora de Cuba. */
   dia: string;
   /** Horas libres, `HH:MM`, máximo 6 y ordenadas. */
   horas: string[];
+}
+
+/** Lo que guarda la plantilla de turnos en `payload`. */
+export interface PayloadTurnos {
+  /** De 1 a `MAX_DIAS_TURNOS` días, sin repetir y en orden. */
+  dias: TurnoDia[];
 }
 
 export type ResultadoPayloadTurnos =
@@ -128,6 +137,10 @@ export type ResultadoPayloadTurnos =
 
 /**
  * Valida el `payload` de «Turnos disponibles».
+ *
+ * Acepta `{ dias: [{ dia, horas }] }` y la forma antigua de un solo día
+ * `{ dia, horas }`: la cola sin conexión puede reenviar altas hechas antes del
+ * cambio.
  *
  * No comprueba que las horas sean futuras: eso depende de cuándo se pinta y se
  * hace con el reloj de Cuba en la pantalla (`partesEnCuba`). Aquí solo se
@@ -140,13 +153,31 @@ export function validarPayloadTurnos(
     return { ok: false, error: "Falta el día y las horas" };
   }
   const payload = valor as Record<string, unknown>;
+  const entrada = Array.isArray(payload.dias)
+    ? (payload.dias as unknown[])
+    : [{ dia: payload.dia, horas: payload.horas }];
 
-  if (!esFechaISO(payload.dia)) {
-    return { ok: false, error: "Elige un día válido" };
+  if (entrada.length === 0) {
+    return { ok: false, error: "Falta el día y las horas" };
+  }
+  if (entrada.length > MAX_DIAS_TURNOS) {
+    return { ok: false, error: `Máximo ${MAX_DIAS_TURNOS} días por estado` };
   }
 
-  const horas = validarHoras(payload.horas);
-  if (!horas.ok) return horas;
+  const dias: TurnoDia[] = [];
+  for (const item of entrada) {
+    const d = (item ?? {}) as Record<string, unknown>;
+    if (!esFechaISO(d.dia)) {
+      return { ok: false, error: "Elige un día válido" };
+    }
+    if (dias.some((otro) => otro.dia === d.dia)) {
+      return { ok: false, error: "Ese día ya está" };
+    }
+    const horas = validarHoras(d.horas);
+    if (!horas.ok) return horas;
+    dias.push({ dia: d.dia, horas: horas.horas });
+  }
 
-  return { ok: true, payload: { dia: payload.dia, horas: horas.horas } };
+  dias.sort((a, b) => a.dia.localeCompare(b.dia));
+  return { ok: true, payload: { dias } };
 }

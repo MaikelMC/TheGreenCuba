@@ -184,7 +184,9 @@ export interface EntradaEstado {
   frase: unknown;
   /** Palabra que se resalta. Si falta o no vale, se calcula de la frase. */
   palabraClave?: unknown;
-  /** «Turnos»: «YYYY-MM-DD» y horas `HH:MM`. */
+  /** «Turnos»: `[{ dia: "YYYY-MM-DD", horas: ["HH:MM"] }]`. */
+  dias?: unknown;
+  /** «Turnos», forma antigua de un solo día (cola sin conexión). */
   dia?: unknown;
   horas?: unknown;
   origen?: unknown;
@@ -235,18 +237,21 @@ export async function crearEstado(
   let payload: Record<string, unknown> | null = null;
   if (plantilla === "turnos") {
     const turnos = validarPayloadTurnos({
+      dias: entrada.dias,
       dia: entrada.dia,
       horas: entrada.horas,
     });
     if (!turnos.ok) return { ok: false, error: turnos.error, status: 400 };
     /* El selector ya lo impide, pero el cliente no manda: se repite con el
        reloj de Cuba del servidor. */
-    const { dia, horas } = turnos.payload;
-    if (dia < hoyCuba()) {
-      return { ok: false, error: "Ese día ya pasó. Elige hoy o uno siguiente.", status: 400 };
-    }
-    if (horas.some((hora) => esHoraPasadaHoy(dia, hora))) {
-      return { ok: false, error: "Hay una hora que ya pasó. Quítala para seguir.", status: 400 };
+    const hoy = hoyCuba();
+    for (const { dia, horas } of turnos.payload.dias) {
+      if (dia < hoy) {
+        return { ok: false, error: "Ese día ya pasó. Elige hoy o uno siguiente.", status: 400 };
+      }
+      if (horas.some((hora) => esHoraPasadaHoy(dia, hora))) {
+        return { ok: false, error: "Hay una hora que ya pasó. Quítala para seguir.", status: 400 };
+      }
     }
     payload = { ...turnos.payload };
   }

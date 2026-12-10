@@ -56,9 +56,49 @@ test("el payload de turnos exige día y horas válidas", () => {
     validarPayloadTurnos({ dia: "2026-10-10", horas: ["11:00", "9:00"] }),
     {
       ok: true,
-      payload: { dia: "2026-10-10", horas: ["09:00", "11:00"] },
+      payload: { dias: [{ dia: "2026-10-10", horas: ["09:00", "11:00"] }] },
     },
   );
+
+  /* Varios días: se ordenan y no se repiten. */
+  assert.deepEqual(
+    validarPayloadTurnos({
+      dias: [
+        { dia: "2026-10-12", horas: ["10:00"] },
+        { dia: "2026-10-10", horas: ["9:00"] },
+      ],
+    }),
+    {
+      ok: true,
+      payload: {
+        dias: [
+          { dia: "2026-10-10", horas: ["09:00"] },
+          { dia: "2026-10-12", horas: ["10:00"] },
+        ],
+      },
+    },
+  );
+  assert.deepEqual(
+    validarPayloadTurnos({
+      dias: [
+        { dia: "2026-10-10", horas: ["09:00"] },
+        { dia: "2026-10-10", horas: ["10:00"] },
+      ],
+    }),
+    { ok: false, error: "Ese día ya está" },
+  );
+  assert.deepEqual(
+    validarPayloadTurnos({
+      dias: ["2026-10-10", "2026-10-11", "2026-10-12", "2026-10-13"].map(
+        (dia) => ({ dia, horas: ["09:00"] }),
+      ),
+    }),
+    { ok: false, error: "Máximo 3 días por estado" },
+  );
+  assert.deepEqual(validarPayloadTurnos({ dias: [] }), {
+    ok: false,
+    error: "Falta el día y las horas",
+  });
 
   assert.deepEqual(validarPayloadTurnos(null), {
     ok: false,

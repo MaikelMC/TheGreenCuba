@@ -57,10 +57,36 @@ export function dibujarTurnos({
     maxAncho: ANCHO,
   });
 
-  const horas = (contenido.horas ?? []).slice(0, 6);
+  const cardY = 590;
+  const cardAlto =
+    (contenido.dias?.length ?? 0) > 1
+      ? agendaVariosDias(ctx, contenido.dias!, cardY)
+      : agendaUnDia(ctx, contenido.dia, contenido.horas, cardY);
+
+  const apoyo = apoyoDe(contenido, 0, APOYO_POR_PLANTILLA.turnos[0] ?? "");
+  if (!apoyo) return;
+  dibujarTexto(ctx, apoyo, {
+    x: CENTRO_X,
+    y: cardY + cardAlto + 90,
+    tam: 40,
+    tamMin: 26,
+    peso: 700,
+    color: estilo.texto,
+    align: "center",
+    maxAncho: ANCHO,
+  });
+}
+
+/** Un día: una fila por hora con la píldora «Libre». Devuelve el alto. */
+function agendaUnDia(
+  ctx: CanvasRenderingContext2D,
+  dia: string | undefined,
+  horasEntrada: readonly string[] | undefined,
+  cardY: number,
+): number {
+  const horas = (horasEntrada ?? []).slice(0, 6);
   const filas = Math.max(1, horas.length);
   const filaAlto = 78;
-  const cardY = 590;
   const cardAlto = 116 + filas * filaAlto;
 
   dibujarTarjeta(ctx, {
@@ -70,7 +96,7 @@ export function dibujarTurnos({
     alto: cardAlto,
   });
 
-  dibujarTexto(ctx, contenido.dia?.toUpperCase() ?? "PRÓXIMO DÍA", {
+  dibujarTexto(ctx, dia?.toUpperCase() || "PRÓXIMO DÍA", {
     x: X + 40,
     y: cardY + 62,
     tam: 36,
@@ -115,17 +141,76 @@ export function dibujarTurnos({
       ctx.fillText("Libre", pildoraX + anchoPildora / 2, y + 37);
     });
   }
+  return cardAlto;
+}
 
-  const apoyo = apoyoDe(contenido, 0, APOYO_POR_PLANTILLA.turnos[0] ?? "");
-  if (!apoyo) return;
-  dibujarTexto(ctx, apoyo, {
-    x: CENTRO_X,
-    y: cardY + cardAlto + 90,
-    tam: 40,
-    tamMin: 26,
-    peso: 700,
-    color: estilo.texto,
-    align: "center",
-    maxAncho: ANCHO,
+/**
+ * Varios días (2 o 3): un bloque por día con su nombre y las horas en
+ * píldoras de 3 columnas. Con 3 días de 6 horas la tarjeta acaba hacia
+ * y = 1312 y el apoyo cabe antes del pie. Devuelve el alto.
+ */
+function agendaVariosDias(
+  ctx: CanvasRenderingContext2D,
+  dias: NonNullable<ContextoPlantilla["contenido"]["dias"]>,
+  cardY: number,
+): number {
+  const COLS = 3;
+  const GAP = 14;
+  const PILDORA = 60;
+  const CABECERA = 64;
+  const PAD = 40;
+  const ENTRE = 24;
+  const anchoPildora = (ANCHO - 80 - GAP * (COLS - 1)) / COLS;
+
+  const bloques = dias.slice(0, 3).map(({ dia, horas }) => {
+    const lista = horas.slice(0, 6);
+    const filas = Math.max(1, Math.ceil(lista.length / COLS));
+    return { dia, horas: lista, alto: CABECERA + filas * PILDORA + (filas - 1) * GAP };
   });
+  const cardAlto =
+    PAD * 2 +
+    bloques.reduce((total, b) => total + b.alto, 0) +
+    ENTRE * (bloques.length - 1);
+
+  dibujarTarjeta(ctx, { x: X, y: cardY, ancho: ANCHO, alto: cardAlto });
+
+  let y = cardY + PAD;
+  bloques.forEach((bloque, i) => {
+    if (i > 0) {
+      ctx.fillStyle = "rgba(19, 32, 26, 0.10)";
+      ctx.fillRect(X + 40, y - ENTRE / 2 - 1, ANCHO - 80, 2);
+    }
+
+    dibujarTexto(ctx, bloque.dia.toUpperCase() || "PRÓXIMO DÍA", {
+      x: X + 40,
+      y: y + 38,
+      tam: 34,
+      tamMin: 22,
+      peso: 700,
+      color: TINTA_TARJETA,
+      maxAncho: ANCHO - 80,
+    });
+
+    bloque.horas.forEach((hora, j) => {
+      const px = X + 40 + (j % COLS) * (anchoPildora + GAP);
+      const py = y + CABECERA + Math.floor(j / COLS) * (PILDORA + GAP);
+      rrect(ctx, px, py, anchoPildora, PILDORA, PILDORA / 2);
+      ctx.fillStyle = "#DCFCE7";
+      ctx.fill();
+      dibujarTexto(ctx, formatearHora(hora), {
+        x: px + anchoPildora / 2,
+        y: py + PILDORA / 2 + 11,
+        tam: 32,
+        tamMin: 20,
+        peso: 700,
+        color: "#166534",
+        align: "center",
+        maxAncho: anchoPildora - 24,
+      });
+    });
+
+    y += bloque.alto + ENTRE;
+  });
+
+  return cardAlto;
 }
