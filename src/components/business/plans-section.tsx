@@ -346,6 +346,11 @@ export function PlansSection({
               <ModuloTile
                 key={clave}
                 clave={clave}
+                /* Ya lo tiene si su plan, la prueba de Pro o un módulo le dan
+                   todas sus funciones: no se le ofrece pagarlo otra vez. */
+                incluido={cat.modulos[clave].funciones.every((f) =>
+                  funciones.includes(f),
+                )}
                 elegido={modulosElegidos.includes(clave)}
                 pagando={pagando !== null}
                 bloqueado={false}
@@ -742,6 +747,7 @@ const MODULO_A_SERVICIO: Partial<Record<ClaveModulo, string>> = {
 /** Un módulo suelto: su precio, su lema y sus funciones. */
 function ModuloTile({
   clave,
+  incluido = false,
   elegido,
   pagando,
   bloqueado,
@@ -751,6 +757,8 @@ function ModuloTile({
   onPagarDependencia,
 }: {
   clave: ClaveModulo;
+  /** El negocio ya tiene todas sus funciones (plan, prueba o módulo). */
+  incluido?: boolean;
   /** Marcado en la portada: se paga este, no hace falta buscarlo. */
   elegido: boolean;
   pagando: boolean;
@@ -782,7 +790,11 @@ function ModuloTile({
         <h3 className="font-lv-display text-body font-bold tracking-[-0.01em] text-ink">
           {modulo.nombre}
         </h3>
-        {elegido && <span className={PILDORA_VERDE}>Elegido</span>}
+        {incluido ? (
+          <span className={PILDORA_VERDE}>Incluido</span>
+        ) : (
+          elegido && <span className={PILDORA_VERDE}>Elegido</span>
+        )}
       </div>
       <Precio usd={final} original={final < original ? original : undefined} />
       <p className="mt-gap-2xs text-small text-ink-soft/75">{modulo.lema}</p>
@@ -822,6 +834,11 @@ function ModuloTile({
             <ArrowUpRight size={13} strokeWidth={2} />
           </Link>
         )}
+        {incluido ? (
+          <p className="flex h-11 items-center justify-center rounded-full border border-verde-200 bg-verde-50 font-lv-display text-small font-semibold text-verde-700">
+            Ya lo tienes
+          </p>
+        ) : (
         <button
           type="button"
           onClick={dependencia ? onPagarDependencia : onPagar}
@@ -846,6 +863,7 @@ function ModuloTile({
             "Contratar por 1 mes"
           )}
         </button>
+        )}
       </div>
     </article>
   );

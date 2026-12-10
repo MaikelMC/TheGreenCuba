@@ -179,8 +179,15 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
       trial !== "" && new Date(`${trial}T23:59:59`).getTime() > Date.now();
     /* Asignar un plan de pago desde administración tiene que entrar en vigor:
        si la prueba siguiera viva, el plan guardado no se aplicaría hasta que
-       venciera. Se cierra la prueba en ese mismo guardado. */
-    if (plan !== inicial.plan && plan !== "gratis" && pruebaSigue) {
+       venciera. Se cierra la prueba en ese mismo guardado, salvo que la fecha
+       de prueba se haya puesto ahora mismo: entonces es justo lo que se quiere
+       (plan y prueba a la vez) y borrarla dejaba el negocio sin prueba. */
+    if (
+      plan !== inicial.plan &&
+      plan !== "gratis" &&
+      pruebaSigue &&
+      trial === inicial.trial
+    ) {
       cambios.trialHasta = "";
     } else if (trial !== inicial.trial) {
       cambios.trialHasta = trial;
@@ -301,6 +308,11 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
   const pruebaSigue =
     trial !== "" && new Date(`${trial}T23:59:59`).getTime() > Date.now();
 
+  /* Un plan de pago o una prueba ya traen sus servicios cerrados: no se tocan
+     aquí. Los servicios sueltos se suman a Gratis; para combinar servicios a
+     medida está el pack de abajo. */
+  const serviciosCerrados = plan !== "gratis" || pruebaSigue;
+
   /* Hasta tener la fila no se pinta el formulario: con sus valores por defecto
      —Gratis, sin fechas— parecía el estado real del negocio. Esqueleto con la
      misma forma (cuatro campos), sin salto al llegar los datos. */
@@ -397,7 +409,7 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
           </p>
         </div>
 
-        {plan !== "gratis" && pruebaSigue && (
+        {plan !== "gratis" && pruebaSigue && trial === inicial?.trial && (
           <p className="rounded-xl border border-lv-amber/40 bg-lv-amber/10 px-gap-sm py-2 text-meta text-ink sm:col-span-2">
             La prueba sigue viva hasta el {trial}. Al cambiar el plan a uno de
             pago se cierra la prueba para que el plan nuevo entre en vigor ahora
@@ -466,10 +478,14 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
           {(Object.keys(cat.modulos) as ClaveModulo[]).map((clave) => (
             <label
               key={clave}
-              className="flex min-h-11 cursor-pointer items-start gap-gap-xs text-small text-ink"
+              className={cn(
+                "flex min-h-11 items-start gap-gap-xs text-small text-ink",
+                serviciosCerrados ? "cursor-not-allowed opacity-60" : "cursor-pointer",
+              )}
             >
               <input
                 type="checkbox"
+                disabled={serviciosCerrados}
                 checked={modulos.includes(clave)}
                 onChange={(e) =>
                   setModulos((prev) =>
@@ -494,8 +510,9 @@ export function SuscripcionEditor({ placeId }: { placeId: string }) {
           ))}
         </div>
         <p className="text-meta text-ink-soft/75">
-          Se suman al plan. Al desmarcar uno deja de permitirse al instante y no
-          borra nada.
+          {serviciosCerrados
+            ? `${pruebaSigue ? "La prueba de Pro" : `El plan ${nombreDe(plan, cat)}`} ya trae sus servicios cerrados: no se editan aquí. Para combinar servicios a medida, usa el pack de abajo.`
+            : "Se suman a Gratis. Al desmarcar uno deja de permitirse al instante y no borra nada."}
         </p>
       </fieldset>
 
