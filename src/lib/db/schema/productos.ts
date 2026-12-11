@@ -70,6 +70,10 @@ export const productos = pgTable(
     agotadoHasta: timestamp("agotado_hasta", { withTimezone: true }),
     oculto: boolean("oculto").notNull().default(false),
     destacado: boolean("destacado").notNull().default(false),
+    /** «DE LA CASA» en el menú de hoy. Opcional: nace apagado. */
+    especialidad: boolean("especialidad").notNull().default(false),
+    /** Etiqueta de variante de la fila («Q. BLANCO», «Q. GOUDA»). */
+    variante: text("variante"),
     /** El producto admite agregos (extras que suben su precio). Solo tiene sentido en productos que no son agregos. */
     admiteAgregos: boolean("admite_agregos").notNull().default(false),
     /** Existencias exactas. `null` = no se lleva la cuenta. */

@@ -194,6 +194,8 @@ test("la fila no pierde ningún campo del jsonb", () => {
     agotadoHasta: new Date(1_760_000_000_000),
     oculto: true,
     destacado: true,
+    especialidad: false,
+    variante: null,
     admiteAgregos: true,
     stock: 4,
     duracionMin: 30,

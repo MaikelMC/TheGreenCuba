@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Palette, Sparkles } from "lucide-react";
 
 import { ChipsFrase } from "@/components/estados/chips-frase";
 import { AvisoLimite, EtiquetaLimite } from "@/components/estados/etiqueta-limite";
@@ -83,12 +83,15 @@ export function PantallaFrase({
   onChips,
   onSiguiente,
   v2 = false,
+  fase2 = false,
   campos,
   camposPorDefecto,
   onCampos,
 }: {
   /** Plantillas v2: añade sus campos y quita lo que la v2 no pinta. */
   v2?: boolean;
+  /** Fase 2: enseña el acceso al kit de marca. */
+  fase2?: boolean;
   campos: CamposV2;
   camposPorDefecto: CamposV2;
   onCampos: (campos: CamposV2) => void;
@@ -192,6 +195,19 @@ export function PantallaFrase({
             Nuevo estado
           </h1>
         </div>
+        {fase2 && (
+          <Link
+            href={`/estados/marca?negocio=${encodeURIComponent(placeId)}`}
+            aria-label="Tu marca"
+            className={cn(
+              "grid size-11 shrink-0 place-items-center rounded-full text-estado-accion transition-colors hover:bg-estado-superficie-opaca",
+              FOCO,
+              CRISTAL,
+            )}
+          >
+            <Palette size={18} aria-hidden />
+          </Link>
+        )}
         <EtiquetaLimite usadas={usadas} tope={tope} />
       </header>
 

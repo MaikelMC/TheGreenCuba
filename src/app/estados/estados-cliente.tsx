@@ -81,6 +81,7 @@ export function EstadosCliente({
   reservas,
   productos,
   v2 = false,
+  fase2 = false,
   datosV2,
 }: {
   negocio: PosterBrand;
@@ -97,6 +98,8 @@ export function EstadosCliente({
   productos: readonly string[];
   /** Plantillas v2 (`places.estados_plantillas_v2`). */
   v2?: boolean;
+  /** Fase 2 (`places.estados_fase2`): acceso al kit de marca. */
+  fase2?: boolean;
   /** Lo que la v2 toma del negocio: categorías, moneda, hora de apertura. */
   datosV2?: DatosV2;
 }) {
@@ -415,6 +418,7 @@ export function EstadosCliente({
       chipsPorDefecto={chipsPorDefecto(plantilla)}
       onChips={setChips}
       v2={v2}
+      fase2={fase2}
       campos={campos}
       camposPorDefecto={camposIniciales()}
       onCampos={setCampos}

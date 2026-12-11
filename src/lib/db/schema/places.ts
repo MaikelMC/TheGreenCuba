@@ -167,6 +167,10 @@ export const places = pgTable(
             TypeScript no podía saber que estaba ahí. `$type` no genera
             migración: es solo el tipo del jsonb. */
         tag?: string;
+        /** Etiqueta de variante de la fila del menú («Q. BLANCO»). */
+        variante?: string;
+        /** «DE LA CASA» en el menú de hoy. */
+        especialidad?: boolean;
         /** Familia del producto («Entrantes», «Bebidas»). Ver
             `UserPlaceMenuItem`. Opcional como `tag`: solo el tipo del jsonb. */
         category?: string;
@@ -231,6 +235,15 @@ export const places = pgTable(
     estadosPlantillasV2: boolean("estados_plantillas_v2")
       .default(false)
       .notNull(),
+    /** Fase 2 de `/estados`: menú del día, destacado, oferta y dinámica.
+        Apagado = la pestaña «Menú» sigue como «Pronto» y nada cambia. Es un
+        interruptor de despliegue por negocio, como el de las plantillas v2. */
+    estadosFase2: boolean("estados_fase2").default(false).notNull(),
+    /** Override de negocio fundador: premium de estados hasta esta fecha.
+        `null` = sin override. Ver `getEstadosEntitlements` (fase 2). */
+    estadosPremiumHasta: timestamp("estados_premium_hasta", {
+      withTimezone: true,
+    }),
 
     /* ── Reservas por WhatsApp ─────────────────────────────────────────
        Misma pareja que los pedidos: el plan (`reservas_whatsapp`, Pro)

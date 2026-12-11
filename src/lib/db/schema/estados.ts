@@ -20,6 +20,20 @@ import { users } from "./users";
 export const ORIGENES_ESTADO = ["panel", "icono", "atajo", "telegram"] as const;
 export type OrigenEstado = (typeof ORIGENES_ESTADO)[number];
 
+/** Los cinco tipos de estado. `frase` es el de siempre; el resto, fase 2. */
+export const KINDS_ESTADO = [
+  "frase",
+  "menu",
+  "destacado",
+  "oferta",
+  "dinamica",
+] as const;
+export type KindEstado = (typeof KINDS_ESTADO)[number];
+
+/** De dónde salió la imagen principal de un estado de fase 2. */
+export const IMAGE_SOURCES = ["sticker", "foto", "ninguno"] as const;
+export type ImageSourceEstado = (typeof IMAGE_SOURCES)[number];
+
 /**
  * Un estado de WhatsApp ya creado.
  *
@@ -63,6 +77,21 @@ export const estadosPublicados = pgTable(
     plantilla: text("plantilla").notNull(),
     /** Clave de estilo: `verde`, `papel`, `noche`… */
     estilo: text("estilo").notNull(),
+    /** Tipo de estado. `frase` es el de siempre; los demás son de la fase 2. */
+    kind: text("kind", { enum: KINDS_ESTADO })
+      .$type<KindEstado>()
+      .default("frase")
+      .notNull(),
+    /** Cuántas páginas tiene el PNG (el menú de hoy puede llevar varias). */
+    pages: integer("pages").default(1).notNull(),
+    /** Sticker, foto propia o ninguna. La foto nunca se guarda en el servidor. */
+    imageSource: text("image_source", { enum: IMAGE_SOURCES })
+      .$type<ImageSourceEstado>()
+      .default("ninguno")
+      .notNull(),
+    /** Sticker usado, si la imagen es de la biblioteca. Sin FK todavía: la
+        tabla `stickers` llega en su propio paso de la fase 2. */
+    stickerId: text("sticker_id"),
     /** La frase tal como la escribió el dueño (máx. 40 caracteres). */
     frase: text("frase").notNull(),
     /** La palabra que se resalta en la etiqueta, en mayúsculas. */

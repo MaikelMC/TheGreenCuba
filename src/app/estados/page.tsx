@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { ArrowLeft } from "lucide-react";
 
 import { EstadosCliente } from "@/app/estados/estados-cliente";
 import { usuarioDeEstados } from "@/app/estados/usuario";
 import { siteConfig } from "@/config/site";
 import { trackEvent } from "@/lib/analytics/events";
-import type { AppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
-import { businessOwners, places } from "@/lib/db/schema";
+import { places } from "@/lib/db/schema";
+import { negocioConEstados } from "@/app/estados/negocio";
 import { usoDeLaSemana } from "@/lib/estados-server";
 import { hoyCuba } from "@/lib/estados/dia";
 import {
@@ -27,7 +27,6 @@ import { funcionesDeNegocio } from "@/lib/plans-server";
 import { ocupacionDesde } from "@/lib/reservas-server";
 import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
 import type { PosterBrand } from "@/lib/poster-engine";
-import { normalizarPermisos } from "@/lib/permisos-negocio";
 import { fichaPath } from "@/lib/structured-data";
 
 /**
@@ -94,6 +93,7 @@ export default async function EstadosPage({
       reservas={datos.reservas}
       productos={datos.productos}
       v2={negocio.plantillasV2}
+      fase2={negocio.fase2}
       datosV2={negocio.plantillasV2 ? datos.v2 : undefined}
     />
   );
@@ -157,81 +157,6 @@ async function datosDelNegocio(
   } catch {
     return { reservas: null, productos: [] };
   }
-}
-
-type FilaNegocio = {
-  id: string;
-  nombre: string;
-  slug: string;
-  province: string | null;
-  logoUrl: string | null;
-  colorMarca: string | null;
-  plantillasV2: boolean;
-  /* El rol y los permisos vienen en la misma consulta del dueño o trabajador:
-     antes se preguntaban otra vez, negocio por negocio. */
-  rol?: "owner" | "manager" | "editor";
-  permisos?: string[];
-};
-
-const CAMPOS = {
-  id: places.id,
-  nombre: places.name,
-  slug: places.slug,
-  province: places.province,
-  logoUrl: places.logoUrl,
-  colorMarca: places.colorMarca,
-  plantillasV2: places.estadosPlantillasV2,
-};
-
-/**
- * El primer negocio con el servicio activo al que esta cuenta puede entrar.
- *
- * Se limita a 10 candidatos: un dueño normal tiene uno o dos, y un
- * administrador no necesita recorrer toda la base para abrir la pantalla. Si
- * en el futuro hay un selector, se hace con `?negocio=` y esta misma consulta.
- */
-async function negocioConEstados(
-  user: AppUser,
-  pedido?: string,
-): Promise<FilaNegocio | null> {
-  const esAdmin = user.role === "admin";
-  const filas = esAdmin
-    ? await db
-        .select(CAMPOS)
-        .from(places)
-        .where(
-          and(
-            eq(places.estadosWhatsappActivo, true),
-            pedido ? eq(places.id, pedido) : undefined,
-          ),
-        )
-        .orderBy(asc(places.name))
-        .limit(10)
-    : await db
-        .select({
-          ...CAMPOS,
-          rol: businessOwners.role,
-          permisos: businessOwners.permissions,
-        })
-        .from(businessOwners)
-        .innerJoin(places, eq(places.id, businessOwners.placeId))
-        .where(
-          and(
-            eq(businessOwners.userId, user.id),
-            eq(places.estadosWhatsappActivo, true),
-            pedido ? eq(places.id, pedido) : undefined,
-          ),
-        )
-        .orderBy(asc(places.name))
-        .limit(10);
-
-  for (const fila of filas as FilaNegocio[]) {
-    if (esAdmin) return fila;
-    if (fila.rol === "owner") return fila;
-    if (normalizarPermisos(fila.permisos).includes("estados")) return fila;
-  }
-
-  return null;
 }
 
 /**

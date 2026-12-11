@@ -72,6 +72,10 @@ export interface UserPlaceMenuItem {
   currency: string;
   /** Chapita del producto («Popular», «Nuevo», «2x1»). Vacío = sin chapita. */
   tag?: string;
+  /** Etiqueta de variante de la fila del menú de hoy («Q. BLANCO»). */
+  variante?: string;
+  /** «DE LA CASA» en el menú de hoy. */
+  especialidad?: boolean;
   /**
    * Familia del producto: «Entrantes», «Bebidas», «Servicios». Texto libre, no
    * una clave foránea — es lo que el dueño escribe en su panel para agrupar su

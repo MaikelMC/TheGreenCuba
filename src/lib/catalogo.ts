@@ -74,6 +74,8 @@ export function aGuardar(menu: UserPlaceMenuItem[]): UserPlaceMenuItem[] {
        producto para decir lo que ya dice su ausencia. */
     oculto: item.oculto ? true : undefined,
     admiteAgregos: item.admiteAgregos ? true : undefined,
+    especialidad: item.especialidad ? true : undefined,
+    variante: item.variante?.trim() || undefined,
   }));
 }
 
@@ -100,6 +102,8 @@ export const CAMPOS_PANEL: ReadonlySet<string> = new Set([
   "importacionId",
   "oculto",
   "admiteAgregos",
+  "especialidad",
+  "variante",
 ]);
 
 /**
