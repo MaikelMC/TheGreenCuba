@@ -1,23 +1,343 @@
 /**
- * El vocabulario de la ficha: tipo principal, módulos y los datos de forma que
- * el panel escribe y la ficha pinta.
+ * La clasificación de un negocio y el vocabulario de su ficha.
  *
- * Módulo puro a propósito —lo leen el schema de la base, el servidor, el
- * navegador y las pruebas— y sin dependencias para que pueda importarse desde
- * cualquier capa sin arrastrar React ni Drizzle.
+ * **Única fuente de tipos y de claves de categoría.** Nadie más define tipos:
+ * el alta, el panel, el admin, la ficha, /servicios y el buscador importan de
+ * aquí. Módulo puro a propósito —lo leen el schema, el servidor, el navegador
+ * y las pruebas— y sin dependencias.
  *
- * **Tipo principal y módulos son cosas distintas.** El tipo es de qué va el
- * negocio y solo siembra valores por defecto; los módulos son los bloques que
- * la ficha enciende uno a uno. Así una cafetería con reparto (`local` +
- * `domicilio`) no necesita un tipo compuesto que no existe en la vida real.
+ * **Tipo y categoría son cosas distintas.**
+ * - El **tipo** dice cómo vende el negocio: decide la plantilla de la ficha
+ *   (su arquetipo), los módulos del panel, el pack de servicios y el `@type`
+ *   de schema.org.
+ * - La **categoría** dice dónde lo encuentra la gente: chips del mapa,
+ *   filtros, búsqueda y páginas por categoría. Cada negocio tiene una
+ *   principal —la de su tipo, salvo en «otro»— y, si quiere, una secundaria
+ *   para una segunda línea de negocio real.
  *
- * **Tipos y familias.** Hay 16 tipos específicos. Cada uno pertenece a una de
- * las 4 familias (`FamiliaNegocio`), que son los valores que gobiernan el
- * comportamiento heredado: vista del catálogo, módulos sugeridos, acciones por
- * defecto y atributos. Usa `familiaDe(tipo)` para obtener la familia.
+ * Validación y capacidades derivadas viven en `./clasificacion.ts`.
  */
 
-/* ── Familias (los 4 valores viejos, ahora como agrupación de comportamiento) */
+/* ── Categorías ─────────────────────────────────────────────────────────────
+   Las claves son los `slug` de la tabla `categories`, con guion, porque son
+   las que ya salen en las URLs (`/lugares/comida-a-domicilio`). No cambian
+   nunca una vez creadas: nombre, icono, orden y visibilidad se editan en el
+   admin; la clave no. El orden de esta lista es el orden inicial del admin:
+   el de los tipos, y al final las que hoy no tienen negocios y «otro». */
+
+export const CATEGORIAS = [
+  "comida-a-domicilio",
+  "cafeteria",
+  "restaurante",
+  "bar",
+  "vida-nocturna",
+  "belleza",
+  "tienda",
+  "servicio",
+  "hospedaje",
+  "cultura",
+  "naturaleza",
+  "playa",
+  "otro",
+] as const;
+
+export type Categoria = (typeof CATEGORIAS)[number];
+
+export function esCategoria(value: unknown): value is Categoria {
+  return (
+    typeof value === "string" &&
+    (CATEGORIAS as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Claves que dejaron de existir y a cuál se fueron. Las leen la migración, las
+ * redirecciones 301 y quien reciba un enlace guardado con la clave vieja.
+ */
+export const CATEGORIAS_FUSIONADAS: Readonly<Record<string, Categoria>> = {
+  mercado: "tienda",
+  discoteca: "vida-nocturna",
+};
+
+/** La clave vigente para una clave cualquiera, vieja o nueva. `null` si no existe. */
+export function categoriaVigente(clave: string | null | undefined): Categoria | null {
+  if (!clave) return null;
+  const actual = CATEGORIAS_FUSIONADAS[clave] ?? clave;
+  return esCategoria(actual) ? actual : null;
+}
+
+/* ── Arquetipos: las 7 plantillas de ficha ─────────────────────────────── */
+
+export const ARQUETIPOS = [
+  "pedir_comida",
+  "comer_local",
+  "comprar",
+  "cita",
+  "presupuesto",
+  "plan",
+  "basica",
+] as const;
+
+export type Arquetipo = (typeof ARQUETIPOS)[number];
+
+/** Las pestañas que puede tener una ficha. La clave es la que va en `?pestana=`. */
+export type Pestana =
+  | "todo"
+  | "menu"
+  | "carta"
+  | "productos"
+  | "servicios"
+  | "precios"
+  | "trabajos"
+  | "ambiente"
+  | "fotos"
+  | "resenas"
+  | "info";
+
+/** Los bloques de la pestaña «Todo». Ver la biblioteca de la fase 3. */
+export type Bloque =
+  | "TiraClave"
+  | "Destacados"
+  | "EspecialDeHoy"
+  | "EstaNoche"
+  | "Atributos"
+  | "AntesDeIr"
+  | "ComoComprar"
+  | "Novedades"
+  | "QueReparamos"
+  | "PreciosOrientativos"
+  | "AntesDespues"
+  | "ServiciosDestacados"
+  | "TrabajosRealizados"
+  | "CartaTexto"
+  | "LoQueOfrecemos"
+  | "TarjetaSellos"
+  | "Resumen"
+  | "MosaicoFotos"
+  | "Resenas";
+
+export type Accion =
+  | "pedir"
+  | "reservar"
+  | "productos"
+  | "pedir_cita"
+  | "presupuesto"
+  | "whatsapp"
+  | "llamar"
+  | "como_llegar";
+
+export interface RecetaArquetipo {
+  /** Pestañas en orden. */
+  pestanas: readonly Pestana[];
+  /** Bloques de «Todo», en orden. Un bloque sin datos no se pinta. */
+  bloques: readonly Bloque[];
+  /** Los dos botones de la cabecera; el tercero siempre es «⋯». */
+  accionPrincipal: Accion;
+  accionSecundaria: Accion;
+  /** Nombre del catálogo en la pestaña y en los encabezados. `null` = sin catálogo. */
+  catalogo: string | null;
+}
+
+export const RECETAS: Readonly<Record<Arquetipo, RecetaArquetipo>> = {
+  pedir_comida: {
+    pestanas: ["todo", "menu", "fotos", "resenas", "info"],
+    bloques: ["TiraClave", "Destacados", "TarjetaSellos", "Resumen", "MosaicoFotos", "Resenas"],
+    accionPrincipal: "pedir",
+    accionSecundaria: "whatsapp",
+    catalogo: "Menú",
+  },
+  comer_local: {
+    pestanas: ["todo", "carta", "fotos", "resenas", "info"],
+    bloques: ["EspecialDeHoy", "Atributos", "MosaicoFotos", "CartaTexto", "Resumen", "Resenas"],
+    accionPrincipal: "reservar",
+    accionSecundaria: "como_llegar",
+    catalogo: "Carta",
+  },
+  comprar: {
+    pestanas: ["todo", "productos", "fotos", "resenas", "info"],
+    bloques: ["ComoComprar", "Novedades", "Resumen", "MosaicoFotos", "Resenas"],
+    accionPrincipal: "productos",
+    accionSecundaria: "whatsapp",
+    catalogo: "Productos",
+  },
+  cita: {
+    pestanas: ["todo", "servicios", "trabajos", "resenas", "info"],
+    bloques: ["TiraClave", "ServiciosDestacados", "TrabajosRealizados", "TarjetaSellos", "Resumen", "Resenas"],
+    accionPrincipal: "pedir_cita",
+    accionSecundaria: "whatsapp",
+    catalogo: "Servicios",
+  },
+  presupuesto: {
+    pestanas: ["todo", "precios", "trabajos", "resenas", "info"],
+    bloques: ["QueReparamos", "TiraClave", "PreciosOrientativos", "AntesDespues", "Resumen", "Resenas"],
+    accionPrincipal: "presupuesto",
+    accionSecundaria: "llamar",
+    catalogo: "Precios",
+  },
+  plan: {
+    pestanas: ["todo", "carta", "ambiente", "resenas", "info"],
+    bloques: ["EstaNoche", "AntesDeIr", "MosaicoFotos", "CartaTexto", "Resumen", "Resenas"],
+    accionPrincipal: "reservar",
+    accionSecundaria: "como_llegar",
+    catalogo: "Carta",
+  },
+  basica: {
+    pestanas: ["todo", "fotos", "resenas", "info"],
+    bloques: ["LoQueOfrecemos", "Resumen", "MosaicoFotos", "Resenas"],
+    accionPrincipal: "whatsapp",
+    accionSecundaria: "llamar",
+    catalogo: null,
+  },
+};
+
+/* ── Tipos ──────────────────────────────────────────────────────────────── */
+
+export const TIPOS_NEGOCIO = [
+  "comida_domicilio",
+  "cafeteria",
+  "restaurante",
+  "bar",
+  "vida_nocturna",
+  "belleza",
+  "mipyme",
+  "ropa",
+  "servicio_tecnico",
+  "otro",
+] as const;
+
+export type TipoNegocio = (typeof TIPOS_NEGOCIO)[number];
+
+export interface ConfigTipo {
+  /** Nombre para el dueño. */
+  label: string;
+  /** Una línea de ejemplo para «¿Cómo vendes?» en el alta. */
+  ejemplo: string;
+  /** Icono de Lucide. */
+  icono: string;
+  arquetipo: Arquetipo;
+  /** La principal del tipo. `null` = la elige el negocio («otro»). */
+  categoria: Categoria | null;
+  /** Secundarias permitidas. `"todas"` = cualquiera distinta de la principal. */
+  secundarias: readonly Categoria[] | "todas";
+  /** `@type` de schema.org. */
+  schema: string;
+}
+
+export const TIPOS: Readonly<Record<TipoNegocio, ConfigTipo>> = {
+  comida_domicilio: {
+    label: "Comida a domicilio",
+    ejemplo: "Cocinas y llevas los pedidos a casa.",
+    icono: "Bike",
+    arquetipo: "pedir_comida",
+    categoria: "comida-a-domicilio",
+    secundarias: ["restaurante", "cafeteria"],
+    schema: "Restaurant",
+  },
+  cafeteria: {
+    label: "Cafetería",
+    ejemplo: "Café, jugos y algo de picar en el local.",
+    icono: "Coffee",
+    arquetipo: "comer_local",
+    categoria: "cafeteria",
+    secundarias: ["comida-a-domicilio", "bar"],
+    schema: "CafeOrCoffeeShop",
+  },
+  restaurante: {
+    label: "Restaurante o paladar",
+    ejemplo: "La gente se sienta a comer y pide de la carta.",
+    icono: "UtensilsCrossed",
+    arquetipo: "comer_local",
+    categoria: "restaurante",
+    secundarias: ["comida-a-domicilio", "bar"],
+    schema: "Restaurant",
+  },
+  bar: {
+    label: "Bar",
+    ejemplo: "Tragos, cerveza y música para quedarse.",
+    icono: "Wine",
+    arquetipo: "comer_local",
+    categoria: "bar",
+    secundarias: ["vida-nocturna", "restaurante"],
+    schema: "BarOrPub",
+  },
+  vida_nocturna: {
+    label: "Discoteca o vida nocturna",
+    ejemplo: "Abres de noche, con entrada, música y reservas de mesa.",
+    icono: "Music",
+    arquetipo: "plan",
+    categoria: "vida-nocturna",
+    secundarias: ["bar"],
+    schema: "NightClub",
+  },
+  belleza: {
+    label: "Belleza y cuidado personal",
+    ejemplo: "Barbería, peluquería, uñas o pestañas, con o sin cita.",
+    icono: "Scissors",
+    arquetipo: "cita",
+    categoria: "belleza",
+    secundarias: [],
+    schema: "BeautySalon",
+  },
+  mipyme: {
+    label: "Tienda o mipyme",
+    ejemplo: "Vendes productos: alimentos, aseo, lo que tengas en estante.",
+    icono: "Store",
+    arquetipo: "comprar",
+    categoria: "tienda",
+    secundarias: [],
+    schema: "Store",
+  },
+  ropa: {
+    label: "Tienda de ropa",
+    ejemplo: "Ropa, zapatos o accesorios, con tallas y colores.",
+    icono: "Shirt",
+    arquetipo: "comprar",
+    categoria: "tienda",
+    secundarias: [],
+    schema: "ClothingStore",
+  },
+  servicio_tecnico: {
+    label: "Reparaciones y servicio técnico",
+    ejemplo: "Arreglas móviles, equipos o electrodomésticos.",
+    icono: "Wrench",
+    arquetipo: "presupuesto",
+    categoria: "servicio",
+    secundarias: [],
+    schema: "LocalBusiness",
+  },
+  otro: {
+    label: "Otro",
+    ejemplo: "Lo tuyo no encaja en ninguno de los anteriores.",
+    icono: "Briefcase",
+    arquetipo: "basica",
+    categoria: null,
+    secundarias: "todas",
+    schema: "LocalBusiness",
+  },
+};
+
+/** Nombre del tipo para el dueño, el panel y la administración. */
+export const TIPO_NEGOCIO_LABEL: Readonly<Record<TipoNegocio, string>> =
+  Object.fromEntries(
+    TIPOS_NEGOCIO.map((tipo) => [tipo, TIPOS[tipo].label]),
+  ) as Record<TipoNegocio, string>;
+
+/** Valida en la frontera lo que llega por HTTP. */
+export function esTipoNegocio(value: unknown): value is TipoNegocio {
+  return (
+    typeof value === "string" &&
+    (TIPOS_NEGOCIO as readonly string[]).includes(value)
+  );
+}
+
+/** La plantilla de ficha del tipo. Sin tipo, la básica. */
+export function arquetipoDe(tipo: TipoNegocio | null | undefined): Arquetipo {
+  return tipo ? TIPOS[tipo].arquetipo : "basica";
+}
+
+/* ── Familias (comportamiento heredado) ────────────────────────────────────
+   ponytail: puente mientras la ficha, el catálogo y los atributos sigan
+   preguntando por familia. Se borra en la fase 3, cuando lean `arquetipoDe`. */
 
 export const FAMILIAS_NEGOCIO = [
   "comida_domicilio",
@@ -28,120 +348,21 @@ export const FAMILIAS_NEGOCIO = [
 
 export type FamiliaNegocio = (typeof FAMILIAS_NEGOCIO)[number];
 
-/* ── Los 15 tipos específicos más «otro» = 16 en total ────────────────────── */
-
-export const TIPOS_NEGOCIO = [
-  "mipyme",
-  "cafeteria",
-  "restaurante",
-  "comida_domicilio",
-  "dulceria",
-  "bar",
-  "belleza",
-  "hospedaje",
-  "servicio_tecnico",
-  "taller",
-  "ropa",
-  "ferreteria",
-  "clases",
-  "transporte",
-  "eventos",
-  "otro",
-] as const;
-
-export type TipoNegocio = (typeof TIPOS_NEGOCIO)[number];
-
-/** Mapeo de tipo a familia. Governa vista del catálogo, módulos y acciones. */
-const FAMILIA_DE: Record<TipoNegocio, FamiliaNegocio> = {
-  mipyme:           "tienda_mipyme",
-  cafeteria:        "cafeteria_restaurante",
-  restaurante:      "cafeteria_restaurante",
-  comida_domicilio: "comida_domicilio",
-  dulceria:         "comida_domicilio",
-  bar:              "cafeteria_restaurante",
-  belleza:          "servicios",
-  hospedaje:        "servicios",
-  servicio_tecnico: "servicios",
-  taller:           "servicios",
-  ropa:             "tienda_mipyme",
-  ferreteria:       "tienda_mipyme",
-  clases:           "servicios",
-  transporte:       "servicios",
-  eventos:          "servicios",
-  otro:             "servicios",
+const FAMILIA_DE_ARQUETIPO: Record<Arquetipo, FamiliaNegocio> = {
+  pedir_comida: "comida_domicilio",
+  comer_local: "cafeteria_restaurante",
+  plan: "cafeteria_restaurante",
+  comprar: "tienda_mipyme",
+  cita: "servicios",
+  presupuesto: "servicios",
+  basica: "servicios",
 };
 
 export function familiaDe(tipo: TipoNegocio): FamiliaNegocio {
-  return FAMILIA_DE[tipo];
+  return FAMILIA_DE_ARQUETIPO[arquetipoDe(tipo)];
 }
 
-/** Nombre completo del tipo, para el panel y la administración. */
-export const TIPO_NEGOCIO_LABEL: Record<TipoNegocio, string> = {
-  mipyme:           "Mipyme de alimentos y productos varios",
-  cafeteria:        "Cafetería",
-  restaurante:      "Restaurante o paladar",
-  comida_domicilio: "Comida a domicilio",
-  dulceria:         "Dulcería, panadería o repostería",
-  bar:              "Bar o club",
-  belleza:          "Barbería, peluquería o salón de belleza",
-  hospedaje:        "Renta de habitaciones u hostal",
-  servicio_tecnico: "Servicios técnicos",
-  taller:           "Taller mecánico o ponchera",
-  ropa:             "Tienda de ropa, calzado o accesorios",
-  ferreteria:       "Ferretería o materiales",
-  clases:           "Gimnasio, academia o clases",
-  transporte:       "Transporte, mensajería o taxis",
-  eventos:          "Fotografía, eventos y decoración",
-  otro:             "Otro negocio o servicio",
-};
-
-/** Nombre corto para las celdas de la cuadrícula de elección de tipo. */
-export const TIPO_NEGOCIO_CORTO: Record<TipoNegocio, string> = {
-  mipyme:           "Mipyme",
-  cafeteria:        "Cafetería",
-  restaurante:      "Restaurante",
-  comida_domicilio: "Comida a domicilio",
-  dulceria:         "Dulcería",
-  bar:              "Bar o club",
-  belleza:          "Barbería o salón",
-  hospedaje:        "Hostal",
-  servicio_tecnico: "Servicios técnicos",
-  taller:           "Taller",
-  ropa:             "Tienda de ropa",
-  ferreteria:       "Ferretería",
-  clases:           "Clases o gimnasio",
-  transporte:       "Transporte",
-  eventos:          "Fotografía o eventos",
-  otro:             "Otro",
-};
-
-/** Nombre del icono de Lucide para cada tipo. */
-export const TIPO_NEGOCIO_ICONO: Record<TipoNegocio, string> = {
-  mipyme:           "Store",
-  cafeteria:        "Coffee",
-  restaurante:      "UtensilsCrossed",
-  comida_domicilio: "Bike",
-  dulceria:         "CakeSlice",
-  bar:              "Wine",
-  belleza:          "Scissors",
-  hospedaje:        "BedDouble",
-  servicio_tecnico: "Wrench",
-  taller:           "Car",
-  ropa:             "Shirt",
-  ferreteria:       "Hammer",
-  clases:           "Dumbbell",
-  transporte:       "Truck",
-  eventos:          "Camera",
-  otro:             "Briefcase",
-};
-
-/** Valida en la frontera lo que llega por HTTP. */
-export function esTipoNegocio(value: unknown): value is TipoNegocio {
-  return (
-    typeof value === "string" &&
-    (TIPOS_NEGOCIO as readonly string[]).includes(value)
-  );
-}
+/* ── Módulos de la ficha ─────────────────────────────────────────────────── */
 
 /** Los bloques que puede encender una ficha. */
 export const MODULOS_FICHA = ["domicilio", "local", "tienda", "servicios"] as const;
