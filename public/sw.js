@@ -165,6 +165,8 @@ const PRECACHE_URLS = [
      las dos familias, servidas desde `/fonts/`. */
   "/fonts/space-grotesk.woff2",
   "/fonts/plus-jakarta-sans.woff2",
+  "/fonts/inter.woff2",
+  "/fonts/fraunces.woff2",
   /* Mapa: estilo y sprite. Las fuentes del mapa (Noto Sans) se cachean en la
      primera carga por la misma ruta que el estilo —/mapa/ cae en STATIC_CACHE—;
      solo los rangos básicos se precachean aquí para que el texto de los mapas

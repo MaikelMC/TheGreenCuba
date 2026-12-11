@@ -19,10 +19,21 @@ export const RUTA_FUENTE_TEXTO = "/fonts/plus-jakarta-sans.woff2";
 /** Inter, solo para las plantillas v2: la v1 no la descarga. */
 export const RUTA_FUENTE_INTER = "/fonts/inter.woff2";
 export const FAMILIA_INTER = "LV Poster Inter";
+/** La tipografía de títulos de la fase 2 (referencias del menú). */
+export const RUTA_FUENTE_FRAUNCES = "/fonts/fraunces.woff2";
+export const FAMILIA_FRAUNCES = "LV Poster Fraunces";
+
+export type TipografiaPoster = "fraunces" | "inter" | "serif";
+
+/** La familia real de cada opción; «serif» cae a Fraunces, que es la única con remates. */
+export function familiaTitulo(tipografia: TipografiaPoster): string {
+  return tipografia === "inter" ? FAMILIA_INTER : FAMILIA_FRAUNCES;
+}
 
 /** Una sola carga por pestaña. Si falla, se puede reintentar en la siguiente. */
 let carga: Promise<void> | null = null;
 let cargaInter: Promise<void> | null = null;
+let cargaFraunces: Promise<void> | null = null;
 
 export function cargarFuentesPoster(v2 = false): Promise<void> {
   if (typeof document === "undefined" || typeof FontFace === "undefined") {
@@ -32,6 +43,37 @@ export function cargarFuentesPoster(v2 = false): Promise<void> {
      la de la v1 y necesita las de siempre. */
   if (v2) return Promise.all([cargarBase(), cargarInter()]).then(() => {});
   return cargarBase();
+}
+
+/**
+ * Las fuentes del menú: Inter para el cuerpo y Fraunces para los títulos. Se
+ * piden juntas antes de dibujar; si Fraunces falla, los títulos caen a Inter y
+ * el PNG sigue saliendo.
+ */
+export function cargarFuentesMenu(): Promise<void> {
+  if (typeof document === "undefined" || typeof FontFace === "undefined") {
+    return Promise.resolve();
+  }
+  return Promise.all([cargarBase(), cargarInter(), cargarFraunces()]).then(
+    () => {},
+  );
+}
+
+function cargarFraunces(): Promise<void> {
+  if (cargaFraunces) return cargaFraunces;
+  cargaFraunces = new FontFace(
+    FAMILIA_FRAUNCES,
+    `url(${RUTA_FUENTE_FRAUNCES})`,
+    { weight: "700 900", display: "block" },
+  )
+    .load()
+    .then((f) => {
+      document.fonts.add(f);
+    })
+    .catch(() => {
+      cargaFraunces = null;
+    });
+  return cargaFraunces;
 }
 
 /**

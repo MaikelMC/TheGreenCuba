@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Palette, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Palette,
+  Sparkles,
+  UtensilsCrossed,
+} from "lucide-react";
 
 import { ChipsFrase } from "@/components/estados/chips-frase";
 import { AvisoLimite, EtiquetaLimite } from "@/components/estados/etiqueta-limite";
@@ -213,6 +219,31 @@ export function PantallaFrase({
 
       <main className="relative mx-auto mt-5 max-w-[420px]">
         <AvisoLimite usadas={usadas} tope={tope} />
+
+        {fase2 && (
+          <Link
+            href={`/estados/menu?negocio=${encodeURIComponent(placeId)}`}
+            className={cn(
+              "mt-4 flex min-h-[64px] items-center gap-3 p-4 transition-colors hover:border-estado-accion",
+              SUPERFICIE,
+              FOCO,
+            )}
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-estado-verde-suave text-estado-accion">
+              <UtensilsCrossed size={19} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-lv-display text-[14px] font-bold">
+                Menú de hoy
+              </span>
+              <span className="block text-[12px] text-estado-tinta-suave">
+                Tus productos disponibles, con precios y en varias páginas si
+                hace falta.
+              </span>
+            </span>
+            <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
+          </Link>
+        )}
 
         <section className={cn("mt-4 p-4", SUPERFICIE)}>
           <div className="flex items-center justify-between gap-3">

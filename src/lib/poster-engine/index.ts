@@ -19,7 +19,9 @@ import { dibujarRemesas } from "./plantillas/remesas";
 import { dibujarTurnos } from "./plantillas/turnos";
 import { PLANTILLAS_V2, renderizarV2 } from "./v2";
 
-export { cargarFuentesPoster } from "./fuentes";
+export { cargarFuentesMenu, cargarFuentesPoster } from "./fuentes";
+export { renderizarMenuPagina } from "./v2/menu";
+export type { MenuPaginaInput } from "./v2/menu";
 export { estiloPoster } from "./estilos";
 export { MEDIDAS } from "./medidas";
 export { POSTER_ALTO, POSTER_ANCHO } from "./tipos";

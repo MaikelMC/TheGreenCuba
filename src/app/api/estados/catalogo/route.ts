@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import { eq } from "drizzle-orm";
+
+import { accesoNegocio, respuestaSinAcceso } from "@/lib/admin-server";
+import { getAppUser } from "@/lib/auth/user";
+import { db } from "@/lib/db";
+import { places } from "@/lib/db/schema";
+import { estaAgotado } from "@/lib/disponibilidad";
+import { fase2Activa, leerMarca } from "@/lib/estados/marca-server";
+import type { ProductoMenu } from "@/lib/estados/menu";
+
+/**
+ * El catálogo del negocio para el menú de hoy.
+ *
+ * Devuelve **todos** los productos visibles, con `disponible` ya resuelto en el
+ * servidor: el cliente no decide qué se agotó. La marca aporta las
+ * descripciones cortas de las categorías y el horario del pie.
+ *
+ * La sesión manda: el `placeId` es solo la puerta; un trabajador necesita el
+ * permiso `estados`, y sin `estados_fase2` no se sirve nada.
+ */
+export async function GET(req: NextRequest) {
+  const placeId = new URL(req.url).searchParams.get("placeId")?.trim() ?? "";
+  if (!placeId) {
+    return NextResponse.json({ error: "Falta placeId" }, { status: 400 });
+  }
+
+  const user = await getAppUser();
+  if (!user) return await respuestaSinAcceso();
+
+  const acceso = await accesoNegocio(user, placeId);
+  if (!acceso) return await respuestaSinAcceso();
+  if (!acceso.esDueno && !acceso.permisos.includes("estados")) {
+    return await respuestaSinAcceso();
+  }
+  if (!(await fase2Activa(placeId))) {
+    return NextResponse.json(
+      { error: "La fase 2 de los estados no está activa para este negocio." },
+      { status: 403 },
+    );
+  }
+
+  const [fila] = await db
+    .select({
+      menu: places.menu,
+      tasaUsdCup: places.tasaUsdCup,
+      tasaActiva: places.tasaActiva,
+      whatsapp: places.whatsapp,
+      phone: places.phone,
+    })
+    .from(places)
+    .where(eq(places.id, placeId))
+    .limit(1);
+  if (!fila) {
+    return NextResponse.json(
+      { error: "Negocio no encontrado" },
+      { status: 404 },
+    );
+  }
+
+  const marca = await leerMarca(placeId);
+  const ahora = Date.now();
+  const productos: ProductoMenu[] = (fila.menu ?? [])
+    .filter((p) => !p.oculto && p.name.trim())
+    .map((p, i) => ({
+      id: p.id ?? `menu-${i}`,
+      nombre: p.name.trim(),
+      categoria: p.category?.trim() || null,
+      variante: p.variante?.trim() || null,
+      precio: p.price,
+      moneda: (p.currency || "CUP").toUpperCase(),
+      especialidad: Boolean(p.especialidad),
+      disponible: !estaAgotado(p, ahora),
+    }));
+
+  const tasa =
+    fila.tasaActiva && fila.tasaUsdCup && fila.tasaUsdCup > 0
+      ? fila.tasaUsdCup
+      : null;
+
+  return NextResponse.json(
+    {
+      productos,
+      descripciones: marca?.marca.categorias ?? {},
+      tasa,
+      telefono: (fila.whatsapp ?? fila.phone ?? "").trim(),
+      horario: marca?.marca.horario ?? "",
+      negocio: marca?.ficha.nombre ?? "",
+    },
+    { headers: { "Cache-Control": "private, no-store" } },
+  );
+}
