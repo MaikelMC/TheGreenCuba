@@ -41,6 +41,7 @@ import {
   type FidelidadConfig,
 } from "@/lib/fidelidad";
 import type { Monto } from "@/lib/ficha/entrega";
+import type { TipoNegocio } from "@/lib/ficha/tipos";
 import type { LineaPedido } from "@/lib/pedido";
 import { totalDePedido } from "@/lib/pedido";
 import { tieneFuncion } from "@/lib/plans-server";
@@ -1196,6 +1197,7 @@ export async function negocioPublico(placeId: string): Promise<{
   nombre: string;
   slug: string;
   logoUrl: string | null;
+  tipo: TipoNegocio | null;
 } | null> {
   const [fila] = await db
     .select({
@@ -1203,6 +1205,7 @@ export async function negocioPublico(placeId: string): Promise<{
       nombre: places.name,
       slug: places.slug,
       logoUrl: places.logoUrl,
+      tipo: places.tipoNegocio,
     })
     .from(places)
     .where(eq(places.id, placeId))

@@ -147,3 +147,139 @@ Todo sale de tablas que ya se llenan, así que no hace falta «Contamos desde…
 3. **Color compartido:** al elegir el color de la tarjeta también cambian la portada sin fotos y «Tu marca» de los estados. ¿Correcto?
 4. **Lector de QR:** no hay ninguno. Para la fase 4 la opción por defecto es escribir el número o el código. ¿Añado un lector
    (`BarcodeDetector` nativo donde exista, sin dependencia)?
+
+### Respuestas (2026-12-11)
+
+1. SellosDueno: **espera**.
+2. Mapeo de tipos: **correcto**.
+3. Color compartido: **no**. El color **solo afecta a la tarjeta** → columna propia, no `color_marca`.
+   Esto sustituye los puntos 1 y 4 del plan de arriba.
+4. Lector de QR: **se decide al terminar las fases anteriores**.
+
+---
+
+## Sesión 1 · Fases 1 y 2 — Hechas
+
+### Fase 1 — Datos
+
+**Migración** `src/lib/db/migrations/0080_remarkable_tyger_tiger.sql`. Solo añade:
+
+- `places.tarjeta_apariencia jsonb`
+- `clientes_frecuentes.codigo text`
+- el índice único `clientes_frecuentes_place_codigo_idx (place_id, codigo)`
+
+**No está aplicada:** hace falta el túnel y `npm run db:migrate`. Para revertirla:
+
+```sql
+DROP INDEX IF EXISTS "clientes_frecuentes_place_codigo_idx";
+ALTER TABLE "clientes_frecuentes" DROP COLUMN IF EXISTS "codigo";
+ALTER TABLE "places" DROP COLUMN IF EXISTS "tarjeta_apariencia";
+```
+
+**Color de la tarjeta.** `places.tarjeta_apariencia` (`src/lib/tarjeta-apariencia.ts`) guarda:
+
+- `color`;
+- las variantes calculadas `claro` y `oscuro` (`{ fondo, texto }`);
+- `anterior` y `cambiadoEn`, para deshacer durante 7 días;
+- `sello`;
+- `logo: { url, colores }`, la caché de los colores del logo.
+
+`color_marca` **no se toca**.
+
+**Módulo genérico `src/lib/marca/`:**
+
+- `color.ts`:
+  - funciones de contraste, movidas desde `poster-engine/estilos.ts`, que las reexporta (sus importadores no cambian);
+  - `varianteSobre` y `coloresDeMarca`: texto a 4,5:1 y bloque a 3:1 contra la página, en claro y en oscuro;
+  - `PALETA_SUGERIDA`;
+  - `coloresDominantes`, para los colores del logo.
+- `logo-server.ts` (`coloresDelLogo`): usa sharp, ya instalado, y la descarga del bucket que ya existía
+  (`leerLogoDelBucket`, ahora exportada desde `icono-pwa.ts`).
+
+**Sello y reglas por tipo** en `src/lib/tarjeta-tipos.ts`:
+
+- los 16 tipos se agrupan en 6 grupos;
+- servicio técnico no tiene tarjeta: el `PATCH` de `fidelidad` no deja activarla;
+- el sello elegido solo vale si es de su tipo, y si no se usa el del tipo;
+- `reglasPorDefecto` es la tarjeta con la que arranca el editor cuando aún no hay ninguna.
+
+**Plantillas de premio** (`PLANTILLAS_PREMIO` y `sigueUnaPlantilla` en `src/lib/fidelidad.ts`):
+
+- el editor marca con «Revisa este texto» los premios que no siguen ninguna;
+- los premios escritos no se cambian;
+- **pendiente para la fase 4:** cambiar a una plantilla con un toque, usando productos del catálogo.
+
+**Frase única** (`fraseTarjeta` y `paraTuPremio`): «Te faltan 2 para tu bambina gratis».
+
+**Código del cliente** en `src/lib/codigo-cliente.ts`:
+
+- 4 cifras con `crypto.getRandomValues`, únicas por negocio;
+- el prefijo sale del nombre (`PQ · 4838`) y el QR lleva `PQ4838`;
+- `leerCodigo` acepta lo que se escriba o se escanee.
+
+La columna se rellena **al asignarse por primera vez** (fase 3), no en la migración. Las funciones de servidor que lo asignan y lo
+resuelven se escriben en las fases 3 y 4, donde se usan.
+
+**Canje:** se reutiliza `canjearMeta`. La prueba de canje sin duplicados ya existía (`fidelidad.test.ts`).
+
+### Fase 2 — «Cómo se ve tu tarjeta»
+
+- **API** `src/app/api/places/[id]/fidelidad/apariencia/route.ts`:
+  - `GET` (equipo): lee la apariencia y, si el logo cambió, saca sus colores y los guarda;
+  - `PATCH` (`ficha` + función del plan): `{ color?, sello? }` o `{ deshacer: true }`.
+  - El servidor rechaza un color que no se lee en modo claro.
+  - Toda la lógica de servidor está en `src/lib/tarjeta-apariencia-server.ts`, con transacción y fila bloqueada.
+- **Panel:** `src/components/business/apariencia-tarjeta.tsx`, en «Ajustes de la tarjeta», debajo del editor. Tiene:
+  - vista previa con interruptor Modo claro / Modo oscuro;
+  - el selector de color y el sello del tipo;
+  - «Guardar»: «Listo. Tus clientes ya ven tu tarjeta con este color.»;
+  - «Volver al color anterior» durante 7 días;
+  - el aviso «Elige el color de tu tarjeta…» si aún no hay color.
+  - Solo carga al abrir Ajustes.
+- **Selector reutilizable:** `src/components/marca/selector-color.tsx`.
+- **Cara de la tarjeta reutilizable:** `src/components/tarjeta/cara-tarjeta.tsx` e `icono-sello.tsx`.
+- **Sin color elegido:** se usa el primero del logo y, sin logo, el verde de La Verde (`aparienciaEfectiva`).
+
+### Decisiones mías
+
+- **Interruptor en vez de dos tarjetas lado a lado:** a 360 px no caben dos tarjetas legibles.
+- **El color sin ajustar no se guarda.** El panel propone el ajustado («Sí, usar este») y «Guardar» no se activa hasta aceptarlo.
+  El modo oscuro se ajusta solo, sin preguntar.
+- **Colores del logo:** se calculan al abrir Ajustes y se guardan. La tarjeta del cliente (fase 3) solo leerá la caché y nunca bajará el logo.
+- **`SellosTipos` usa dos colores** (fondo y acento). El prompt pide uno solo: se usa uno.
+
+### Verificación
+
+- `npm run typecheck`: limpio.
+- `npm test`: 824 de 830. Fallan 6, todas de planes y packs (`plans.test.ts`, `servicios-catalogo.test.ts`, `catalogo-reglas.test.ts`):
+  - comparan los packs con `estados_whatsapp` y `estados_ilimitados`;
+  - **son ajenas a este cambio:** esos archivos no importan nada de lo tocado.
+- Pruebas nuevas, las 37 en verde:
+  - `marca/color.test.ts`: contraste, ajuste y logo transparente, sin logo o monocromo;
+  - `tarjeta-tipos.test.ts`: reglas, sellos, plantillas y frases;
+  - `codigo-cliente.test.ts`;
+  - `tarjeta-apariencia.test.ts`: guardar, deshacer y rechazo del ilegible.
+
+### Prueba manual (sesión 1)
+
+- [ ] Aplicar la migración (`npm run db:migrate` con el túnel levantado).
+- [ ] Panel → Clientes frecuentes → Ajustes de la tarjeta: aparece «Cómo se ve tu tarjeta» con la vista previa.
+- [ ] En PQTT salen los colores del logo en «Sacados de tu logo».
+- [ ] Elegir un amarillo claro (`#FDE047`):
+  - aparece «Lo oscurecimos un poco…» con los dos colores;
+  - «Guardar» sigue desactivado hasta tocar «Sí, usar este».
+- [ ] Guardar → toast «Listo…». Recargar: el color sigue. «Volver al color anterior» vuelve al de antes.
+- [ ] Cambiar el sello (pizza → plato) y guardar.
+- [ ] Pasar la vista previa a Modo oscuro: la tarjeta se ve y se lee.
+- [ ] Todo en 360 px y con el panel en modo oscuro.
+- [ ] Un negocio nuevo de belleza sin tarjeta: el editor arranca con 6 sellos y «Tu corte gratis».
+- [ ] Un premio «Un pedido completo en transferencia» sale con «Revisa este texto».
+
+### Listo para integrar en la app (avance)
+
+- **Color y contraste:**
+  - `src/lib/marca/color.ts`: `coloresDeMarca(hex)` → `{ base, claro, oscuro, ajustado }`;
+  - `src/lib/marca/logo-server.ts`.
+- **Selector:** `SelectorColor({ valor, onCambio, coloresLogo })` en `src/components/marca/selector-color.tsx`.
+- **Cara de la tarjeta:** `CaraTarjeta({ nombreNegocio, colores, sello, metas, sellos, frase, nombreCliente? })`.
+- **Ruta de la tarjeta del cliente:** `src/app/m/[slug]/tarjeta/[token]/page.tsx`, sin cambios.

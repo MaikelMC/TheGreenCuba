@@ -325,6 +325,19 @@ Piezas de pantalla reutilizables (en `src/components/business/`):
 | Pieza | Archivo | Notas |
 |---|---|---|
 | `DarSello` | `dar-sello.tsx` | Sello a mano por teléfono/nombre (búsqueda mientras se escribe, «Deshacer» 6 s) o por código. Hoy, Pedidos y Clientes |
+| `AparienciaTarjeta` | `apariencia-tarjeta.tsx` | «Cómo se ve tu tarjeta»: vista previa con interruptor Modo claro / Modo oscuro (el fondo imita la página del cliente, no el tema del panel), `SelectorColor`, sello del tipo (radios de 44 px) y «Volver al color anterior» 7 días |
+
+### Color de marca y tarjeta de sellos
+
+Colores que salen de la base, no de los tokens: van en `style`, siempre resueltos
+con `src/lib/marca/color.ts` (texto a 4,5:1, bloque contra la página a 3:1, en
+claro y en oscuro). Nunca pintar un hex del negocio sin pasar por ahí.
+
+| Pieza | Archivo | Notas |
+|---|---|---|
+| `SelectorColor` | `src/components/marca/selector-color.tsx` | «Sacados de tu logo», «Sugerencias» (`PALETA_SUGERIDA`) y «Otro color» (`<input type="color">` + hex). Muestras de 44 px con `aria-pressed`. Si el color no se lee, propone el ajustado («Lo oscurecimos un poco…») con `role="status"`; no guarda |
+| `CaraTarjeta` | `src/components/tarjeta/cara-tarjeta.tsx` | La tarjeta de sellos con el color del negocio: «Cliente frecuente», nombre, «3/10», casillas redondas (llena con el sello, vacía discontinua, premio con regalo) de 44 px o más, una sola frase. Panel y tarjeta del cliente |
+| `ICONO_SELLO` | `src/components/tarjeta/icono-sello.tsx` | Clave de sello → icono de `lucide-react`. Las claves y cuáles van con cada tipo, en `src/lib/tarjeta-tipos.ts` |
 | `OfertaRapida` | `oferta-rapida.tsx` | Producto + rebaja + duración, con `validarOferta` y el tope del plan |
 | `AvisosPedidosCard` | `avisos-pedidos-card.tsx` | Sonido/vibración (por teléfono) y alta de push con botón explícito |
 | `PendientesProvider` / `usePedidosPendientes` | `pedidos-pendientes.tsx` | Sondeo ligero de pedidos pendientes en el armazón: contador, título y sonido |

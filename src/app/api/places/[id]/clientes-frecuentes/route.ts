@@ -32,6 +32,8 @@ export async function GET(req: NextRequest, { params }: Params) {
     return NextResponse.json({
       clientes: [],
       config: null,
+      /* La tarjeta nueva arranca con las reglas del tipo del negocio. */
+      negocio: await negocioPublico(id),
       tieneModulo: await tieneFuncion(id, "cliente_frecuente"),
     });
   }
