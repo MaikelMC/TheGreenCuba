@@ -23,18 +23,21 @@ import { CATEGORIAS, CATEGORIAS_FUSIONADAS } from "@/lib/ficha/tipos";
  * hay dónde guardar el resultado ni el historial para deshacer.
  */
 
-/* Negocios que esperan respuesta (INFORME-PLANTILLAS.md, sección 10). Cuando
-   llegue la respuesta, la entrada pasa de `pendiente` a `{ tipo, … }`. */
+/* Respuestas del dueño a las PREGUNTAS (INFORME-PLANTILLAS.md, sección 10),
+   2026-12-11. Un negocio nuevo con dudas entra como `{ pendiente: "…" }`. */
 const DECISIONES: Record<string, Decision> = {
-  jbhapLR1GcSU: { pendiente: "P1 · ¿qué tipo y categoría? (PQTT? Pizzería)" },
-  "31KGbB5u92jO": { pendiente: "P1 · ¿qué tipo y categoría? (The Twins)" },
-  "-hSP1qDk8u_r": { pendiente: "P2 · ¿bar o vida nocturna?" },
-  "5Fodi8peyH3I": { pendiente: "P3 · sin tipo: ¿real o prueba?" },
-  aj9iU5NA4MIR: { pendiente: "P4 · ¿tipo bar?" },
-  "4P0pzx-yxx6L": { pendiente: "P5 · tipo «otro»: ¿comida a domicilio?" },
-  "p-ZlBmXo4w6z": { pendiente: "P5 · tipo «otro»: ¿se queda?" },
-  poFO3OsaxYv0: { pendiente: "P6 · ¿tipo cafetería?" },
-  yYnYe2r9o29Z: { pendiente: "P7 · ¿tipo belleza?" },
+  /* P1: no son cafeterías. */
+  jbhapLR1GcSU: { tipo: "comida_domicilio", secundaria: null }, // PQTT? Pizzería
+  "31KGbB5u92jO": { tipo: "comida_domicilio", secundaria: null }, // The Twins
+  /* P2 y P3: negocios de prueba, inactivos. */
+  "-hSP1qDk8u_r": { tipo: "otro", principal: "otro", secundaria: null }, // Negocio Mauricio
+  "5Fodi8peyH3I": { tipo: "otro", principal: "otro", secundaria: null }, // Algo nuevo
+  /* P4 a P7. */
+  aj9iU5NA4MIR: { tipo: "bar", secundaria: null }, // Bar sotolongo
+  "4P0pzx-yxx6L": { tipo: "comida_domicilio", secundaria: null }, // Cariñitos de Luna
+  "p-ZlBmXo4w6z": { tipo: "otro", principal: "servicio", secundaria: null }, // Kynari Dev
+  poFO3OsaxYv0: { tipo: "cafeteria", secundaria: null }, // Café Catedral
+  yYnYe2r9o29Z: { tipo: "belleza", secundaria: null }, // Beleza do Cabelo
 };
 
 if (process.argv.includes("--aplicar")) {
@@ -97,6 +100,7 @@ async function main() {
 
   console.log("\n## Pendientes (no se tocan hasta que haya respuesta)\n");
   for (const p of plan.pendientes) console.log(`- ${p.nombre}: ${p.motivo}`);
+  if (plan.pendientes.length === 0) console.log("- ninguno");
 }
 
 main()

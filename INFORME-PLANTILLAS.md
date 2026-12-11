@@ -322,6 +322,8 @@ Comprobado en la base: `catalogo_planes.datos` **no guarda** packs por rubro (su
 
 No hay especialidades metidas como categoría en la base: no existe «Pizzerías».
 
+**Respuestas (2026-12-11):** P1 y P4–P7, sí a la recomendación. P2 y P3: Negocio Mauricio y Algo nuevo son **de prueba** → tipo `otro`, categoría Otro, siguen inactivos. P8 sin respuesta: Paladar La Rosa y Rápidito Alameda se quedan en cafetería. P10 sin respuesta: solo se avisa. La etiqueta `pizza` de PQTT? se pone al aplicar (va en `places.tags`, fuera de `planearMigracion`). Las decisiones están en `DECISIONES` de `scripts/migrar-clasificacion.ts`.
+
 Correcciones automáticas sin duda (se aplicarán en la migración real, y antes se imprimen en el modo de prueba):
 - Abraham's Barbershop, Silvi Lashes: principal → Belleza; «Otro» se registra en `clasificacion_cambios`.
 - elitoBarber: principal → Belleza; «Servicio» se registra.
@@ -350,7 +352,30 @@ P9 aprobado el 2026-12-10 (claves con guion, `datos_tipo` en jsonb, resto del pl
 - `recogerEnTienda` se añade a las capacidades: lo usa `ComoComprar` (4.3) y sale de `como_comprar.recoger` o `entrega.recogida`.
 - Los «campos del panel» y el «pack de servicios» por tipo de la tabla 1.1 se declaran en sus fases (5 y 2). El pack se indexará por la clave del tipo, así que no hace falta otro campo.
 
-### Salida del script en modo de prueba (2026-12-11)
+### Salida del script en modo de prueba, con las respuestas (2026-12-11)
+
+```
+## Negocios: 26 leídos, 12 con cambios, 0 pendientes
+
+| Negocio | Antes (tipo / principal / secundaria) | Después | Motivo |
+|---|---|---|---|
+| Abraham's Barbershop | belleza / otro / — | belleza / belleza / — | la principal de «belleza» es «belleza»; «otro» no se permite como secundaria: se descarta |
+| Algo nuevo | — / discoteca / — | otro / otro / — | «discoteca» se unió a «vida-nocturna»; decidido a mano |
+| Bar sotolongo | cafeteria / bar / — | bar / bar / — | decidido a mano |
+| Beleza do Cabelo | ropa / otro / — | belleza / belleza / — | decidido a mano |
+| Café Catedral | restaurante / cafeteria / — | cafeteria / cafeteria / — | decidido a mano |
+| Cariñitos de Luna | otro / comida-a-domicilio / — | comida_domicilio / comida-a-domicilio / — | decidido a mano |
+| elitoBarber | belleza / servicio / — | belleza / belleza / — | la principal de «belleza» es «belleza»; «servicio» no se permite como secundaria: se descarta |
+| Negocio Mauricio | bar / discoteca / — | otro / otro / — | «discoteca» se unió a «vida-nocturna»; decidido a mano |
+| PQTT? Pizzería | comida_domicilio / cafeteria / — | comida_domicilio / comida-a-domicilio / — | decidido a mano |
+| Restaurante santorini | restaurante / comida-a-domicilio / — | restaurante / restaurante / comida-a-domicilio | la principal de «restaurante» es «restaurante»; «comida-a-domicilio» pasa a secundaria |
+| Silvi Lashes | belleza / otro / — | belleza / belleza / — | la principal de «belleza» es «belleza»; «otro» no se permite como secundaria: se descarta |
+| The Twins | comida_domicilio / cafeteria / — | comida_domicilio / comida-a-domicilio / — | decidido a mano |
+```
+
+Con esto, la categoría Vida nocturna se queda sin negocios y no saldrá en chips ni en páginas hasta que entre una discoteca real.
+
+### Salida anterior, antes de las respuestas (2026-12-11)
 
 ```
 ## Categorías
@@ -392,7 +417,7 @@ Las «descartadas» (Otro, Servicio) quedan guardadas en `clasificacion_cambios`
 ## Pendiente para la sesión 2
 
 1. Que Estados fase 2 commitee su `0080`. Después: esquema + `db:generate` + `down`, y `--aplicar` en el script (escribe `clasificacion_cambios` en una transacción).
-2. Respuestas a P1–P8 → pasan de `pendiente` a decisión en `DECISIONES` (`scripts/migrar-clasificacion.ts`).
+2. ~~Respuestas a P1–P8~~ Hecho: están en `DECISIONES`. Falta poner la etiqueta `pizza` a PQTT? al aplicar.
 3. Invalidar cachés: `CACHE_VERSION` del service worker a `lv-v13`, `DB_VERSION` de IndexedDB, `revalidatePath` de categorías y reindexar embeddings de los negocios cambiados.
 4. Fases 2 y 3.
 
