@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PQTT? Pizzería · Mis sellos</title>
+<script src="./vendor/open-from-disk.js" data-key="fa4e4acd-188e-42e2-afb4-60e309c93989" data-page="Sellos.dc.html" onerror="if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.body.textContent='This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.'})"></script>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+h1,h2,h3{font-family:'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;margin:0;font-weight:600}
+.sb{scrollbar-width:none}.sb::-webkit-scrollbar{display:none}
+button{font-family:inherit}
+.g{font-family:'Space Grotesk',sans-serif}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{t.page}}; color: {{t.ink}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif">
+  <div class="sb" style="position: absolute; inset: 0 0 64px 0; overflow-y: auto">
+
+    <div style="padding: 16px 16px 6px; display: flex; align-items: center; gap: 12px">
+      <div class="g" style="width: 44px; height: 44px; border-radius: 50%; background: #B9431A; color: #FFF4E6; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0">PQ</div>
+      <div style="flex: 1; min-width: 0"><h1 style="font-size: 20px; letter-spacing: -0.3px">Mis sellos</h1><span style="font-size: 13px; color: {{t.soft}}">PQTT? Pizzería</span></div>
+    </div>
+
+    <div style="padding: 10px 16px 110px; display: flex; flex-direction: column; gap: 16px">
+
+      <!-- Premio listo -->
+      <sc-if value="{{listo}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="border-radius: 20px; padding: 16px; background: {{t.okBg}}; border: 1.5px solid {{t.okLine}}; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; gap: 12px; align-items: center">
+            <span style="width: 48px; height: 48px; border-radius: 14px; background: #B9431A; color: #FFF4E6; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"></path><path d="M2 7h20v5H2z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg></span>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span class="g" style="font-size: 18px; font-weight: 600">Ya tienes tu bambina gratis</span><span style="font-size: 13px; color: {{t.soft}}">Pídela en tu próximo pedido o enséñale este aviso a PQTT.</span></span>
+          </div>
+          <button onClick="{{abrirCanje}}" style="height: 48px; border-radius: 999px; border: none; background: #B9431A; color: #FFF4E6; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer">Canjear mi premio</button>
+        </div>
+      </sc-if>
+
+      <!-- Tarjeta completa -->
+      <sc-if value="{{completa}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="border-radius: 20px; padding: 16px; background: {{t.okBg}}; border: 1.5px solid {{t.okLine}}; display: flex; flex-direction: column; gap: 4px">
+          <span class="g" style="font-size: 18px; font-weight: 600">¡Completaste tu tarjeta!</span>
+          <span style="font-size: 14px; color: {{t.soft}}; line-height: 1.4">Te llevaste los dos premios. Tu nueva tarjeta ya está aquí abajo y empieza con tu próximo pedido.</span>
+        </div>
+      </sc-if>
+
+      <!-- La tarjeta -->
+      <div style="position: relative; border-radius: 24px; padding: 20px; background: #B9431A; color: #FFF4E6; overflow: hidden; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 22px 44px -22px rgba(120,40,10,0.7)">
+        <div aria-hidden="true" style="position: absolute; right: -46px; top: -46px; width: 170px; height: 170px; border-radius: 50%; border: 22px solid rgba(255,244,230,0.07)"></div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; position: relative">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span class="g" style="font-size: 12px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; opacity: 0.85">Cliente frecuente</span>
+            <span class="g" style="font-size: 22px; font-weight: 700">PQTT? Pizzería</span>
+          </div>
+          <div class="g" style="text-align: right; line-height: 1"><span style="font-size: 34px; font-weight: 700">{{n}}</span><span style="font-size: 16px; opacity: 0.75">/10</span></div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; position: relative">
+          <sc-for list="{{slots}}" as="s" hint-placeholder-count="10">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+              <div aria-label="{{s.aria}}" role="img" style="width: 100%; aspect-ratio: 1; border-radius: 50%; box-sizing: border-box; border: 2px {{s.borde}} {{s.ring}}; background: {{s.bg}}; color: {{s.ink}}; display: flex; align-items: center; justify-content: center">
+                <sc-if value="{{s.lleno}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21L3.5 6.5a14 14 0 0 1 17 0z"></path><path d="M5.6 9.8a10 10 0 0 1 12.8 0"></path><circle cx="10" cy="12" r="1.2"></circle><circle cx="13.5" cy="14.5" r="1.2"></circle></svg></sc-if>
+                <sc-if value="{{s.regalo}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"></path><path d="M2 7h20v5H2z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg></sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; font-size: 14px">
+          <span style="font-weight: 600">{{frase}}</span>
+          <span style="opacity: 0.8; font-size: 13px">Maikel</span>
+        </div>
+      </div>
+
+      <button onClick="{{abrirCodigo}}" style="height: 52px; border-radius: 999px; border: 1px solid {{t.line2}}; background: {{t.card}}; color: {{t.ink}}; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3h-3z"></path><path d="M20 14v7h-6"></path></svg>Mostrar en el local
+      </button>
+
+      <!-- Premios -->
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="font-size: 18px">Tus premios</h2>
+        <div style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 0 14px">
+          <sc-for list="{{premios}}" as="p" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: {{p.div}}">
+              <span class="g" style="width: 36px; height: 36px; border-radius: 50%; background: {{t.chip}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0">{{p.num}}</span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{p.name}}</span><span style="font-size: 13px; color: {{t.soft}}">Con el sello {{p.num}}</span></span>
+              <span class="g" style="height: 28px; padding: 0 10px; border-radius: 999px; background: {{p.tagBg}}; color: {{p.tagInk}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; white-space: nowrap">{{p.estado}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- Historial -->
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="font-size: 18px">Tus sellos</h2>
+        <sc-if value="{{sinHist}}" hint-placeholder-val="{{ false }}">
+          <div style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 16px; font-size: 14px; color: {{t.soft}}; line-height: 1.45">Tu primer sello llega con tu primer pedido. También te lo ponen en el local si enseñas tu código.</div>
+        </sc-if>
+        <sc-if value="{{hayHist}}" hint-placeholder-val="{{ true }}">
+          <div style="background: {{t.card}}; border: 1px solid {{t.line}}; border-radius: 16px; padding: 0 14px">
+            <sc-for list="{{hist}}" as="h" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: {{h.div}}">
+                <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{h.que}}</span><span style="font-size: 12px; color: {{t.soft}}">{{h.cuando}}</span></span>
+                <span class="g" style="font-size: 15px; font-weight: 700; color: {{h.color}}">{{h.mas}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+      </div>
+      <span style="font-size: 12px; color: {{t.soft}}; text-align: center">Tu tarjeta va dentro de la app de PQTT. Funciona sin conexión.</span>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 12px; right: 12px; bottom: 76px; z-index: 6; height: 60px; padding: 0 6px 0 18px; box-sizing: border-box; border-radius: 999px; background: {{t.bar}}; border: 1px solid {{t.line2}}; box-shadow: 0 16px 36px -14px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: {{t.soft}}">{{barraSub}}</span><span class="g" style="font-size: 15px; font-weight: 600">{{barraMain}}</span></span>
+    <button onClick="{{pedir}}" style="height: 48px; padding: 0 22px; border-radius: 999px; border: none; background: #B9431A; color: #FFF4E6; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer">Pedir</button>
+  </div>
+
+  <nav aria-label="Secciones de la app" style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; z-index: 7; background: {{t.bar}}; border-top: 1px solid {{t.line}}; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+    <sc-for list="{{nav}}" as="x" hint-placeholder-count="3"><button onClick="{{x.go}}" aria-current="{{x.cur}}" style="border: none; background: transparent; color: {{x.color}}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer"><span style="width: 36px; height: 4px; border-radius: 999px; background: {{x.pill}}"></span>{{x.label}}</button></sc-for>
+  </nav>
+
+  <!-- Hoja: código -->
+  <sc-if value="{{hoja}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20">
+      <button onClick="{{cerrar}}" aria-label="Cerrar" style="position: absolute; inset: 0; border: none; background: rgba(10,6,4,0.6); cursor: pointer"></button>
+      <div role="dialog" aria-label="{{hojaTitulo}}" style="position: absolute; left: 0; right: 0; bottom: 0; background: {{t.card}}; border-radius: 24px 24px 0 0; padding: 10px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
+        <div style="width: 40px; height: 5px; border-radius: 999px; background: {{t.line2}}"></div>
+        <h2 style="font-size: 20px">{{hojaTitulo}}</h2>
+        <span style="font-size: 14px; color: {{t.soft}}; max-width: 300px; margin-top: -6px">{{hojaSub}}</span>
+        <div role="img" aria-label="Tu código de cliente" style="width: 214px; padding: 14px; border-radius: 18px; background: #FFFFFF; box-sizing: border-box">
+          <div style="display: grid; grid-template-columns: repeat(21, minmax(0, 1fr))">
+            <sc-for list="{{qr}}" as="q" hint-placeholder-count="441"><div style="aspect-ratio: 1; background: {{q}}"></div></sc-for>
+          </div>
+        </div>
+        <div class="g" style="font-size: 22px; font-weight: 700; letter-spacing: 2px">PQ · 4 8 3 8</div>
+        <span style="font-size: 13px; color: {{t.soft}}; margin-top: -8px">o dales tu número: +53 5··· ··38</span>
+        <sc-if value="{{esCanje}}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{canjeado}}" style="width: 100%; height: 50px; border-radius: 999px; border: none; background: #B9431A; color: #FFF4E6; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer">Ya me lo dieron</button>
+        </sc-if>
+        <button onClick="{{cerrar}}" style="height: 44px; border: none; background: transparent; color: {{t.soft}}; font-size: 14px; font-weight: 600; cursor: pointer">Cerrar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="position: absolute; left: 12px; right: 12px; bottom: 146px; z-index: 30; min-height: 48px; padding: 10px 16px; box-sizing: border-box; border-radius: 14px; background: {{t.toastBg}}; color: {{t.toastInk}}; font-size: 14px; font-weight: 600; display: flex; align-items: center">{{toast}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["Sin sellos","En progreso","Premio listo","Completa"],"default":"En progreso"},"tema":{"editor":"enum","options":["Claro","Oscuro"],"default":"Claro"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { hoja: null, canjeado: false, toast: null, est: null }; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  componentDidUpdate(prev) { if (prev.estado !== this.props.estado && (this.state.canjeado || this.state.est)) this.setState({ canjeado: false, est: null }); }
+  aviso(x) { clearTimeout(this.t); this.setState({ toast: x }); this.t = setTimeout(() => this.setState({ toast: null }), 3000); }
+  qr() {
+    const N = 21, out = [];
+    let seed = 4838;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const finder = (r, c) => { const f = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7; const inF = (r0, c0) => { const y = r - r0, x = c - c0; return (y === 0 || y === 6 || x === 0 || x === 6) || (y >= 2 && y <= 4 && x >= 2 && x <= 4); }; if (f(0, 0)) return inF(0, 0) ? 1 : 0; if (f(0, 14)) return inF(0, 14) ? 1 : 0; if (f(14, 0)) return inF(14, 0) ? 1 : 0; if (r === 7 || c === 7 || (r === 13 && c < 8) || (c === 13 && r < 8)) return 0; return -1; };
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const f = finder(r, c); const on = f === -1 ? rnd() > 0.52 : f === 1; out.push(on ? '#1A0D06' : '#FFFFFF'); }
+    return out;
+  }
+  renderVals() {
+    const s = this.state;
+    const oscuro = (this.props.tema ?? 'Claro') === 'Oscuro';
+    const t = oscuro
+      ? { page: '#120c09', card: '#1c1410', chip: '#2a1e17', bar: '#170f0b', ink: '#fbefe6', soft: 'rgba(251,239,230,0.74)', line: 'rgba(251,239,230,0.09)', line2: 'rgba(251,239,230,0.16)', okBg: '#2a1a10', okLine: '#7a3a1a', green: '#9be3b4', toastBg: '#fbefe6', toastInk: '#120c09' }
+      : { page: '#F7F2EC', card: '#FFFFFF', chip: '#F3E9DF', bar: '#FFFFFF', ink: '#1E120B', soft: 'rgba(42,26,16,0.72)', line: 'rgba(30,18,11,0.07)', line2: 'rgba(30,18,11,0.13)', okBg: '#FDEBDD', okLine: '#F0B48E', green: '#0F7A41', toastBg: '#1E120B', toastInk: '#FFFFFF' };
+    let est = s.est || (this.props.estado ?? 'En progreso');
+    const n = { 'Sin sellos': 0, 'En progreso': 3, 'Premio listo': 5, 'Completa': 0 }[est];
+    const canj5 = !!s.canjeado;
+    const premios = [[5, 'Una bambina gratis'], [10, '[Premio de los 10 sellos]']];
+    const slots = [];
+    for (let i = 1; i <= 10; i++) {
+      const lleno = i <= n, premio = i === 5 || i === 10;
+      slots.push({ lleno: lleno, regalo: !lleno && premio, aria: lleno ? 'Sello ' + i + ' puesto' : (premio ? 'Sello ' + i + ': premio' : 'Sello ' + i + ' vacío'),
+        bg: lleno ? '#FFF4E6' : (premio ? 'rgba(255,244,230,0.12)' : 'transparent'), ink: lleno ? '#B9431A' : '#FFF4E6',
+        ring: lleno ? '#FFF4E6' : (premio ? 'rgba(255,244,230,0.85)' : 'rgba(255,244,230,0.45)'), borde: lleno || premio ? 'solid' : 'dashed' });
+    }
+    const falta5 = 5 - n, falta10 = 10 - n;
+    const frase = est === 'Sin sellos' || est === 'Completa' ? 'Tu primer sello llega con tu próximo pedido'
+      : (n < 5 ? 'Te faltan ' + falta5 + ' para tu bambina gratis' : (canj5 ? 'Te faltan ' + falta10 + ' para tu próximo premio' : 'Bambina gratis lista para canjear'));
+    const premiosL = premios.map((p, i) => {
+      let estado, bg, ink;
+      if (p[0] === 5 && canj5) { estado = 'Canjeado'; bg = t.chip; ink = t.soft; }
+      else if (n >= p[0]) { estado = 'Listo'; bg = '#B9431A'; ink = '#FFF4E6'; }
+      else { estado = 'Faltan ' + (p[0] - n); bg = t.chip; ink = t.ink; }
+      return { num: p[0], name: p[1], estado: estado, tagBg: bg, tagInk: ink, div: i === premios.length - 1 ? 'none' : '1px solid ' + t.line };
+    });
+    let hist = [];
+    if (est === 'En progreso') hist = [['Pedido del 19 nov · 2 productos', '19 nov', '+1'], ['En el local', '14 nov', '+1'], ['En el local', '14 nov', '+1']];
+    if (est === 'Premio listo') hist = [['Pedido del 9 dic · 1 producto', '9 dic', '+1'], ['Pedido del 2 dic · 3 productos', '2 dic', '+1'], ['Pedido del 19 nov · 2 productos', '19 nov', '+1']];
+    if (s.canjeado) hist = [['Canjeaste: Una bambina gratis', 'Hoy', 'Premio']].concat(hist);
+    if (est === 'Completa') hist = [['Canjeaste: [Premio de los 10 sellos]', 'Hoy', 'Premio'], ['Empezó tu tarjeta nueva', 'Hoy', '0/10']];
+    return {
+      t: t, n: n, slots: slots, frase: frase,
+      listo: est === 'Premio listo' && !s.canjeado, completa: est === 'Completa',
+      premios: premiosL,
+      hist: hist.map((h, i) => ({ que: h[0], cuando: h[1], mas: h[2], color: h[2] === '+1' ? t.green : t.soft, div: i === hist.length - 1 ? 'none' : '1px solid ' + t.line })),
+      hayHist: hist.length > 0, sinHist: hist.length === 0,
+      barraSub: n >= 5 && !canj5 ? 'Tu bambina va gratis' : 'Cada pedido suma un sello', barraMain: n >= 5 && !canj5 ? 'Pídela con tu pedido' : 'Pizzas, bambinas y más',
+      hoja: !!s.hoja, esCanje: s.hoja === 'canje',
+      hojaTitulo: s.hoja === 'canje' ? 'Canjea tu bambina gratis' : 'Tu código de cliente',
+      hojaSub: s.hoja === 'canje' ? 'Enséñaselo a quien te atienda en PQTT. Ellos marcan el premio como entregado.' : 'Enséñalo en PQTT al pagar y te ponen el sello.',
+      qr: this.qr(),
+      abrirCodigo: () => this.setState({ hoja: 'codigo' }),
+      abrirCanje: () => this.setState({ hoja: 'canje' }),
+      canjeado: () => { this.setState({ hoja: null, canjeado: true }); this.aviso('¡Que la disfrutes! Sigues sumando para el premio de los 10 sellos'); },
+      cerrar: () => this.setState({ hoja: null }),
+      pedir: () => this.aviso('Abriría el menú de PQTT'),
+      nav: [['menu', 'Menú'], ['sellos', 'Mis sellos'], ['info', 'Información']].map((x) => { const o = x[0] === 'sellos'; return { label: x[1], cur: o ? 'page' : 'false', color: o ? t.ink : t.soft, pill: o ? '#B9431A' : 'transparent', go: () => { if (!o) this.aviso('En la app real, abriría ' + x[1]); } }; }),
+      hasToast: !!s.toast, toast: s.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>
