@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { Stamp, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DatoTira, GrupoCarta } from "@/lib/ficha/bloques";
+import { DIAS_CITA, FRANJAS_CITA, type DatoTira, type GrupoCarta } from "@/lib/ficha/bloques";
 import type { PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
 import type { EspecialDelDia } from "@/lib/ficha/tipos";
 import { formatPrecioItem, SinFoto } from "./catalogo";
@@ -530,5 +530,53 @@ export function MosaicoFotos({
         ))}
       </div>
     </Seccion>
+  );
+}
+
+/** «¿Qué día te viene bien?» y «¿A qué hora más o menos?» de la cita. */
+export function CuandoCita({
+  dia,
+  franja,
+  onDia,
+  onFranja,
+}: {
+  dia: string | null;
+  franja: string | null;
+  onDia: (v: string) => void;
+  onFranja: (v: string) => void;
+}) {
+  const grupo = (
+    titulo: string,
+    opciones: readonly string[],
+    valor: string | null,
+    onElegir: (v: string) => void,
+  ) => (
+    <div role="group" aria-label={titulo} className="flex flex-col gap-[8px]">
+      <h3 className="font-lv-display text-body font-semibold text-ink">{titulo}</h3>
+      <div className="flex flex-wrap gap-[8px]">
+        {opciones.map((o) => (
+          <button
+            key={o}
+            type="button"
+            aria-pressed={valor === o}
+            onClick={() => onElegir(o)}
+            className={cn(
+              "h-10 rounded-full border px-gap-md font-lv-display text-small font-semibold transition-colors",
+              valor === o
+                ? "border-verde-200 bg-verde-50 text-verde-700"
+                : "border-ink/15 bg-white text-ink hover:border-verde-300",
+            )}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div className={cn(CARD, "mt-gap-md")}>
+      {grupo("¿Qué día te viene bien?", DIAS_CITA, dia, onDia)}
+      {grupo("¿A qué hora más o menos?", FRANJAS_CITA, franja, onFranja)}
+    </div>
   );
 }

@@ -103,6 +103,8 @@ export interface ContextoBarra {
   ubicacion: boolean;
   /** Hay catálogo publicado (la pestaña existe). */
   catalogo: boolean;
+  /** El negocio recibe pedidos con carrito. `false` = la carta es solo para leer. Por defecto, sí. */
+  pedidos?: boolean;
   /** «Abierto · cierra a las 18:00», «Abre hoy a las 22:00»… */
   estado?: string | null;
   tiempoEntrega?: { min: number; max: number } | null;
@@ -151,7 +153,10 @@ export function barraDe(c: ContextoBarra): Barra | null {
           accion: { tipo: "ver_pedido" },
         };
       }
-      if (!c.catalogo) return conCanal(c, "Pide por WhatsApp", "Escríbeles tu pedido") ?? llegar;
+      /* Sin pedidos (o sin carta) se pide por el canal, sin carrito. */
+      if (!c.catalogo || c.pedidos === false) {
+        return conCanal(c, "Pide por WhatsApp", "Escríbeles tu pedido") ?? llegar;
+      }
       const t = c.tiempoEntrega;
       return {
         dato: c.aDomicilio
@@ -309,4 +314,38 @@ export function horasParaReservar(nocturna: boolean): readonly string[] {
   return nocturna
     ? ["Al abrir", "Medianoche", "Más tarde"]
     : ["En 1 hora", "Al mediodía", "Esta tarde", "Esta noche"];
+}
+
+/* ── Categoría secundaria en el subtítulo ───────────────────────────────── */
+
+/** La categoría en minúsculas, para unirla a la principal («cafetería y bar»). */
+const CATEGORIA_EN_FRASE: Readonly<Record<string, string>> = {
+  "comida-a-domicilio": "comida a domicilio",
+  cafeteria: "cafetería",
+  restaurante: "restaurante",
+  bar: "bar",
+  "vida-nocturna": "vida nocturna",
+  belleza: "belleza",
+  tienda: "tienda",
+  servicio: "servicios",
+  hospedaje: "hospedaje",
+  cultura: "cultura",
+  naturaleza: "naturaleza",
+  playa: "playa",
+};
+
+/**
+ * «Cafetería y bar»: la categoría con su secundaria, solo si aporta. No aporta
+ * si no hay, si es la misma, si es «otro» o si el nombre ya la dice. Solo es
+ * texto: la plantilla la decide siempre el tipo.
+ */
+export function categoriaConSecundaria(
+  nombre: string,
+  principal: string | null | undefined,
+  secundaria: string | null | undefined,
+): string {
+  if (!secundaria || secundaria === principal) return nombre;
+  const extra = CATEGORIA_EN_FRASE[secundaria];
+  if (!extra || nombre.toLowerCase().includes(extra)) return nombre;
+  return `${nombre} y ${extra}`;
 }

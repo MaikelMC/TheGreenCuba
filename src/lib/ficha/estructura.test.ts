@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   barraDe,
+  categoriaConSecundaria,
   diasParaReservar,
   diasQueAbre,
   pestanaDeUrl,
@@ -189,4 +190,53 @@ test("días que abre y días para reservar", () => {
     ["Hoy", "Mañana", "Otro día"],
   );
   assert.equal(diasParaReservar(noche, jueves, false)[2]!.fecha, null);
+});
+
+test("la secundaria solo entra en el subtítulo si aporta", () => {
+  assert.equal(categoriaConSecundaria("Cafetería", "cafeteria", "bar"), "Cafetería y bar");
+  assert.equal(categoriaConSecundaria("Cafetería", "cafeteria", null), "Cafetería");
+  assert.equal(categoriaConSecundaria("Cafetería", "cafeteria", "cafeteria"), "Cafetería");
+  assert.equal(categoriaConSecundaria("Cafetería y bar", "cafeteria", "bar"), "Cafetería y bar");
+  assert.equal(categoriaConSecundaria("Bar", "bar", "otro"), "Bar");
+});
+
+test("apartar y cita: la barra resume lo elegido y envía", () => {
+  const apartar = barraDe(ctx("comprar", { seleccion: { cuenta: 2 } }))!;
+  assert.deepEqual(
+    [apartar.dato, apartar.linea, apartar.boton, apartar.accion],
+    ["2 productos apartados", "Pregunta y aparta", "Enviar", { tipo: "enviar" }],
+  );
+  const cita = barraDe(
+    ctx("cita", {
+      seleccion: { cuenta: 2, nombres: ["Corte", "barba"], minutos: 45, cuando: "Hoy por la tarde" },
+    }),
+  )!;
+  assert.deepEqual(
+    [cita.dato, cita.linea, cita.boton],
+    ["Corte + barba · 45 min", "Hoy por la tarde", "Pedir cita"],
+  );
+  // Sin elegir nada, invitan a ver el catálogo.
+  assert.equal(barraDe(ctx("comprar"))!.boton, "Ver productos");
+  assert.equal(barraDe(ctx("cita"))!.boton, "Ver servicios");
+});
+
+test("sin función contratada la plantilla cae a su versión sencilla", () => {
+  // Sin pedidos: la barra de comida a domicilio escribe por el canal, sin carrito.
+  const sinPedidos = barraDe(ctx("pedir_comida", { pedidos: false, aDomicilio: true }))!;
+  assert.deepEqual([sinPedidos.boton, sinPedidos.accion], ["Escribir", { tipo: "contactar" }]);
+  assert.equal(barraDe(ctx("pedir_comida", { pedidos: true, aDomicilio: true }))!.boton, "Ver menú");
+  // Sin pedidos ni canal: no hay nada que enviar, queda cómo llegar.
+  assert.deepEqual(barraDe(ctx("pedir_comida", { pedidos: false, canal: null }))!.accion, { tipo: "como_llegar" });
+  // Sin catálogo: las pestañas de catálogo desaparecen y la barra no manda a una pestaña que no existe.
+  const sinCatalogo = { catalogo: false, fotos: false, trabajos: false };
+  for (const a of ["comprar", "cita", "comer_local"] as const) {
+    assert.ok(pestanasDe(a, sinCatalogo).every((p) => !["productos", "servicios", "carta"].includes(p.clave)), a);
+  }
+  assert.notEqual(barraDe(ctx("comprar", { catalogo: false }))!.accion.tipo, "pestana");
+  assert.notEqual(barraDe(ctx("cita", { catalogo: false }))!.accion.tipo, "pestana");
+  // Sin canal: apartar y cita no ofrecen enviar aunque haya algo elegido.
+  assert.equal(barraDe(ctx("comprar", { canal: null, seleccion: { cuenta: 1 } }))!.boton, "Ver productos");
+  // Sin reservas por sistema, reservar sigue siendo la hoja (envía por WhatsApp); sin canal, no hay barra de reserva.
+  assert.deepEqual(barraDe(ctx("comer_local"))!.accion, { tipo: "hoja", hoja: "reservar" });
+  assert.deepEqual(barraDe(ctx("comer_local", { canal: null }))!.accion, { tipo: "como_llegar" });
 });

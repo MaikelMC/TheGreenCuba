@@ -289,7 +289,7 @@ pestañas pegajosas (activa `bg-verde-50 text-verde-700`): Todo (Resumen, «Del
 menú», fotos, reseñas), catálogo, Fotos, Reseñas, Información. Títulos de
 sección 20 px semibold; tarjetas `rounded-2xl border-ink/5 bg-white p-gap-md`
 sin sombra. El carrito usa `PedidoProvider pastilla`: barra recogida en
-pastilla flotante «Ver pedido · N productos».
+barra flotante de 64 px «N productos / total → Ver pedido».
 `DelMenu` (`ficha/del-menu.tsx`): tira deslizable de 8 productos.
 
 Plantillas por tipo (fase 3): pestañas, botones y bloques de «Todo» salen de
@@ -310,6 +310,12 @@ Plantillas por tipo (fase 3): pestañas, botones y bloques de «Todo» salen de
   12 px de los lados y 14 px del fondo, dato `text-meta` + línea en negrita y
   `BTN_PRI`. Marca `data-barra-ficha`: con ella en pantalla los avisos suben
   (regla en `globals.css`).
+- **Apartar y cita** (fase 4): en la tienda, `TarjetaCuadricula` lleva el
+  botón «Apartar» (`h-10`, activo `bg-verde-400` con check, `aria-pressed`) y
+  la etiqueta de existencias; en la cita, `FilaServicio` lleva «Elegir» y
+  `CuandoCita` (chips de día y hora). La barra pasa a «N productos apartados →
+  Enviar» o «Corte + barba · 45 min → Pedir cita». El pedido con carrito usa la
+  misma píldora (`pedido-whatsapp.tsx`).
 - **Estado**: verde abierto, `text-amber-700` si abre más tarde hoy,
   `text-ink-soft/75` cerrado.
 

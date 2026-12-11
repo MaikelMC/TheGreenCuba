@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   MessageCircle,
@@ -26,6 +27,7 @@ import {
 import { estaAgotado, separarAgotados } from "@/lib/disponibilidad";
 import { preciosDeItem, type ConfigTasa } from "@/lib/precios";
 import { hrefCitaServicio } from "@/lib/reserva";
+import { etiquetaExistencias } from "@/lib/ficha/bloques";
 import { iconoDeProducto } from "@/lib/ficha/iconos-producto";
 import { MarcaAgregos } from "@/components/menu/marca-agregos";
 import type { PlaceMenu, PlacePhoto } from "@/lib/ficha/place-data";
@@ -734,28 +736,38 @@ function DestacadosScroll({ items }: { items: PlaceMenu[] }) {
 
 /* ── Vista cuadrícula (tienda) ───────────────────────────────────────── */
 
-function TarjetaCuadricula({
+export function TarjetaCuadricula({
   item,
   existenciasModo,
   agotado,
   configTasa = null,
   generico = Package,
+  elegido = false,
+  onElegir,
 }: {
   item: PlaceMenu;
   existenciasModo: ExistenciasModo;
   agotado: boolean;
   configTasa?: ConfigTasa | null;
   generico?: LucideIcon;
+  /** Apartado: marcado para preguntar por él. */
+  elegido?: boolean;
+  /** Con esto la tarjeta ofrece «Apartar»; sin ello, solo se mira. */
+  onElegir?: () => void;
 }) {
   const precio = formatPrecioItem(item);
-  const stock = stockTexto(item, existenciasModo);
+  const dato = existenciasModo === "ninguna" ? null : etiquetaExistencias(item);
+  const existencias = agotado
+    ? { texto: "Agotado", tono: "agotado" as const }
+    : dato && { texto: dato.texto, tono: dato.aviso ? ("pocas" as const) : ("ok" as const) };
   const tieneFoto = Boolean(item.image);
 
-  const stockColor = agotado
-    ? "text-[#8A2F1F]"
-    : stock?.startsWith("Quedan")
-      ? "text-[#8A4B00]"
-      : "text-[#1F5C2C]";
+  const stockColor =
+    existencias?.tono === "agotado"
+      ? "text-[#8A2F1F]"
+      : existencias?.tono === "pocas"
+        ? "text-[#8A4B00]"
+        : "text-[#1F5C2C]";
 
   return (
     <div
@@ -805,24 +817,42 @@ function TarjetaCuadricula({
             })()}
           </span>
         )}
-        {existenciasModo !== "ninguna" && (
+        {existencias && (
           <span className={cn("text-[11px] font-bold", stockColor)}>
-            {agotado ? "Agotado" : (stock ?? "Disponible")}
+            {existencias.texto}
           </span>
         )}
       </div>
+      {onElegir && !agotado && item.id && (
+        <button
+          type="button"
+          onClick={onElegir}
+          aria-pressed={elegido}
+          className={cn(
+            "mt-[8px] inline-flex h-10 w-full items-center justify-center gap-[5px] rounded-full border font-lv-display text-meta font-semibold transition-colors active:scale-95",
+            elegido
+              ? "border-verde-400 bg-verde-400 text-verde-950"
+              : "border-verde-500 text-verde-700 hover:bg-verde-50",
+          )}
+        >
+          {elegido && <Check size={14} strokeWidth={2.2} />}
+          {elegido ? "Apartado" : "Apartar"}
+        </button>
+      )}
     </div>
   );
 }
 
 /* ── Vista servicios ─────────────────────────────────────────────────── */
 
-function FilaServicio({
+export function FilaServicio({
   item,
   whatsappCita,
   agotado,
   configTasa = null,
   generico = Sparkles,
+  elegido = false,
+  onElegir,
 }: {
   item: PlaceMenu;
   whatsappCita?: string;
@@ -830,6 +860,10 @@ function FilaServicio({
   configTasa?: ConfigTasa | null;
   /** Icono de respaldo según el tipo de negocio (tijeras en barbería). */
   generico?: LucideIcon;
+  /** Elegido para la cita. Se pueden marcar varios. */
+  elegido?: boolean;
+  /** Con esto la fila se elige; sin ello, el «Reservar» de siempre. */
+  onElegir?: () => void;
 }) {
   const precio = formatPrecioItem(item);
   const detalle = [
@@ -890,6 +924,22 @@ function FilaServicio({
       </div>
       {agotado ? (
         <span className={cn(AGOTADO_LABEL, "shrink-0")}>Agotado</span>
+      ) : onElegir && item.id ? (
+        <button
+          type="button"
+          onClick={onElegir}
+          aria-pressed={elegido}
+          aria-label={`${elegido ? "Quitar" : "Elegir"} ${item.name}`}
+          className={cn(
+            "inline-flex h-10 shrink-0 items-center gap-[5px] rounded-full border px-gap-sm font-lv-display text-meta font-semibold transition-colors active:scale-95",
+            elegido
+              ? "border-verde-400 bg-verde-400 text-verde-950"
+              : "border-verde-500 text-verde-700 hover:bg-verde-50",
+          )}
+        >
+          {elegido && <Check size={14} strokeWidth={2.2} />}
+          {elegido ? "Elegido" : "Elegir"}
+        </button>
       ) : href ? (
         <a
           href={href}
@@ -1127,6 +1177,10 @@ export function Catalogo({
   configTasa = null,
   onVerProducto,
   genericoNegocio,
+  seleccion,
+  sinResultados,
+  subtitulo,
+  pie,
   className,
 }: {
   items: PlaceMenu[];
@@ -1148,6 +1202,17 @@ export function Catalogo({
   onVerProducto?: AbrirProducto;
   /** Icono que el negocio eligió para el mapa, como respaldo sin foto. */
   genericoNegocio?: LucideIcon;
+  /**
+   * Apartar (tienda) o elegir servicios (cita): los ids marcados y cómo
+   * marcarlos. Sin esto el catálogo solo se mira.
+   */
+  seleccion?: { ids: ReadonlySet<string>; alternar: (id: string) => void };
+  /** Lo que sigue a «No hay nada con ese nombre.» cuando la búsqueda no da nada. */
+  sinResultados?: ReactNode;
+  /** Una línea bajo el título («Se pide en el local»). */
+  subtitulo?: ReactNode;
+  /** Lo que cierra la lista («¿No está tu caso? Pide presupuesto»). */
+  pie?: ReactNode;
   className?: string;
 }) {
   const [filtro, setFiltro] = useState<string | null>(null);
@@ -1223,6 +1288,12 @@ export function Catalogo({
             {disponibles.length} disponibles
           </span>
         </div>
+
+        {subtitulo && (
+          <p className="-mt-gap-xs mb-gap-sm text-small text-ink-soft/75">
+            {subtitulo}
+          </p>
+        )}
 
         {monedas}
 
@@ -1406,11 +1477,19 @@ export function Catalogo({
                 agotado={false}
                 configTasa={configTasa}
                 generico={genericoNegocio}
+                elegido={Boolean(item.id && seleccion?.ids.has(item.id))}
+                onElegir={
+                  seleccion && item.id
+                    ? () => seleccion.alternar(item.id!)
+                    : undefined
+                }
               />
             ))}
             {filtradosDisp.length === 0 && !todoAgotado && (
               <p className="col-span-2 py-gap-md text-[13px] text-ink-soft/60">
-                Sin resultados para «{busqueda}».
+                {busqueda
+                  ? <>No hay nada con ese nombre. {sinResultados}</>
+                  : "No hay productos en esta categoría."}
               </p>
             )}
           </div>
@@ -1439,6 +1518,12 @@ export function Catalogo({
                       agotado={false}
                       configTasa={configTasa}
                       generico={genericoServicio}
+                      elegido={Boolean(item.id && seleccion?.ids.has(item.id))}
+                      onElegir={
+                        seleccion && item.id
+                          ? () => seleccion.alternar(item.id!)
+                          : undefined
+                      }
                     />
                   ))}
                 </div>
@@ -1462,6 +1547,8 @@ export function Catalogo({
           genericoServicio={genericoServicio}
           genericoProducto={genericoNegocio}
         />
+
+        {pie}
 
         {/* "Actualizado hace X" — no tienda (tienda lo muestra arriba) */}
         {vista !== "cuadricula" && actualizadoHace && (

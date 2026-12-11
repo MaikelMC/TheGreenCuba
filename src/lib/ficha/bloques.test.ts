@@ -6,10 +6,12 @@ import {
   atributosDe,
   cartaPorCategorias,
   comoComprarDe,
+  cuandoCita,
   destacadosDe,
   especialDeHoy,
   etiquetaExistencias,
   mosaicoDe,
+  novedadesDe,
   precioOrientativo,
   queReparamos,
   tiraClave,
@@ -112,4 +114,20 @@ test("existencias: sin dato no hay etiqueta; por debajo del umbral, aviso", () =
 test("antes de ir y atributos: lo que hay y la planta derivada", () => {
   assert.deepEqual(antesDeIr({ entrada: "500 CUP", edadMinima: 18 }, ["CUP"])!.map((d) => d.valor), ["500 CUP", "18+", "CUP"]);
   assert.deepEqual(atributosDe(["terraza"], true)!.map((a) => a.label), ["Terraza", "Tiene planta"]);
+});
+
+test("novedades: 4, 2 o ninguna; primero lo marcado «Nuevo»", () => {
+  const p = (name: string, tag?: string) => ({ name, tag });
+  assert.deepEqual(novedadesDe([p("a")]), []);
+  assert.deepEqual(novedadesDe([p("a"), p("b"), p("c")]).map((x) => x.name), ["c", "b"]);
+  assert.deepEqual(
+    novedadesDe([p("a", "Nuevo"), p("b"), p("c"), p("d"), p("e")]).map((x) => x.name),
+    ["a", "e", "d", "c"],
+  );
+});
+
+test("cuándo se pide la cita", () => {
+  assert.equal(cuandoCita("Hoy", "Tarde"), "Hoy por la tarde");
+  assert.equal(cuandoCita("Mañana", null), undefined);
+  assert.equal(cuandoCita(null, "Noche"), undefined);
 });

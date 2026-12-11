@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Star } from "lucide-react";
 import { COPY, MIN_RESENAS_PARA_NOTA } from "@/config/ficha";
+import { categoriaConSecundaria } from "@/lib/ficha/estructura";
 import type { PlaceData } from "@/lib/ficha/place-data";
 import { cn } from "@/lib/utils";
 import { InsigniaVerificado } from "../sello-verificado";
@@ -56,7 +57,16 @@ export function CabeceraFicha({
       </h1>
 
       <p className="mt-[2px] text-small text-ink-soft/75">
-        {[place.category, lugar].filter(Boolean).join(" · ")}
+        {[
+          categoriaConSecundaria(
+            place.category,
+            place.categoria,
+            place.categoriaSecundaria,
+          ),
+          lugar,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
         {tieneNota && stats ? (
           <span
             className="ml-[6px] inline-flex items-center gap-[4px] font-semibold text-ink"

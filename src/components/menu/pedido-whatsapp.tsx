@@ -722,6 +722,8 @@ export function PedidoProvider({
                que si no seguiría en el orden del tabulador y el foco podía
                saltar a un botón fuera de la pantalla. */
             inert={!barraVisible}
+            /* Los avisos suben por encima de la barra (ver `globals.css`). */
+            data-barra-ficha={recogida ? "" : undefined}
             className={cn(
               /* `transform-gpu` fuerza una capa 3D (translate3d en vez de translateY):
                  en iOS Safari PWA, position:fixed sin GPU layer puede "pegarse" al
@@ -855,21 +857,26 @@ export function PedidoProvider({
                   que una etiqueta de dos líneas no estira la pastilla, se sale
                   por abajo. */}
               {recogida && (
-                <button
-                  type="button"
-                  aria-expanded={false}
-                  onClick={() => setAbierto(true)}
-                  className="mx-auto flex h-14 w-full max-w-[416px] cursor-pointer items-center justify-between rounded-full bg-verde-400 pl-gap-md pr-gap-xs font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300"
-                >
-                  <span>
-                    Ver pedido · {unidades} {unidades === 1 ? "producto" : "productos"}
-                  </span>
-                  {total && (
-                    <span className="flex h-10 items-center rounded-full bg-verde-950/10 px-[14px]">
-                      {total.total.toFixed(2)} {total.currency}
+                /* Misma barra de 64 px que el resto de plantillas: «N productos /
+                   total» a la izquierda y «Ver pedido» a la derecha. */
+                <div className="mx-auto flex h-16 w-full max-w-[416px] items-center gap-gap-sm rounded-full border border-ink/5 bg-white pl-gap-md pr-[8px] shadow-card">
+                  <div role="status" className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-meta text-ink-soft/75">
+                      {unidades} {unidades === 1 ? "producto" : "productos"}
                     </span>
-                  )}
-                </button>
+                    <span className="truncate font-lv-display text-small font-semibold text-ink">
+                      {total ? `${total.total.toFixed(2)} ${total.currency}` : "Tu pedido"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-expanded={false}
+                    onClick={() => setAbierto(true)}
+                    className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-verde-400 px-gap-md font-lv-display text-[15px] font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300"
+                  >
+                    Ver pedido
+                  </button>
+                </div>
               )}
               <div className={cn("flex items-center justify-between gap-gap-xs", recogida && "hidden")}>
                 <button

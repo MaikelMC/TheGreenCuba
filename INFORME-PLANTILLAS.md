@@ -497,20 +497,63 @@ Una estructura, una biblioteca de bloques y una receta por arquetipo. La ficha y
 - **ThemeToggle:** se queda en la portada, junto a Compartir y Más.
 - **Equipos de «Qué reparamos»:** lista cerrada de 12 (`EQUIPOS`), con su nombre en singular para el mensaje («para una laptop»).
 
-### Lo que queda para la fase 4
+### Lo que queda para la fase 4 (resuelto abajo)
 
-- «Novedades» (cuadrícula con existencias y Apartar) y los servicios seleccionables de la cita: hoy esos huecos usan la tira `DelMenu` de siempre.
-- La barra con selección para apartar y para la cita (`enviar`), y `ver_pedido` con la barra de 64 px.
-- Las pestañas de catálogo por plantilla (filtros, buscador, «Se pide en el local») y la tabla de respaldos por plan.
+Ver «Sesión 3 (segunda parte)».
 
 ### Verificación
 
 - `npm run typecheck`: limpio.
 - `npm test`: 863 pruebas, 857 pasan; las 6 que fallan son las de Estados de la sesión 2. Nuevas: mensajes, canal, pestañas, pestaña de la URL, barra en los dos estados por arquetipo, sin canal no hay envío, días que abre y días para reservar, bloques sin datos.
 
+## Sesión 3 (segunda parte): fase 4, las 7 plantillas
+
+### Qué hay ahora
+
+| Pieza | Dónde |
+|---|---|
+| Barra con selección: «N productos apartados → Enviar» (tienda) y «Corte + barba · 45 min / Hoy por la tarde → Pedir cita» | `estructura.ts` (`barraDe`), `ficha-view.tsx` (`enviar`) |
+| Pastilla del carrito a 64 px, con el mismo formato de barra («N productos / total → Ver pedido») | `pedido-whatsapp.tsx` |
+| «Novedades»: 4 (o 2) tarjetas con existencias y «Apartar» | `ficha-view.tsx`, `TarjetaCuadricula` |
+| Servicios: 3 primeros en «Todo», todos en su pestaña; «Elegir», selección múltiple; «¿Qué día…?» y «¿A qué hora…?» | `FilaServicio`, `CuandoCita` |
+| Existencias en la tienda: «Disponible» verde, «Quedan N» ámbar (≤ 3), sin dato no hay etiqueta | `etiquetaExistencias` |
+| Buscador de tienda: sigue filtrando en el cliente; sin resultados: «No hay nada con ese nombre. Pregúntale a la tienda por WhatsApp.» | `catalogo.tsx` |
+| Subtítulos: «Se pide en el local», «Se pide en la barra», «Elige tus servicios», «Puedes marcar varios…» y «¿No está tu caso? Pide presupuesto» al pie de Precios | `ficha-view.tsx` |
+| Categoría secundaria en el subtítulo («Cafetería y bar · Barrio»), solo si aporta | `categoriaConSecundaria` |
+
+### Decisiones tomadas por mí en la fase 4
+
+- **Buscador en el cliente.** El catálogo público llega entero con la ficha (ya se pagó la descarga) y filtrar en el servidor añadiría una petición por tecla con datos móviles limitados.
+- **«Lo último que entró» no se puede saber:** la carta no guarda fecha de alta. Van primero los productos con la chapita «Nuevo» y después los del final de la lista (donde el dueño añade). Si quieres fecha real hace falta una columna.
+- **Umbral de «Quedan N»:** 3 para todos. «Configurable por negocio» necesita una columna nueva y una migración; no la he creado.
+- **Tallas y colores en ropa:** el producto no tiene esos datos; no se pintan.
+- **Cita sin día y hora:** «Pedir cita» no envía; avisa («Elige el día y la hora más o menos») y lleva a Servicios. No mando una cita con un día inventado.
+- **Sin canal no hay selección:** sin WhatsApp ni teléfono no se pintan «Apartar» ni «Elegir» (con teléfono, el botón dice «Llamar»).
+- **Un solo conjunto de elegidos** (`elegidos`): una ficha es o tienda o cita, nunca las dos.
+- **Precios (servicio técnico):** agrupa por la categoría que puso el dueño, como el resto de catálogos; no hay «tipo de equipo» como campo del producto.
+- **Pastilla del carrito:** se rehízo con el formato de la barra; solo la usa la ficha (`pastilla`), no `/m`.
+
+### Respaldos: función → con ella / sin ella
+
+| Función (según `funcionesDe`) | Con ella | Sin ella |
+|---|---|---|
+| Pedidos con carrito | Pedir abre el Menú; «+» en la carta; barra «Ver menú» y luego «Ver pedido» | Botón principal pasa a WhatsApp (o Llamar); la carta es de lectura; barra «Escribir» |
+| Reservas por sistema (cupo diario) | La hoja guarda la reserva y avisa por WhatsApp | La hoja envía el mensaje por WhatsApp; sin canal, no hay botón Reservar |
+| Tarjeta de sellos | Bloque «Tarjeta de sellos» en «Todo» | El bloque no sale |
+| Catálogo publicado | Pestaña Menú/Productos/Servicios/Precios y bloques que lo usan | Sin pestaña ni bloques; la barra deja de mandar a ella y abre el canal |
+| Canal (WhatsApp o teléfono) | Apartar, Elegir y Enviar | No se pintan; queda «Cómo llegar» si hay ubicación |
+| Existencias | Etiquetas «Disponible» / «Quedan N» | Sin etiqueta |
+
+Pruebas: `estructura.test.ts` («sin función contratada la plantilla cae a su versión sencilla», «apartar y cita…») y `bloques.test.ts` (novedades, cuándo se pide la cita).
+
+### Verificación
+
+- `npm run typecheck`: limpio.
+- Pruebas nuevas de barra, novedades, cita, secundaria y respaldos pasan.
+
 ## Pendiente para la sesión 3 (segunda parte)
 
-1. Fase 4: las 7 plantillas y sus respaldos por plan.
+1. Fases 5, 6 y 7 y el informe final.
 
 ## Prueba manual
 

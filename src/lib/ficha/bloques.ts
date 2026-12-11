@@ -240,3 +240,31 @@ export function etiquetaExistencias(
     ? { texto: `Quedan ${item.stock}`, aviso: true }
     : { texto: "Disponible", aviso: false };
 }
+
+/* ── Fase 4: novedades y cita ───────────────────────────────────────────── */
+
+/**
+ * «Novedades» de una tienda: 4 productos (o 2 si no hay más), 0 si hay menos.
+ * No hay fecha de alta en la carta: van primero los marcados «Nuevo» y después
+ * los del final de la lista, que es donde el dueño añade lo último que entra.
+ */
+export function novedadesDe<T extends { tag?: string }>(
+  items: readonly T[],
+): T[] {
+  const nuevos = items.filter((i) => /nuevo/i.test(i.tag ?? ""));
+  const resto = items.filter((i) => !nuevos.includes(i)).reverse();
+  const lista = [...nuevos, ...resto];
+  const n = lista.length >= 4 ? 4 : lista.length >= 2 ? 2 : 0;
+  return lista.slice(0, n);
+}
+
+export const DIAS_CITA = ["Hoy", "Mañana", "Esta semana"] as const;
+export const FRANJAS_CITA = ["Mañana", "Tarde", "Noche"] as const;
+
+/** «Hoy por la tarde»; `undefined` mientras falte el día o la hora. */
+export function cuandoCita(
+  dia: string | null,
+  franja: string | null,
+): string | undefined {
+  return dia && franja ? `${dia} por la ${franja.toLowerCase()}` : undefined;
+}

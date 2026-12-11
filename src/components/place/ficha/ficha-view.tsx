@@ -58,14 +58,22 @@ import {
   atributosDe,
   cartaPorCategorias,
   comoComprarDe,
+  cuandoCita,
   especialDeHoy,
   mosaicoDe,
+  novedadesDe,
   precioOrientativo,
   queReparamos,
   tiraClave,
 } from "@/lib/ficha/bloques";
 import { estadoApertura, relojEn } from "@/lib/ficha/horario";
-import { canalDe, hrefCanal, mensajeConsulta } from "@/lib/ficha/whatsapp";
+import {
+  canalDe,
+  hrefCanal,
+  mensajeApartar,
+  mensajeCita,
+  mensajeConsulta,
+} from "@/lib/ficha/whatsapp";
 import { COPY, textoEstado, tituloCatalogo } from "@/config/ficha";
 import {
   isSaved as isPlaceSaved,
@@ -106,7 +114,7 @@ import { ReviewDialog } from "../review-dialog";
 import { ReservaWhatsApp } from "../reserva-whatsapp";
 import { SeguidorBoton } from "../seguidor-boton";
 import { CabeceraFicha } from "./cabecera-ficha";
-import { Catalogo } from "./catalogo";
+import { Catalogo, FilaServicio, TarjetaCuadricula } from "./catalogo";
 import { DelMenu } from "./del-menu";
 import { Distintivos } from "./distintivos";
 import { EstadoApertura } from "./estado-apertura";
@@ -121,12 +129,14 @@ import {
   Atributos,
   CartaTexto,
   ComoComprar,
+  CuandoCita,
   EspecialDeHoy,
   EstaNoche,
   LoQueOfrecemos,
   MosaicoFotos,
   PreciosOrientativos,
   QueReparamos,
+  Seccion,
   TarjetaSellos,
   TiraClave,
 } from "./bloques";
@@ -280,6 +290,10 @@ function FichaContenido({
   const [hoja, setHoja] = useState<
     null | "mas" | "reservar" | "presupuesto"
   >(null);
+  /* Lo marcado para apartar (tienda) o para la cita (servicios), por id. */
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  const [diaCita, setDiaCita] = useState<string | null>(null);
+  const [franjaCita, setFranjaCita] = useState<string | null>(null);
   const anclaRef = useRef<HTMLDivElement | null>(null);
   /* El carrito es el de la carta online (`PedidoProvider`): mismas preguntas
      al confirmar —entrega, dirección, hora, tarjeta— y el pedido queda en el
@@ -627,7 +641,12 @@ function FichaContenido({
         : null;
     switch (accion) {
       case "pedir":
-        return verCatalogo(carritoActivo ? COPY.pedir : titulo, ShoppingBag);
+        /* Sin carrito no hay nada que «pedir» en la ficha: se pide por el
+           canal del negocio y la carta queda en su pestaña. */
+        return carritoActivo
+          ? verCatalogo(COPY.pedir, ShoppingBag)
+          : descBoton(canal?.tipo === "whatsapp" ? "whatsapp" : "llamar") ??
+              verCatalogo(titulo, ShoppingBag);
       case "productos":
         return verCatalogo("Productos", ShoppingBag);
       case "pedir_cita":
@@ -726,6 +745,19 @@ function FichaContenido({
       : null;
 
   /* ── Barra de acción flotante ── */
+  /* Apartar y elegir servicios solo existen si hay a quién mandarlo. */
+  const seleccionable =
+    (arquetipo === "comprar" || arquetipo === "cita") && canal !== null;
+  const itemsElegidos = menuLista.filter(
+    (i) => i.id && elegidos.has(i.id) && !estaAgotado(i),
+  );
+  const alternar = (id: string) =>
+    setElegidos((prev) => {
+      const sig = new Set(prev);
+      if (!sig.delete(id)) sig.add(id);
+      return sig;
+    });
+  const seleccion = seleccionable ? { ids: elegidos, alternar } : undefined;
   const estadoTexto = ahora
     ? textoEstado(
         estadoApertura({
@@ -741,6 +773,7 @@ function FichaContenido({
     canal: (hojaReserva ? canalReserva : canal)?.tipo ?? null,
     ubicacion: Boolean(onNavigate),
     catalogo: hayCatalogo,
+    pedidos: carritoActivo,
     estado: estadoTexto,
     tiempoEntrega: place.entrega?.tiempo ?? null,
     aDomicilio: Boolean(cap?.aDomicilio ?? reparto),
@@ -751,9 +784,14 @@ function FichaContenido({
     especial: especial ? { titulo: especial.titulo } : null,
     entrada: datosTipo?.entrada ?? null,
     diasQueAbre: diasQueAbre(place.horario),
-    /* ponytail: sin selección propia todavía. El pedido con productos lo
-       resume la pastilla de `PedidoProvider`; apartar y cita, en la fase 4. */
-    seleccion: { cuenta: 0 },
+    /* El pedido con productos lo resume la pastilla de `PedidoProvider`;
+       apartar y cita, esta barra. */
+    seleccion: {
+      cuenta: seleccionable ? itemsElegidos.length : 0,
+      nombres: itemsElegidos.map((i) => i.name),
+      minutos: itemsElegidos.reduce((t, i) => t + (i.duracionMin ?? 0), 0),
+      cuando: cuandoCita(diaCita, franjaCita),
+    },
   });
   /* Con productos en el pedido manda la pastilla del carrito: dos barras
      flotantes se taparían. */
@@ -781,8 +819,43 @@ function FichaContenido({
       case "como_llegar":
         handleNavigate();
         return;
+      case "enviar": {
+        if (!canal) return;
+        const url = `${window.location.origin}${window.location.pathname}`;
+        let texto: string;
+        if (arquetipo === "cita") {
+          if (!diaCita || !franjaCita) {
+            toast("Elige el día y la hora más o menos.");
+            irA(tabCatalogo ?? "todo");
+            return;
+          }
+          texto = mensajeCita({
+            negocio: place.name,
+            servicios: itemsElegidos.map((i) => ({
+              nombre: i.name,
+              duracionMin: i.duracionMin,
+            })),
+            dia: diaCita,
+            franja: franjaCita,
+            url,
+          });
+        } else {
+          texto = mensajeApartar({
+            negocio: place.name,
+            productos: itemsElegidos.map((i) => i.name),
+            url,
+          });
+        }
+        if (canal.tipo === "whatsapp") clicWhatsapp();
+        window.open(
+          hrefCanal(canal, texto),
+          canal.tipo === "whatsapp" ? "_blank" : "_self",
+          "noopener",
+        );
+        return;
+      }
       default:
-        /* `ver_pedido` y `enviar` salen solo con selección (fase 4). */
+        /* `ver_pedido` lo resuelve la pastilla del carrito. */
         return;
     }
   }
@@ -798,16 +871,72 @@ function FichaContenido({
         });
         return datos && <TiraClave datos={datos} />;
       }
+      case "Novedades": {
+        const nuevos = hayCatalogo
+          ? novedadesDe(menuVista.filter((i) => !estaAgotado(i)))
+          : [];
+        return (
+          nuevos.length > 0 && (
+            <Seccion
+              titulo="Novedades"
+              enlace={{ texto: "Ver productos", onClick: () => irA(tabCatalogo!) }}
+            >
+              <div className="grid grid-cols-2 gap-[10px]">
+                {nuevos.map((item) => (
+                  <TarjetaCuadricula
+                    key={item.id ?? item.name}
+                    item={item}
+                    existenciasModo={place.existenciasModo}
+                    agotado={false}
+                    configTasa={tasaCatalogo}
+                    generico={iconoNegocio}
+                    elegido={Boolean(item.id && elegidos.has(item.id))}
+                    onElegir={
+                      seleccion && item.id ? () => alternar(item.id!) : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </Seccion>
+          )
+        );
+      }
+      case "ServiciosDestacados": {
+        const primeros = hayCatalogo
+          ? menuVista.filter((i) => !estaAgotado(i)).slice(0, 3)
+          : [];
+        return (
+          primeros.length > 0 && (
+            <Seccion
+              titulo="Servicios"
+              enlace={{ texto: "Ver todos", onClick: () => irA(tabCatalogo!) }}
+            >
+              <div className="rounded-2xl border border-ink/5 bg-white px-gap-md">
+                {primeros.map((item) => (
+                  <FilaServicio
+                    key={item.id ?? item.name}
+                    item={item}
+                    whatsappCita={whatsappCita}
+                    agotado={false}
+                    configTasa={tasaCatalogo}
+                    generico={iconoNegocio}
+                    elegido={Boolean(item.id && elegidos.has(item.id))}
+                    onElegir={
+                      seleccion && item.id ? () => alternar(item.id!) : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </Seccion>
+          )
+        );
+      }
       case "Destacados":
-      case "Novedades":
-      case "ServiciosDestacados":
-        /* ponytail: «Novedades» (cuadrícula con existencias) y los servicios
-           seleccionables son de la fase 4; hasta entonces, la tira de siempre. */
         return (
           hayCatalogo && (
             <DelMenu
               items={menuVista}
-              titulo={b === "Destacados" ? titulo : (pestanas.find((p) => p.clave === tabCatalogo)?.label ?? titulo)}
+              titulo={titulo}
               carrito={!usaReserva && carritoActivo ? carrito : undefined}
               onAgregar={
                 !usaReserva && carritoActivo ? agregarAlCarrito : undefined
@@ -1230,7 +1359,27 @@ function FichaContenido({
             <Catalogo
               items={menuVista}
               categorias={place.menuCategorias}
-              titulo={titulo}
+              titulo={arquetipo === "cita" && seleccion ? "Elige tus servicios" : titulo}
+              subtitulo={
+                arquetipo === "cita" && seleccion
+                  ? `Puedes marcar varios. Te confirman la hora por ${canal?.tipo === "whatsapp" ? "WhatsApp" : "teléfono"}.`
+                  : arquetipo === "comer_local" && !carritoActivo
+                    ? "Se pide en el local"
+                    : arquetipo === "plan"
+                      ? "Se pide en la barra"
+                      : undefined
+              }
+              pie={
+                arquetipo === "presupuesto" && canal ? (
+                  <button
+                    type="button"
+                    onClick={() => setHoja("presupuesto")}
+                    className={cn(LINK, "mt-gap-sm")}
+                  >
+                    ¿No está tu caso? Pide presupuesto
+                  </button>
+                ) : undefined
+              }
               existenciasModo={place.existenciasModo}
               catalogoActualizadoEn={place.catalogoActualizadoEn}
               tipoNegocio={place.tipoNegocio}
@@ -1243,6 +1392,18 @@ function FichaContenido({
               configTasa={tasaCatalogo}
               onVerProducto={abrirProducto}
               genericoNegocio={iconoNegocio}
+              seleccion={seleccion}
+              sinResultados={
+                canal?.tipo === "whatsapp" ? (
+                  <button
+                    type="button"
+                    onClick={() => accionBarra({ tipo: "contactar" })}
+                    className="font-semibold text-verde-700 underline"
+                  >
+                    Pregúntale a la tienda por WhatsApp.
+                  </button>
+                ) : undefined
+              }
               monedas={
                 convertibles.length > 0 ? (
                   <div className="mb-gap-sm flex items-center gap-gap-xs">
@@ -1273,6 +1434,14 @@ function FichaContenido({
                   </div>
                 ) : undefined
               }
+            />
+          )}
+          {pestana === tabCatalogo && arquetipo === "cita" && seleccion && (
+            <CuandoCita
+              dia={diaCita}
+              franja={franjaCita}
+              onDia={setDiaCita}
+              onFranja={setFranjaCita}
             />
           )}
           {/* Al pie del menú, sin competir con él: la carta online es la misma
@@ -1523,7 +1692,9 @@ function FichaContenido({
               onClick={() => accionBarra(barra.accion)}
               className={cn(BTN_PRI, "h-12 shrink-0 px-gap-md text-[15px]")}
             >
-              {barra.boton}
+              {barra.boton === "Enviar" && canal?.tipo === "telefono"
+                ? "Llamar"
+                : barra.boton}
             </button>
           </div>
         </div>
