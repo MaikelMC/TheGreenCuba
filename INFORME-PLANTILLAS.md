@@ -465,10 +465,52 @@ Las «descartadas» (Otro, Servicio) quedan guardadas en `clasificacion_cambios`
 - `npm run typecheck`: limpio.
 - `npm test`: 843 pruebas, 837 pasan. Las 6 que fallan son de Estados (`estados_whatsapp` y `estados_ilimitados` entraron en `4bb8529` sin categoría de servicios ni precio de plan actualizado); ya fallaban antes de esta fase. Nuevas: chips sin vacías, secundaria en dos chips, servicios por tipo, alias de packs guardados, redirecciones.
 
-## Pendiente para la sesión 3
+## Sesión 3 (primera parte): fase 3, la estructura común
 
-1. Fase 3: estructura común de la ficha, biblioteca de bloques, hojas, mensajes de WhatsApp, `?pestana=` en la URL, barra flotante en todos los arquetipos.
-2. Fase 4: las 7 plantillas y sus respaldos por plan.
+Una estructura, una biblioteca de bloques y una receta por arquetipo. La ficha ya no decide por familia qué enseña: lee `RECETAS[arquetipoDe(tipo)]`.
+
+### Qué hay ahora
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Pestañas | `pestanasDe`, `pestanaDeUrl` (`src/lib/ficha/estructura.ts`) | las de la receta que tienen contenido; la activa en `?pestana=` |
+| Botones | `descBoton` en `ficha-view.tsx` | principal y secundaria de la receta; si una no funciona (sin catálogo, sin canal, sin ubicación) entra la siguiente que sí |
+| Barra flotante | `barraDe` (`estructura.ts`) | 64 px, a 12 px de los lados y 14 px del fondo, `role="status"`, en los 7 arquetipos; sin acción que funcione no se pinta |
+| «Más acciones» | `ficha-view.tsx` | Cómo llegar, Guardar, Avísame (texto por plantilla), WhatsApp, Llamar, Compartir: solo las que funcionan y no están ya arriba |
+| Bloques | `src/lib/ficha/bloques.ts` (datos) y `src/components/place/ficha/bloques.tsx` (vista) | cada función devuelve `null` sin datos y el bloque no sale |
+| Hojas | `src/components/place/ficha/hojas.tsx` | Reservar mesa y Pedir presupuesto; `Sheet` de Radix (dialog, foco atrapado, Escape) y además el atrás del sistema |
+| Mensajes | `src/lib/ficha/whatsapp.ts` | reserva, apartar, cita, presupuesto y consulta, todos con «Lo vi en La Verde: [enlace]»; sin WhatsApp, teléfono; sin canal, no se pinta |
+| Estado | `estado-apertura.tsx` | verde abierto, ámbar si abre más tarde hoy, gris cerrado (antes era rojo) |
+| Avisos | `globals.css` | con la barra en pantalla, los toasts suben a 96 px |
+
+### Decisiones tomadas por mí en la fase 3
+
+- **Reservar mesa:** la ficha usa siempre la hoja nueva (personas, día y hora como preferencia). Con el módulo de reservas activo, la hoja manda al número de reservas, no deja pasar del aforo y, si hay cupo diario, toma la plaza en `/api/reservas` antes de abrir WhatsApp, como el formulario de la carta. **La plantilla de mensaje del dueño no se usa en la ficha** (pide nombre y hora exacta, que la hoja no pregunta); sigue en la carta `/m`. El formulario de fecha y hora exactas (`ReservaWhatsApp`) queda en Información para las reservas de tipo cita y apartado.
+- **Pedir presupuesto sin foto:** no hay subida para visitantes, así que el botón «Añadir una foto» no se pinta.
+- **Pedido con productos:** el resumen después de elegir es la pastilla de `PedidoProvider` que ya existía («Ver pedido · N productos»); mientras está, la barra nueva se esconde para no apilar dos. Mide 56 px, no 64: se iguala en la fase 4.
+- **La cifra junto al estado:** solo «Responde en …» del servicio técnico. Los seguidores no tienen recuento público, así que no se pinta ninguna cifra inventada.
+- **Pestaña en la URL:** se cambia con `history.replaceState`, no con el router, para no pedir nada al servidor. La página se sirve de caché sin `searchParams`: el HTML sale en «Todo» y al montar se abre la de la URL.
+- **Atrás cierra las hojas:** se apila una entrada con la misma URL (el `pushState` de Next copia su estado, así que el router no recarga) y el aviso de carga no salta porque la URL no cambia.
+- **Precios:** los bloques usan `formatPrecioItem` / `formatMenuPrice`, la utilidad que ya usan la carta y el pedido. Pinta `1,500.00 CUP`; quitar los decimales sobrantes cambia también los mensajes de pedido y sus pruebas, así que queda fuera de esta fase.
+- **Resumen:** se conserva la tarjeta que ya había (dirección, presupuesto estimado, reparto, pagos, planta, servicios, redes), que es más que lo que pide la lista. Sin fila de horario: el estado ya está bajo el nombre.
+- **Tira clave:** con menos de dos datos no sale; un dato solo en una tira de columnas parece un hueco.
+- **ThemeToggle:** se queda en la portada, junto a Compartir y Más.
+- **Equipos de «Qué reparamos»:** lista cerrada de 12 (`EQUIPOS`), con su nombre en singular para el mensaje («para una laptop»).
+
+### Lo que queda para la fase 4
+
+- «Novedades» (cuadrícula con existencias y Apartar) y los servicios seleccionables de la cita: hoy esos huecos usan la tira `DelMenu` de siempre.
+- La barra con selección para apartar y para la cita (`enviar`), y `ver_pedido` con la barra de 64 px.
+- Las pestañas de catálogo por plantilla (filtros, buscador, «Se pide en el local») y la tabla de respaldos por plan.
+
+### Verificación
+
+- `npm run typecheck`: limpio.
+- `npm test`: 863 pruebas, 857 pasan; las 6 que fallan son las de Estados de la sesión 2. Nuevas: mensajes, canal, pestañas, pestaña de la URL, barra en los dos estados por arquetipo, sin canal no hay envío, días que abre y días para reservar, bloques sin datos.
+
+## Pendiente para la sesión 3 (segunda parte)
+
+1. Fase 4: las 7 plantillas y sus respaldos por plan.
 
 ## Prueba manual
 

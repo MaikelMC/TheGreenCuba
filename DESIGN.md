@@ -292,6 +292,27 @@ sin sombra. El carrito usa `PedidoProvider pastilla`: barra recogida en
 pastilla flotante «Ver pedido · N productos».
 `DelMenu` (`ficha/del-menu.tsx`): tira deslizable de 8 productos.
 
+Plantillas por tipo (fase 3): pestañas, botones y bloques de «Todo» salen de
+`RECETAS` (`src/lib/ficha/tipos.ts`); la pestaña activa va en `?pestana=`.
+- **Bloques** (`ficha/bloques.tsx`): `Seccion` (título 20 px + enlace a su
+  pestaña), `TiraClave`, `EspecialDeHoy` (`bg-verde-50`), `EstaNoche`
+  (`bg-ink` con filo `border-verde-300/20`, que en oscuro es el fondo),
+  `Atributos`, `AntesDeIr`, `ComoComprar`, `QueReparamos`,
+  `PreciosOrientativos`, `AntesDespues`, `CartaTexto` (filas «nombre ·····
+  precio»), `LoQueOfrecemos`, `TarjetaSellos`, `MosaicoFotos` (una grande y
+  dos pequeñas). Reciben datos ya calculados (`src/lib/ficha/bloques.ts`); un
+  bloque sin datos no se monta.
+- **Hojas** (`ficha/hojas.tsx`): `HojaFicha` (asa, título 22 px, subtítulo;
+  se cierra también con el atrás), `HojaReserva`, `HojaPresupuesto`. Chips
+  `min-h-11`, activo `border-verde-400 bg-verde-50 text-verde-700` con
+  `aria-pressed`.
+- **Barra de acción**: píldora `h-16 bg-white border-ink/5 shadow-card`, a
+  12 px de los lados y 14 px del fondo, dato `text-meta` + línea en negrita y
+  `BTN_PRI`. Marca `data-barra-ficha`: con ella en pantalla los avisos suben
+  (regla en `globals.css`).
+- **Estado**: verde abierto, `text-amber-700` si abre más tarde hoy,
+  `text-ink-soft/75` cerrado.
+
 ### Agregos (modal y marca)
 **Archivos**: `src/components/menu/marca-agregos.tsx`, `ModalAgregos` en `src/components/menu/pedido-whatsapp.tsx`.
 `MarcaAgregos`: «+» en círculo y «con agregos», `text-meta text-ink-soft/75`, sin borde ni relleno (no es un botón). Sale junto al nombre en la carta `/m` y bajo la descripción en la ficha, solo en productos con `admiteAgregos` y cuando la carta tiene agregos.

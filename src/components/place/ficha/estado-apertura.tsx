@@ -84,7 +84,7 @@ export function EstadoApertura({
     const abierto = leido.estado === "abierto";
     return (
       <EstadoLinea
-        abierto={abierto}
+        tono={abierto ? "abierto" : "cerrado"}
         texto={`${abierto ? COPY.abierto : COPY.cerrado} · ${texto}`}
         className={className}
       />
@@ -95,7 +95,7 @@ export function EstadoApertura({
     return (
       <div className={cn("flex flex-col gap-[2px]", className)}>
         <EstadoLinea
-          abierto={estado.abierto}
+          tono={estado.abierto ? "abierto" : "cerrado"}
           texto={estado.abierto ? COPY.abierto : COPY.cerrado}
         />
         <span className="pl-[14px] text-meta leading-snug text-ink-soft/75">
@@ -109,16 +109,27 @@ export function EstadoApertura({
   if (!texto) return null;
 
   return (
-    <EstadoLinea abierto={estado.abierto} texto={texto} className={className} />
+    <EstadoLinea
+      tono={
+        estado.abierto
+          ? "abierto"
+          : estado.diasHastaApertura === 0
+            ? "pronto"
+            : "cerrado"
+      }
+      texto={texto}
+      className={className}
+    />
   );
 }
 
+/* Verde si está abierto, ámbar si abre más tarde hoy y gris si está cerrado. */
 function EstadoLinea({
-  abierto,
+  tono,
   texto,
   className,
 }: {
-  abierto: boolean;
+  tono: "abierto" | "pronto" | "cerrado";
   texto: string;
   className?: string;
 }) {
@@ -126,7 +137,11 @@ function EstadoLinea({
     <span
       className={cn(
         "inline-flex items-center gap-[7px] font-lv-display text-small font-semibold",
-        abierto ? "text-verde-700" : "text-destructive",
+        tono === "abierto"
+          ? "text-verde-700"
+          : tono === "pronto"
+            ? "text-amber-700"
+            : "text-ink-soft/75",
         className,
       )}
     >
@@ -134,9 +149,11 @@ function EstadoLinea({
         aria-hidden
         className={cn(
           "size-[7px] rounded-full",
-          abierto
+          tono === "abierto"
             ? "bg-verde-500 shadow-[0_0_0_3px_rgba(24,149,79,0.14)]"
-            : "bg-destructive/70",
+            : tono === "pronto"
+              ? "bg-amber-500"
+              : "bg-current opacity-60",
         )}
       />
       <span suppressHydrationWarning>{texto}</span>

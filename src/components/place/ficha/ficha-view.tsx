@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
+  CalendarCheck,
   ChevronRight,
   Clock,
   CreditCard,
   Facebook,
+  FileText,
   Globe,
   Instagram,
   MapPin,
   MessageCircle,
   MoreHorizontal,
+  Phone,
   Share2,
   ShoppingBag,
   Stamp,
@@ -25,7 +27,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { resolveCategoryIcon } from "@/lib/category-icons";
 import { placeIcon } from "@/lib/places";
 import { cn } from "@/lib/utils";
@@ -34,8 +35,38 @@ import type {
   PlaceMenu,
   PlacePhoto,
 } from "@/lib/ficha/place-data";
-import { familiaDe } from "@/lib/ficha/tipos";
-import { COPY, tituloCatalogo } from "@/config/ficha";
+import {
+  arquetipoDe,
+  familiaDe,
+  RECETAS,
+  type Accion,
+  type Arquetipo,
+  type Bloque,
+  type Pestana,
+} from "@/lib/ficha/tipos";
+import {
+  barraDe,
+  diasQueAbre,
+  pestanaCatalogo,
+  pestanaDeUrl,
+  pestanasDe,
+  type AccionBarraFicha,
+} from "@/lib/ficha/estructura";
+import {
+  antesDeIr,
+  antesDespuesDe,
+  atributosDe,
+  cartaPorCategorias,
+  comoComprarDe,
+  especialDeHoy,
+  mosaicoDe,
+  precioOrientativo,
+  queReparamos,
+  tiraClave,
+} from "@/lib/ficha/bloques";
+import { estadoApertura, relojEn } from "@/lib/ficha/horario";
+import { canalDe, hrefCanal, mensajeConsulta } from "@/lib/ficha/whatsapp";
+import { COPY, textoEstado, tituloCatalogo } from "@/config/ficha";
 import {
   isSaved as isPlaceSaved,
   recordVisit,
@@ -84,6 +115,22 @@ import { ProductoModal } from "./producto-modal";
 import { PortadaMarca } from "./portada-marca";
 import { ResenasResumen } from "./resenas-resumen";
 import { TarjetaClave } from "./tarjeta-clave";
+import {
+  AntesDeIr,
+  AntesDespues,
+  Atributos,
+  CartaTexto,
+  ComoComprar,
+  EspecialDeHoy,
+  EstaNoche,
+  LoQueOfrecemos,
+  MosaicoFotos,
+  PreciosOrientativos,
+  QueReparamos,
+  TarjetaSellos,
+  TiraClave,
+} from "./bloques";
+import { HojaFicha, HojaPresupuesto, HojaReserva } from "./hojas";
 
 /* Las piezas de la demo de Yoyi (`/demo/yoyi`), en tokens. */
 const CARD =
@@ -106,7 +153,29 @@ const CHIP_FUERTE =
 const BTN_PORTADA =
   "pointer-events-auto grid size-11 place-items-center rounded-full border-0 bg-ink/55 text-white shadow-none backdrop-blur-[8px] transition-colors duration-500 ease-outquint hover:bg-ink/70 hover:text-white";
 
-type Pestana = "todo" | "menu" | "fotos" | "resenas" | "info";
+/* Un botón de la cabecera: enlace (WhatsApp, llamar) o acción. */
+interface DescBoton {
+  clave: string;
+  label: string;
+  Icono: LucideIcon;
+  onClick?: () => void;
+  href?: string;
+  externo?: boolean;
+}
+
+/* Lo que dice «Avísame…» en la hoja «Más acciones», según la plantilla. */
+const AVISAME: Partial<Record<Arquetipo, string>> = {
+  comer_local: "Avísame de sus especiales",
+  plan: "Avísame de sus noches",
+  comprar: "Avísame de sus novedades",
+  cita: "Avísame de sus novedades",
+};
+
+const TITULO_MOSAICO: Partial<Record<Arquetipo, string>> = {
+  comer_local: "Fotos del lugar",
+  comprar: "Fotos de la tienda",
+  plan: "Ambiente",
+};
 
 const RED: Record<
   "website" | "instagram" | "facebook",
@@ -208,7 +277,9 @@ function FichaContenido({
   const [reviewsKey, setReviewsKey] = useState(0);
   const [pestana, setPestana] = useState<Pestana>("todo");
   const [introAbierta, setIntroAbierta] = useState(false);
-  const [hoja, setHoja] = useState(false);
+  const [hoja, setHoja] = useState<
+    null | "mas" | "reservar" | "presupuesto"
+  >(null);
   const anclaRef = useRef<HTMLDivElement | null>(null);
   /* El carrito es el de la carta online (`PedidoProvider`): mismas preguntas
      al confirmar —entrega, dirección, hora, tarjeta— y el pedido queda en el
@@ -343,6 +414,20 @@ function FichaContenido({
      domicilio, plan e interruptor del dueño, y WhatsApp). */
   const carritoActivo = pedido !== null;
 
+  /* La plantilla: la decide el tipo (`RECETAS` en `tipos.ts`). */
+  const arquetipo = arquetipoDe(place.tipoNegocio);
+  const receta = RECETAS[arquetipo];
+  const nocturna = arquetipo === "plan";
+  /* Por dónde se escribe: WhatsApp o, sin él, el teléfono. La reserva va al
+     número del módulo de reservas si lo tiene. Sin canal, lo que haya que
+     mandar no se pinta. */
+  const canal = canalDe({
+    whatsapp: place.contact.whatsapp,
+    telefono: place.phone,
+  });
+  const canalReserva =
+    (place.reserva && canalDe({ whatsapp: place.reserva.whatsapp })) || canal;
+
   /* Una barbería, peluquería o salón no «pide» servicios: reserva turnos. La
      reserva de tipo cita basta para saberlo aunque el tipo de negocio no esté
      clasificado como servicios; en la familia servicios también vale el módulo
@@ -358,20 +443,6 @@ function FichaContenido({
       (esFamiliaServicios || place.reserva?.tipo === "cita")) ||
     (esFamiliaServicios && Boolean(whatsappContacto));
   const whatsappCita = usaReserva ? whatsappContacto : undefined;
-
-  /* Si el negocio reserva por turnos pero no tiene la ficha de reserva
-     configurada, se arma una mínima para reutilizar el mismo formulario: el
-     turno llega igual por WhatsApp. */
-  const reservaTurno =
-    place.reserva ??
-    (usaReserva && whatsappCita
-      ? {
-          negocio: place.name,
-          whatsapp: whatsappCita,
-          tipo: "cita" as const,
-          productos: [],
-        }
-      : undefined);
 
   /* El respaldo de las fotos que faltan es el mismo icono que el negocio eligió
      para el mapa. Así una barbería no cae en cubiertos y cualquier variante de
@@ -426,6 +497,17 @@ function FichaContenido({
     trackEvento({ tipo: "click_whatsapp", negocioId: place.id });
   }
 
+  /* Cierra la hoja y, cuando el atrás que la cierra ya pasó, hace lo
+     siguiente. Navegar antes de que vuelva ese atrás lo deshacía. */
+  function trasCerrar(siguiente: () => void) {
+    setHoja(null);
+    if (window.history.state?.lvHojaFicha) {
+      window.addEventListener("popstate", () => siguiente(), { once: true });
+    } else {
+      siguiente();
+    }
+  }
+
   function handlePublished() {
     setReviewsKey((key) => key + 1);
     /* Las cifras del resumen vienen del servidor; sin refrescar, la persona que
@@ -436,9 +518,20 @@ function FichaContenido({
   /* Cambiar de pestaña desde un enlace del contenido («Ver todo») sube a las
      pestañas si quedaron por encima: si no, el contenido nuevo se pinta con
      la página a mitad y se empieza a leer por el medio. */
-  function irA(destino: Pestana) {
+  /* La pestaña abierta va en la URL (`?pestana=menu`) para poder compartirla
+     y volver a ella al recargar. `replaceState` y no el router: cambiar de
+     pestaña no tiene que pedir nada al servidor. */
+  function cambiarPestana(destino: Pestana) {
     setPestana(destino);
-    setHoja(false);
+    const url = new URL(window.location.href);
+    if (destino === "todo") url.searchParams.delete("pestana");
+    else url.searchParams.set("pestana", destino);
+    window.history.replaceState(window.history.state, "", url);
+  }
+
+  function irA(destino: Pestana) {
+    cambiarPestana(destino);
+    setHoja(null);
     const ancla = anclaRef.current;
     if (ancla && ancla.getBoundingClientRect().top < 0) {
       ancla.scrollIntoView({ block: "start" });
@@ -452,14 +545,42 @@ function FichaContenido({
       ...slide,
       seccion: (slide as Partial<PlacePhoto>).seccion ?? "local",
     }));
+  const fotosLocal = fotos.filter((f) => f.seccion !== "trabajos");
+  const fotosTrabajos = fotos.filter((f) => f.seccion === "trabajos");
+  const pares = antesDespuesDe(place.datosTipo);
 
-  const pestanas: [Pestana, string][] = [
-    ["todo", "Todo"],
-    ...(menuLista.length > 0 ? [["menu", titulo] as [Pestana, string]] : []),
-    ...(fotos.length > 0 ? [["fotos", COPY.galeria] as [Pestana, string]] : []),
-    ["resenas", "Reseñas"],
-    ["info", "Información"],
-  ];
+  const tabCatalogo = pestanaCatalogo(arquetipo);
+  const hayCatalogo = menuLista.length > 0 && tabCatalogo !== null;
+  const pestanas = pestanasDe(arquetipo, {
+    catalogo: menuLista.length > 0,
+    fotos: (nocturna ? fotosLocal : fotos).length > 0,
+    trabajos: fotosTrabajos.length > 0 || pares !== null,
+  }).map((p) =>
+    /* El nombre que el dueño le puso a su catálogo manda sobre el genérico. */
+    p.clave === tabCatalogo && place.catalogoTitulo?.trim()
+      ? { ...p, label: place.catalogoTitulo.trim() }
+      : p,
+  );
+
+  /* La pestaña de la URL se lee al montar: la página se sirve de caché, sin
+     `searchParams`, así que el HTML sale con «Todo» y aquí se corrige. */
+  useEffect(() => {
+    const desdeUrl = pestanaDeUrl(
+      new URLSearchParams(window.location.search).get("pestana"),
+      pestanas,
+    );
+    if (desdeUrl !== "todo") setPestana(desdeUrl);
+    // Solo al montar: después la pestaña la cambia quien toca.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* El «hoy» de Cuba con el «ahora» del servidor, para que el HTML y el
+     navegador digan lo mismo. */
+  const ahora = nowIso ? new Date(nowIso) : null;
+  const hoyFecha = ahora ? relojEn(ahora, "America/Havana").fecha : null;
+  const especial = hoyFecha ? especialDeHoy(place.especialDia, hoyFecha) : null;
+  const datosTipo = place.datosTipo;
+  const cap = place.capacidades;
 
   /* Presentación: el resumen corto del dueño, o el arranque de la descripción
      larga; «Ver más» abre la descripción entera. */
@@ -495,71 +616,318 @@ function FichaContenido({
   const textoRed = (href: string) =>
     href.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
 
-  /* Los tres botones de la demo: la acción principal, WhatsApp (o llamar) y
-     «Más», que abre la hoja con el resto. */
-  const principal: ReactNode =
-    usaReserva && reservaTurno ? (
-      <ReservaWhatsApp
-        reserva={reservaTurno}
-        negocioId={place.id}
-        className="h-12 w-full rounded-full"
-      />
-    ) : menuLista.length > 0 ? (
-      <button
-        type="button"
-        onClick={() => irA("menu")}
-        className={cn(BTN_PRI, "h-12 text-[15px]")}
+  /* Los tres botones: la acción principal y la secundaria de la receta, y
+     «⋯». Si una no funciona para este negocio (sin catálogo, sin canal, sin
+     ubicación), entra la siguiente que sí; nunca un botón muerto. */
+  const telHref = place.phone ? `tel:${place.phone.replace(/\s+/g, "")}` : "";
+  function descBoton(accion: Accion): DescBoton | null {
+    const verCatalogo = (label: string, Icono: LucideIcon): DescBoton | null =>
+      hayCatalogo
+        ? { clave: "catalogo", label, Icono, onClick: () => irA(tabCatalogo!) }
+        : null;
+    switch (accion) {
+      case "pedir":
+        return verCatalogo(carritoActivo ? COPY.pedir : titulo, ShoppingBag);
+      case "productos":
+        return verCatalogo("Productos", ShoppingBag);
+      case "pedir_cita":
+        return verCatalogo("Pedir cita", CalendarCheck);
+      case "reservar":
+        return canalReserva
+          ? {
+              clave: "reservar",
+              label: "Reservar",
+              Icono: CalendarCheck,
+              onClick: () => setHoja("reservar"),
+            }
+          : null;
+      case "presupuesto":
+        return canal
+          ? {
+              clave: "presupuesto",
+              label: "Presupuesto",
+              Icono: FileText,
+              onClick: () => setHoja("presupuesto"),
+            }
+          : null;
+      case "whatsapp":
+        return canal?.tipo === "whatsapp"
+          ? {
+              clave: "whatsapp",
+              label: COPY.whatsapp,
+              Icono: MessageCircle,
+              href: hrefCanal(canal),
+              externo: true,
+              onClick: clicWhatsapp,
+            }
+          : null;
+      case "llamar":
+        return telHref
+          ? { clave: "llamar", label: COPY.llamar, Icono: Phone, href: telHref }
+          : null;
+      case "como_llegar":
+        return onNavigate
+          ? {
+              clave: "como_llegar",
+              label: COPY.comoLlegar,
+              Icono: MapPin,
+              onClick: handleNavigate,
+            }
+          : null;
+    }
+  }
+  const botones = (
+    [
+      receta.accionPrincipal,
+      receta.accionSecundaria,
+      "whatsapp",
+      "llamar",
+      "como_llegar",
+    ] as const
+  )
+    .map(descBoton)
+    .filter((b): b is DescBoton => b !== null)
+    .filter((b, i, todos) => todos.findIndex((x) => x.clave === b.clave) === i)
+    .slice(0, 2);
+  const enCabecera = new Set(botones.map((b) => b.clave));
+
+  function pintarBoton(b: DescBoton, primario: boolean) {
+    const clase = cn(primario ? BTN_PRI : BTN_SEC, "h-12 text-[15px]");
+    const contenido = (
+      <>
+        <b.Icono size={18} strokeWidth={1.8} />
+        {b.label}
+      </>
+    );
+    return b.href ? (
+      <a
+        key={b.clave}
+        href={b.href}
+        target={b.externo ? "_blank" : undefined}
+        rel={b.externo ? "noopener noreferrer" : undefined}
+        onClick={b.onClick}
+        className={clase}
       >
-        <ShoppingBag size={18} strokeWidth={1.8} />
-        {carritoActivo ? COPY.pedir : titulo}
-      </button>
-    ) : reservaTurno ? (
-      <ReservaWhatsApp
-        reserva={reservaTurno}
-        negocioId={place.id}
-        className="h-12 w-full rounded-full"
-      />
+        {contenido}
+      </a>
     ) : (
-      <button
-        type="button"
-        onClick={handleNavigate}
-        className={cn(BTN_PRI, "h-12 text-[15px]")}
-      >
-        <MapPin size={18} strokeWidth={1.8} />
-        {COPY.comoLlegar}
+      <button key={b.clave} type="button" onClick={b.onClick} className={clase}>
+        {contenido}
       </button>
     );
-  const reservaEnPrincipal =
-    Boolean(reservaTurno) && (usaReserva || menuLista.length === 0);
+  }
 
-  const secundario: ReactNode = place.contact.whatsapp ? (
-    <a
-      href={place.contact.whatsapp}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={clicWhatsapp}
-      className={cn(BTN_SEC, "h-12 text-[15px]")}
-    >
-      <MessageCircle size={18} strokeWidth={1.8} />
-      {COPY.whatsapp}
-    </a>
-  ) : place.phone ? (
-    <a
-      href={`tel:${place.phone.replace(/\s+/g, "")}`}
-      className={cn(BTN_SEC, "h-12 text-[15px]")}
-    >
-      {COPY.llamar}
-    </a>
-  ) : (
-    <button
-      type="button"
-      onClick={handleSave}
-      aria-pressed={saved}
-      className={cn(BTN_SEC, "h-12 text-[15px]")}
-    >
-      {saved ? COPY.guardado : COPY.guardar}
-    </button>
-  );
+  /* La reserva por formulario (fecha y hora exactas) sigue en Información
+     para los tipos que no reservan mesa con la hoja: citas y apartados. */
+  const hojaReserva = receta.accionPrincipal === "reservar" && Boolean(canalReserva);
+  const reservaEnInfo =
+    place.reserva && !(hojaReserva && place.reserva.tipo === "mesa")
+      ? place.reserva
+      : null;
+
+  /* ── Barra de acción flotante ── */
+  const estadoTexto = ahora
+    ? textoEstado(
+        estadoApertura({
+          horario: place.horario,
+          status: place.status,
+          mensajeCierre: place.cerradoMensaje,
+          now: ahora,
+        }),
+      )
+    : null;
+  const barra = barraDe({
+    arquetipo,
+    canal: (hojaReserva ? canalReserva : canal)?.tipo ?? null,
+    ubicacion: Boolean(onNavigate),
+    catalogo: hayCatalogo,
+    estado: estadoTexto,
+    tiempoEntrega: place.entrega?.tiempo ?? null,
+    aDomicilio: Boolean(cap?.aDomicilio ?? reparto),
+    recoger: Boolean(cap?.recogerEnTienda),
+    conCita: Boolean(cap?.conCita),
+    sinCita: Boolean(cap?.sinCita),
+    respondeEn: datosTipo?.respondeEn ?? null,
+    especial: especial ? { titulo: especial.titulo } : null,
+    entrada: datosTipo?.entrada ?? null,
+    diasQueAbre: diasQueAbre(place.horario),
+    /* ponytail: sin selección propia todavía. El pedido con productos lo
+       resume la pastilla de `PedidoProvider`; apartar y cita, en la fase 4. */
+    seleccion: { cuenta: 0 },
+  });
+  /* Con productos en el pedido manda la pastilla del carrito: dos barras
+     flotantes se taparían. */
+  const barraVisible = barra !== null && (pedido?.lineas.length ?? 0) === 0;
+
+  function accionBarra(accion: AccionBarraFicha) {
+    switch (accion.tipo) {
+      case "pestana":
+        irA(accion.pestana);
+        return;
+      case "hoja":
+        setHoja(accion.hoja);
+        return;
+      case "contactar": {
+        if (!canal) return;
+        if (canal.tipo === "whatsapp") clicWhatsapp();
+        const url = `${window.location.origin}${window.location.pathname}`;
+        window.open(
+          hrefCanal(canal, mensajeConsulta(place.name, url)),
+          canal.tipo === "whatsapp" ? "_blank" : "_self",
+          "noopener",
+        );
+        return;
+      }
+      case "como_llegar":
+        handleNavigate();
+        return;
+      default:
+        /* `ver_pedido` y `enviar` salen solo con selección (fase 4). */
+        return;
+    }
+  }
+
+  /* ── Bloques de «Todo», en el orden de la receta ── */
+  function bloque(b: Bloque): ReactNode {
+    switch (b) {
+      case "TiraClave": {
+        const datos = tiraClave(arquetipo, {
+          entrega: reparto,
+          capacidades: cap,
+          datosTipo,
+        });
+        return datos && <TiraClave datos={datos} />;
+      }
+      case "Destacados":
+      case "Novedades":
+      case "ServiciosDestacados":
+        /* ponytail: «Novedades» (cuadrícula con existencias) y los servicios
+           seleccionables son de la fase 4; hasta entonces, la tira de siempre. */
+        return (
+          hayCatalogo && (
+            <DelMenu
+              items={menuVista}
+              titulo={b === "Destacados" ? titulo : (pestanas.find((p) => p.clave === tabCatalogo)?.label ?? titulo)}
+              carrito={!usaReserva && carritoActivo ? carrito : undefined}
+              onAgregar={
+                !usaReserva && carritoActivo ? agregarAlCarrito : undefined
+              }
+              onVerTodo={() => irA(tabCatalogo!)}
+              onVerProducto={abrirProducto}
+              whatsappCita={usaReserva ? whatsappCita : undefined}
+              generico={iconoNegocio}
+            />
+          )
+        );
+      case "EspecialDeHoy":
+        return especial && <EspecialDeHoy especial={especial} />;
+      case "EstaNoche":
+        return (
+          especial && (
+            <EstaNoche especial={especial} entrada={datosTipo?.entrada} />
+          )
+        );
+      case "Atributos": {
+        const items = atributosDe(place.atributos, Boolean(cap?.tienePlanta));
+        return items && <Atributos titulo="En el local" items={items} />;
+      }
+      case "AntesDeIr": {
+        const datos = antesDeIr(datosTipo, place.payments);
+        return datos && <AntesDeIr datos={datos} />;
+      }
+      case "ComoComprar": {
+        const opciones = comoComprarDe({
+          capacidades: cap,
+          entrega: reparto,
+          apartar: Boolean(place.comoComprar?.apartar),
+        });
+        return opciones && <ComoComprar opciones={opciones} />;
+      }
+      case "QueReparamos": {
+        const equipos = queReparamos(datosTipo);
+        return equipos && <QueReparamos equipos={equipos} />;
+      }
+      case "PreciosOrientativos":
+        return (
+          hayCatalogo && (
+            <PreciosOrientativos
+              filas={menuLista.slice(0, 2).map((item) => ({
+                nombre: item.name,
+                precio: precioOrientativo(item),
+              }))}
+              enlace={{ texto: "Ver precios", onClick: () => irA(tabCatalogo!) }}
+            />
+          )
+        );
+      case "AntesDespues":
+        return (
+          pares && (
+            <AntesDespues
+              pares={pares.slice(0, 1)}
+              enlace={{ texto: "Ver trabajos", onClick: () => irA("trabajos") }}
+            />
+          )
+        );
+      case "TrabajosRealizados": {
+        const m = mosaicoDe(fotosTrabajos);
+        return (
+          m && (
+            <MosaicoFotos
+              titulo="Trabajos realizados"
+              fotos={m.fotos}
+              total={m.total}
+              onVer={() => irA("trabajos")}
+            />
+          )
+        );
+      }
+      case "CartaTexto": {
+        const grupos = hayCatalogo ? cartaPorCategorias(menuLista, 4) : null;
+        return (
+          grupos && (
+            <CartaTexto
+              titulo="De la carta"
+              grupos={grupos}
+              enlace={{ texto: "Ver la carta", onClick: () => irA(tabCatalogo!) }}
+            />
+          )
+        );
+      }
+      case "LoQueOfrecemos":
+        return (
+          menuLista.length > 0 && (
+            <LoQueOfrecemos items={menuLista.slice(0, 6)} generico={iconoNegocio} />
+          )
+        );
+      case "TarjetaSellos":
+        return (
+          configPedido?.fidelidad && (
+            <TarjetaSellos
+              nombre={configPedido.fidelidad.nombre}
+              metaSellos={configPedido.fidelidad.metaSellos}
+              premio={configPedido.fidelidad.premio}
+            />
+          )
+        );
+      case "Resumen":
+        return resumen;
+      case "MosaicoFotos": {
+        const m = mosaicoDe(nocturna ? fotosLocal : fotos);
+        return (
+          m && (
+            <MosaicoFotos
+              titulo={TITULO_MOSAICO[arquetipo] ?? COPY.galeria}
+              fotos={m.fotos}
+              total={m.total}
+              onVer={() => irA(nocturna ? "ambiente" : "fotos")}
+            />
+          )
+        );
+      }
+      case "Resenas":
+        return resenas;
+    }
+  }
 
   const cerrado = isClosed && place.closedMessage && (
     <div className="flex items-center gap-gap-sm rounded-2xl border border-destructive/15 bg-destructive/5 p-gap-md">
@@ -569,6 +937,94 @@ function FichaContenido({
       <div className="text-small leading-snug text-ink">
         {place.closedMessage}
       </div>
+    </div>
+  );
+
+  const resumen = (
+    <div className={cn(CARD, "gap-[14px]")}>
+      <div className="flex items-center justify-between">
+        <h2 className={H2}>Resumen</h2>
+        <button
+          type="button"
+          onClick={() => irA("info")}
+          className={LINK}
+        >
+          Ver todo
+        </button>
+      </div>
+      {/* Sin fila de horario: el estado ya está bajo el nombre y el
+          horario completo en Información. */}
+      {direccion && <Fila Icono={MapPin}>{direccion}</Fila>}
+      {presupuesto && (
+        <Fila Icono={Wallet}>
+          Presupuesto estimado: {presupuesto}
+        </Fila>
+      )}
+      {reparto && (
+        <Fila Icono={Truck}>
+          A domicilio
+          {reparto.costo.modo !== "consultar" && (
+            <>
+              {" "}
+              en {reparto.tiempo.min}–{reparto.tiempo.max} min
+            </>
+          )}
+          {" · "}
+          {textoEnvio(reparto.costo)}
+        </Fila>
+      )}
+      {pagos.length > 0 && (
+        <Fila Icono={CreditCard}>Aceptan {pagos.join(", ")}</Fila>
+      )}
+      {energia && <Fila Icono={Zap}>{energia}</Fila>}
+      {(servicios.length > 0 ||
+        place.atributos.length > 0 ||
+        place.selloVerificado ||
+        place.topDelMes) && (
+        <div className="flex flex-wrap gap-[6px] pt-[2px]">
+          {servicios.map((s) => (
+            <span key={s} className={CHIP}>
+              {s}
+            </span>
+          ))}
+          <Distintivos
+            atributos={place.atributos}
+            selloVerificado={place.selloVerificado}
+            topDelMes={place.topDelMes}
+            className="contents"
+          />
+        </div>
+      )}
+      {redes.length > 0 && (
+        <div className="flex items-center gap-gap-xs border-t border-ink/5 pt-[10px]">
+          <span className="flex-1 text-small text-ink-soft/75">
+            Síguelos
+          </span>
+          {redes.map(({ red, href }) => {
+            const { label, Icono } = RED[red];
+            return (
+              <a
+                key={red}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={label}
+                onClick={() =>
+                  trackClientEvent(
+                    red === "website"
+                      ? "business_website_clicked"
+                      : "business_social_clicked",
+                    { businessId: place.id },
+                  )
+                }
+                className={cn(BTN_SEC, "size-11")}
+              >
+                <Icono size={20} strokeWidth={1.8} />
+              </a>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 
@@ -598,7 +1054,11 @@ function FichaContenido({
             slides={place.slides}
             colorMarca={place.colorMarca}
             portadaEncuadre={place.portadaEncuadre}
-            onVerFotos={fotos.length > 0 ? () => irA("fotos") : undefined}
+            onVerFotos={
+              fotos.length > 1 && pestanas.some((p) => p.clave === "fotos" || p.clave === "ambiente")
+                ? () => irA(nocturna ? "ambiente" : "fotos")
+                : undefined
+            }
           />
           <div className="safe-top pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between p-[14px]">
             <button
@@ -623,7 +1083,7 @@ function FichaContenido({
               )}
               <button
                 type="button"
-                onClick={() => setHoja(true)}
+                onClick={() => setHoja("mas")}
                 aria-label="Más acciones"
                 className={BTN_PORTADA}
               >
@@ -636,14 +1096,23 @@ function FichaContenido({
         {/* ─── Cabecera ─── */}
         <section className="flex flex-col items-center px-gutter text-center">
           <CabeceraFicha place={place} />
-          <EstadoApertura
-            horario={place.horario}
-            status={place.status}
-            cerradoMensaje={place.cerradoMensaje}
-            schedule={place.schedule}
-            nowIso={nowIso}
-            className="mt-[10px]"
-          />
+          <div className="mt-[10px] flex flex-wrap items-center justify-center gap-x-gap-xs gap-y-[2px]">
+            <EstadoApertura
+              horario={place.horario}
+              status={place.status}
+              cerradoMensaje={place.cerradoMensaje}
+              schedule={place.schedule}
+              nowIso={nowIso}
+            />
+            {/* Una sola cifra, y solo si es real. Los seguidores no tienen
+                recuento público todavía, así que hoy solo sale el tiempo de
+                respuesta del servicio técnico. */}
+            {arquetipo === "presupuesto" && datosTipo?.respondeEn && (
+              <span className="font-lv-display text-small font-semibold text-ink-soft/75">
+                · Responde en {datosTipo.respondeEn}
+              </span>
+            )}
+          </div>
           {estadoCocinaActual && !estadoCocinaActual.abierta && (
             <span className="mt-gap-xs inline-flex items-center gap-[7px] font-lv-display text-small font-semibold text-amber-700">
               <span
@@ -673,12 +1142,20 @@ function FichaContenido({
         </section>
 
         {/* ─── Acciones ─── */}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px] gap-gap-xs px-gutter pt-[10px]">
-          {principal}
-          {secundario}
+        <div
+          className={cn(
+            "grid gap-gap-xs px-gutter pt-[10px]",
+            botones.length === 2
+              ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px]"
+              : botones.length === 1
+                ? "grid-cols-[minmax(0,1fr)_48px]"
+                : "grid-cols-[48px] justify-center",
+          )}
+        >
+          {botones.map((b, i) => pintarBoton(b, i === 0))}
           <button
             type="button"
-            onClick={() => setHoja(true)}
+            onClick={() => setHoja("mas")}
             aria-label="Más acciones"
             className={cn(BTN_SEC, "h-12")}
           >
@@ -694,7 +1171,7 @@ function FichaContenido({
             aria-label="Secciones de la ficha"
             className="flex gap-[6px] overflow-x-auto px-gutter py-[10px] [scrollbar-width:none]"
           >
-            {pestanas.map(([clave, etiqueta]) => {
+            {pestanas.map(({ clave, label: etiqueta }) => {
               const activa = pestana === clave;
               return (
                 <button
@@ -704,7 +1181,7 @@ function FichaContenido({
                   id={`tab-${clave}`}
                   aria-selected={activa}
                   aria-controls="ficha-panel"
-                  onClick={() => setPestana(clave)}
+                  onClick={() => cambiarPestana(clave)}
                   className={cn(
                     "h-10 shrink-0 rounded-full px-gap-md font-lv-display text-[15px] font-semibold transition-colors duration-500 ease-outquint",
                     activa
@@ -742,148 +1219,14 @@ function FichaContenido({
                 />
               ))}
 
-              <div className={cn(CARD, "gap-[14px]")}>
-                <div className="flex items-center justify-between">
-                  <h2 className={H2}>Resumen</h2>
-                  <button
-                    type="button"
-                    onClick={() => irA("info")}
-                    className={LINK}
-                  >
-                    Ver todo
-                  </button>
-                </div>
-                {/* Sin fila de horario: el estado ya está bajo el nombre y el
-                    horario completo en Información. */}
-                {direccion && <Fila Icono={MapPin}>{direccion}</Fila>}
-                {presupuesto && (
-                  <Fila Icono={Wallet}>
-                    Presupuesto estimado: {presupuesto}
-                  </Fila>
-                )}
-                {reparto && (
-                  <Fila Icono={Truck}>
-                    A domicilio
-                    {reparto.costo.modo !== "consultar" && (
-                      <>
-                        {" "}
-                        en {reparto.tiempo.min}–{reparto.tiempo.max} min
-                      </>
-                    )}
-                    {" · "}
-                    {textoEnvio(reparto.costo)}
-                  </Fila>
-                )}
-                {pagos.length > 0 && (
-                  <Fila Icono={CreditCard}>Aceptan {pagos.join(", ")}</Fila>
-                )}
-                {energia && <Fila Icono={Zap}>{energia}</Fila>}
-                {(servicios.length > 0 ||
-                  place.atributos.length > 0 ||
-                  place.selloVerificado ||
-                  place.topDelMes) && (
-                  <div className="flex flex-wrap gap-[6px] pt-[2px]">
-                    {servicios.map((s) => (
-                      <span key={s} className={CHIP}>
-                        {s}
-                      </span>
-                    ))}
-                    <Distintivos
-                      atributos={place.atributos}
-                      selloVerificado={place.selloVerificado}
-                      topDelMes={place.topDelMes}
-                      className="contents"
-                    />
-                  </div>
-                )}
-                {redes.length > 0 && (
-                  <div className="flex items-center gap-gap-xs border-t border-ink/5 pt-[10px]">
-                    <span className="flex-1 text-small text-ink-soft/75">
-                      Síguelos
-                    </span>
-                    {redes.map(({ red, href }) => {
-                      const { label, Icono } = RED[red];
-                      return (
-                        <a
-                          key={red}
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={label}
-                          onClick={() =>
-                            trackClientEvent(
-                              red === "website"
-                                ? "business_website_clicked"
-                                : "business_social_clicked",
-                              { businessId: place.id },
-                            )
-                          }
-                          className={cn(BTN_SEC, "size-11")}
-                        >
-                          <Icono size={20} strokeWidth={1.8} />
-                        </a>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {menuLista.length > 0 && (
-                <DelMenu
-                  items={menuVista}
-                  titulo={titulo}
-                  carrito={!usaReserva && carritoActivo ? carrito : undefined}
-                  onAgregar={
-                    !usaReserva && carritoActivo ? agregarAlCarrito : undefined
-                  }
-                  onVerTodo={() => irA("menu")}
-                  onVerProducto={abrirProducto}
-                  whatsappCita={usaReserva ? whatsappCita : undefined}
-                  generico={iconoNegocio}
-                />
-              )}
-
-              {fotos.length > 0 && (
-                <section className="flex flex-col gap-[10px]">
-                  <div className="flex items-center justify-between">
-                    <h2 className={H2}>{COPY.galeria}</h2>
-                    <button
-                      type="button"
-                      onClick={() => irA("fotos")}
-                      className={LINK}
-                    >
-                      Ver las {fotos.length}
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 overflow-hidden rounded-2xl">
-                    {fotos.slice(0, 6).map((foto, i) => (
-                      <button
-                        key={`${foto.url}-${i}`}
-                        type="button"
-                        onClick={() => irA("fotos")}
-                        aria-label={`Ver foto ${i + 1}`}
-                        className="relative aspect-square bg-sand-deep"
-                      >
-                        <Image
-                          src={foto.url!}
-                          alt={foto.alt || ""}
-                          fill
-                          sizes="150px"
-                          className="object-cover"
-                          loading="lazy"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {resenas}
+              {receta.bloques.map((b) => (
+                <Fragment key={b}>{bloque(b)}</Fragment>
+              ))}
             </>
           )}
 
           {/* ═════ MENÚ ═════ */}
-          {pestana === "menu" && menuLista.length > 0 && (
+          {pestana === tabCatalogo && menuLista.length > 0 && (
             <Catalogo
               items={menuVista}
               categorias={place.menuCategorias}
@@ -935,7 +1278,7 @@ function FichaContenido({
           {/* Al pie del menú, sin competir con él: la carta online es la misma
               lista a pantalla completa, para quien prefiere pedir desde ahí.
               Con sesión lleva el aviso de vuelta (ver `MarcaCarta`). */}
-          {pestana === "menu" && menuLista.length > 0 && (
+          {pestana === tabCatalogo && menuLista.length > 0 && (
             <Link
               href={
                 userId ? `/m/${place.slug}?volver=home` : `/m/${place.slug}`
@@ -949,10 +1292,20 @@ function FichaContenido({
 
           {/* ═════ FOTOS ═════ */}
           {pestana === "fotos" && (
-            <Galeria
-              local={fotos.filter((f) => f.seccion !== "trabajos")}
-              trabajos={fotos.filter((f) => f.seccion === "trabajos")}
-            />
+            <Galeria local={fotosLocal} trabajos={fotosTrabajos} />
+          )}
+          {pestana === "ambiente" && (
+            <Galeria local={fotosLocal} trabajos={[]} />
+          )}
+
+          {/* ═════ TRABAJOS ═════ */}
+          {pestana === "trabajos" && (
+            <>
+              {pares && <AntesDespues pares={pares} />}
+              {fotosTrabajos.length > 0 && (
+                <Galeria local={[]} trabajos={fotosTrabajos} />
+              )}
+            </>
           )}
 
           {/* ═════ RESEÑAS ═════ */}
@@ -1034,7 +1387,7 @@ function FichaContenido({
 
               {(place.contact.whatsapp ||
                 place.phone ||
-                (place.reserva && !reservaEnPrincipal)) && (
+                reservaEnInfo) && (
                 <div className={CARD}>
                   <h3 className={H3}>{COPY.contacto}</h3>
                   <div className="flex gap-gap-xs">
@@ -1058,9 +1411,9 @@ function FichaContenido({
                       </a>
                     )}
                   </div>
-                  {place.reserva && !reservaEnPrincipal && (
+                  {reservaEnInfo && (
                     <ReservaWhatsApp
-                      reserva={place.reserva}
+                      reserva={reservaEnInfo}
                       negocioId={place.id}
                       className="w-full"
                     />
@@ -1146,69 +1499,120 @@ function FichaContenido({
 
       <div className="bg-sand pb-safe-bottom" />
 
-      {/* ─── Hoja «Más acciones» ─── */}
-      <Sheet open={hoja} onOpenChange={setHoja}>
-        <SheetContent
-          side="bottom"
-          className="mx-auto max-w-[440px] rounded-t-3xl px-gutter pb-gap-lg pt-gap-sm"
+      {/* Hueco para la barra flotante: nunca tapa el último bloque. */}
+      {barraVisible && <div aria-hidden className="h-[96px]" />}
+
+      {/* ─── Barra de acción flotante ─── */}
+      {barraVisible && barra && (
+        <div
+          data-barra-ficha=""
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-[12px]"
+          style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom, 0px))" }}
         >
-          <div
-            aria-hidden
-            className="mx-auto mb-gap-xs h-[5px] w-10 rounded-full bg-ink/15"
-          />
-          <SheetTitle className="sr-only">Más acciones</SheetTitle>
-          <div className="flex flex-col gap-[4px]">
-            {onNavigate && (
-              <button
-                type="button"
-                onClick={() => {
-                  setHoja(false);
-                  handleNavigate();
-                }}
-                className={filaHoja}
-              >
-                {COPY.comoLlegar}
-              </button>
-            )}
+          <div className="pointer-events-auto mx-auto flex h-16 w-full max-w-[416px] items-center gap-gap-sm rounded-full border border-ink/5 bg-white pl-gap-md pr-[8px] shadow-card">
+            <div role="status" className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-meta text-ink-soft/75">
+                {barra.dato}
+              </span>
+              <span className="truncate font-lv-display text-small font-semibold text-ink">
+                {barra.linea}
+              </span>
+            </div>
             <button
               type="button"
-              onClick={handleSave}
-              aria-pressed={saved}
+              onClick={() => accionBarra(barra.accion)}
+              className={cn(BTN_PRI, "h-12 shrink-0 px-gap-md text-[15px]")}
+            >
+              {barra.boton}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Hoja «Más acciones»: solo lo que funciona y no está arriba ─── */}
+      <HojaFicha
+        abierta={hoja === "mas"}
+        onCerrar={() => setHoja(null)}
+        titulo="Más acciones"
+        tituloOculto
+      >
+        <div className="-mt-gap-sm flex flex-col gap-[4px]">
+          {onNavigate && !enCabecera.has("como_llegar") && (
+            <button
+              type="button"
+              onClick={() => trasCerrar(handleNavigate)}
               className={filaHoja}
             >
-              {saved ? "Guardado en tus lugares" : "Guardar en mis lugares"}
+              {COPY.comoLlegar}
             </button>
-            {place.phone && place.contact.whatsapp && (
-              <a
-                href={`tel:${place.phone.replace(/\s+/g, "")}`}
-                className={filaHoja}
-              >
-                {COPY.llamar}
-              </a>
-            )}
-            {place.seguidores && (
-              <SeguidorBoton
-                seguidores={place.seguidores}
-                negocioId={place.id}
-                variant="fila"
-                className={filaHoja}
-              />
-            )}
-            {onShare && (
-              <button
-                type="button"
-                onClick={() => {
-                  setHoja(false);
-                  onShare();
-                }}
-                className={filaHoja}
-              >
-                {COPY.compartir}
-              </button>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
+          )}
+          <button
+            type="button"
+            onClick={handleSave}
+            aria-pressed={saved}
+            className={filaHoja}
+          >
+            {saved ? "Guardado en tus lugares" : "Guardar en mis lugares"}
+          </button>
+          {place.seguidores && (
+            <SeguidorBoton
+              seguidores={place.seguidores}
+              negocioId={place.id}
+              variant="fila"
+              etiqueta={AVISAME[arquetipo]}
+              className={filaHoja}
+            />
+          )}
+          {canal?.tipo === "whatsapp" && !enCabecera.has("whatsapp") && (
+            <a
+              href={hrefCanal(canal)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={clicWhatsapp}
+              className={filaHoja}
+            >
+              Escribir por WhatsApp
+            </a>
+          )}
+          {telHref && !enCabecera.has("llamar") && (
+            <a href={telHref} className={filaHoja}>
+              {COPY.llamar}
+            </a>
+          )}
+          {onShare && (
+            <button
+              type="button"
+              onClick={() => trasCerrar(onShare)}
+              className={filaHoja}
+            >
+              {COPY.compartir}
+            </button>
+          )}
+        </div>
+      </HojaFicha>
+
+      {hojaReserva && (
+        <HojaReserva
+          abierta={hoja === "reservar"}
+          onCerrar={() => setHoja(null)}
+          negocio={place.name}
+          negocioId={place.id}
+          canal={canalReserva}
+          nocturna={nocturna}
+          horario={place.horario}
+          reserva={place.reserva?.tipo === "mesa" ? place.reserva : null}
+        />
+      )}
+      {receta.accionPrincipal === "presupuesto" && canal && (
+        <HojaPresupuesto
+          abierta={hoja === "presupuesto"}
+          onCerrar={() => setHoja(null)}
+          negocio={place.name}
+          negocioId={place.id}
+          canal={canal}
+          equipos={queReparamos(datosTipo) ?? []}
+        />
+      )}
 
       <ProductoModal
         item={productoAbierto}

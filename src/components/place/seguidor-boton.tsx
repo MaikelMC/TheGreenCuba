@@ -33,6 +33,7 @@ export function SeguidorBoton({
   seguidores,
   negocioId,
   variant = "primary",
+  etiqueta = "Avísame de sus ofertas",
   className,
 }: {
   seguidores: SeguidorConfig;
@@ -41,6 +42,8 @@ export function SeguidorBoton({
   /** `fila`: una línea de texto más en una lista de acciones (la hoja «Más
    *  acciones» de la ficha); el aspecto lo pone `className`. */
   variant?: "primary" | "outline" | "fila";
+  /** El texto de la fila: «Avísame de sus ofertas», «… de sus noches»… */
+  etiqueta?: string;
   className?: string;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -79,7 +82,7 @@ export function SeguidorBoton({
     <>
       {variant === "fila" ? (
         <button type="button" onClick={abrir} className={className}>
-          Avísame de sus ofertas
+          {etiqueta}
         </button>
       ) : (
       <button

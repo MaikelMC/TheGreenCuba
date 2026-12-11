@@ -504,7 +504,7 @@ export interface DatosTipo {
   garantiaDias?: number;
   /** Presupuesto: zonas donde va a domicilio. */
   zona?: string;
-  /** Presupuesto: «Responde en 1 hora», tal como lo escribe el dueño. */
+  /** Presupuesto: cuánto tarda en responder («1 hora»); la ficha antepone «Responde en». */
   respondeEn?: string;
   /** Presupuesto: pares de fotos del bucket. */
   antesDespues?: { antes: string; despues: string; texto: string }[];

@@ -2276,6 +2276,14 @@ html[data-theme="dark"] .lv-toaster [data-sonner-toast] {
   box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.6) !important;
 }
 
+/* Con la barra de acción de la ficha en pantalla, los avisos suben por
+   encima de ella (64 px de barra + 14 px de margen + aire). Sonner pone las
+   variables en línea: solo un `!important` les gana. */
+body:has([data-barra-ficha]) [data-sonner-toaster] {
+  --offset-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  --mobile-offset-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
 /* ── Precios mixtos en la carta online ──────────────────────────────────
    `PrecioMonedas` pinta cada precio en todas las monedas con tasa y
    `SelectorMonedas` escribe `html[data-moneda]` al tocar una chapita. Aquí se

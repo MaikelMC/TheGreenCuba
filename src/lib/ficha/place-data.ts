@@ -38,6 +38,7 @@ import { horarioTextoAmPm } from "../hora-ampm";
 import type {
   ComoAtiende,
   ComoComprar,
+  DatosTipo,
   EspecialDelDia,
   ExistenciasModo,
   MenuCategoria,
@@ -46,6 +47,7 @@ import type {
   TipoNegocio,
 } from "./tipos";
 import { COPY } from "@/config/ficha";
+import type { Capacidades } from "./clasificacion";
 
 export type PlaceState = "normal" | "closed" | "no-photos" | "oferta";
 
@@ -165,6 +167,14 @@ export interface PlaceData {
 
   /* ── Ficha por tipo ────────────────────────────────────────────────── */
   tipoNegocio?: TipoNegocio | null;
+  /** Claves de la categoría principal y la secundaria. */
+  categoria: string | null;
+  categoriaSecundaria: string | null;
+  /** Especialidades (`places.tags`). */
+  etiquetas: string[];
+  /** Lo que sabe hacer, derivado de sus datos (`capacidadesDe`). */
+  capacidades: Capacidades | null;
+  datosTipo: DatosTipo | null;
   tipoConfirmado: boolean;
   modulosActivos: ModuloFicha[];
   atributos: string[];
@@ -374,6 +384,11 @@ export function userPlaceToPlaceData(p: UserPlace): PlaceData {
     pedidosHabilitado: p.pedidosHabilitado === true,
     reservaHabilitada: p.reservaHabilitada === true,
     tipoNegocio: p.tipoNegocio ?? null,
+    categoria: p.categoria ?? null,
+    categoriaSecundaria: p.categoriaSecundaria ?? null,
+    etiquetas: p.etiquetas ?? [],
+    capacidades: p.capacidades ?? null,
+    datosTipo: p.datosTipo ?? null,
     tipoConfirmado: p.tipoConfirmado ?? false,
     modulosActivos: p.modulosActivos ?? [],
     atributos: p.atributos ?? [],

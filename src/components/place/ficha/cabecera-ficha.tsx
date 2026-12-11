@@ -22,7 +22,8 @@ export function CabeceraFicha({
 }) {
   const stats = place.reviewsStats;
   const tieneNota = Boolean(stats && stats.total >= MIN_RESENAS_PARA_NOTA);
-  const lugar = place.city || place.barrio;
+  /* «Categoría · barrio»; sin barrio, la ciudad. */
+  const lugar = place.barrio || place.city;
 
   return (
     <div className={cn("flex flex-col items-center text-center", className)}>
