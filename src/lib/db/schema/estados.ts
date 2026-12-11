@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { places } from "./places";
+import { stickers } from "./stickers";
 import { users } from "./users";
 
 /**
@@ -89,9 +90,11 @@ export const estadosPublicados = pgTable(
       .$type<ImageSourceEstado>()
       .default("ninguno")
       .notNull(),
-    /** Sticker usado, si la imagen es de la biblioteca. Sin FK todavía: la
-        tabla `stickers` llega en su propio paso de la fase 2. */
-    stickerId: text("sticker_id"),
+    /** Sticker usado, si la imagen es de la biblioteca. Si el sticker se
+        borra, el estado conserva sus datos y se queda sin referencia. */
+    stickerId: text("sticker_id").references(() => stickers.id, {
+      onDelete: "set null",
+    }),
     /** La frase tal como la escribió el dueño (máx. 40 caracteres). */
     frase: text("frase").notNull(),
     /** La palabra que se resalta en la etiqueta, en mayúsculas. */

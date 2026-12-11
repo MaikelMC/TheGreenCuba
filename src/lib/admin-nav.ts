@@ -15,6 +15,7 @@ import {
   Package,
   Send,
   Sparkles,
+  Sticker,
   Store,
   Tags,
   Trophy,
@@ -127,6 +128,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       },
       { href: "/admin/servicios", label: "Servicios", icon: Package },
       { href: "/admin/categorias", label: "Categorías", icon: Tags },
+      { href: "/admin/stickers", label: "Stickers", icon: Sticker },
       { href: "/admin/proveedores-ia", label: "Proveedores IA", icon: Bot },
       { href: "/admin/usuarios", label: "Usuarios", icon: Users },
       {
