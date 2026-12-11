@@ -108,10 +108,12 @@ import { BotonPrimario, BotonSecundario } from "@/components/business/ui/botones
 import { Chapita, TarjetaPanel } from "@/components/business/ui/tarjeta";
 import { CHAPITA, TONO_CHAPITA } from "@/components/business/ui/clases";
 import { MIN_DESCRIPCION, puntosFicha } from "@/lib/ficha/completitud";
-import { TIPO_NEGOCIO_LABEL } from "@/lib/ficha/tipos";
+import { TIPO_NEGOCIO_LABEL, arquetipoDe } from "@/lib/ficha/tipos";
+import { puntosTipo, teFalta } from "@/lib/ficha/tu-ficha";
+import { DatosTipoEditor } from "@/components/business/datos-tipo-editor";
 import { clsx } from "clsx";
 import { usePlaces } from "@/providers/places-provider";
-import type { TipoNegocio, ModuloFicha, ComoComprar, ComoAtiende, EspecialDelDia } from "@/lib/ficha/tipos";
+import type { TipoNegocio, ModuloFicha, ComoComprar, ComoAtiende, DatosTipo, EspecialDelDia } from "@/lib/ficha/tipos";
 import type { EntregaConfig } from "@/lib/ficha/entrega";
 import type { Horario } from "@/lib/ficha/horario";
 import { AtributosChips } from "@/components/business/atributos-chips";
@@ -778,6 +780,7 @@ interface BorradorFicha {
   comoComprar: import("@/lib/ficha/tipos").ComoComprar | null;
   comoAtiende: import("@/lib/ficha/tipos").ComoAtiende | null;
   especialDia: import("@/lib/ficha/tipos").EspecialDelDia | null;
+  datosTipo?: import("@/lib/ficha/tipos").DatosTipo | null;
 }
 
 /** Clave del borrador de la ficha en curso, por negocio. */
@@ -860,6 +863,9 @@ function EditorView({
   const [especialDia, setEspecialDia] = useState<EspecialDelDia | null>(
     place.especialDia ?? null,
   );
+  const [datosTipo, setDatosTipo] = useState<DatosTipo | null>(
+    place.datosTipo ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   /* Trabajo pendiente visible, sección abierta y foco pedido. La validación
@@ -903,6 +909,7 @@ function EditorView({
       comoComprar,
       comoAtiende,
       especialDia,
+      datosTipo,
     }),
     [
       name,
@@ -931,6 +938,7 @@ function EditorView({
       comoComprar,
       comoAtiende,
       especialDia,
+      datosTipo,
     ],
   );
   const huella = JSON.stringify(estadoFicha);
@@ -1086,6 +1094,7 @@ function EditorView({
       comoComprar: comoComprar ?? null,
       comoAtiende: comoAtiende ?? null,
       especialDia: especialDia ?? null,
+      datosTipo: datosTipo ?? null,
     };
 
     const saved = await updatePlace(place.id, values);
@@ -1236,6 +1245,7 @@ function EditorView({
     if (ficha.comoComprar !== undefined) setComoComprar(ficha.comoComprar);
     if (ficha.comoAtiende !== undefined) setComoAtiende(ficha.comoAtiende);
     if (ficha.especialDia !== undefined) setEspecialDia(ficha.especialDia);
+    if (ficha.datosTipo !== undefined) setDatosTipo(ficha.datosTipo);
     setSeccionInvalida(null);
     setError(null);
   }, []);
@@ -1318,8 +1328,39 @@ function EditorView({
     whatsapp,
     phone,
   });
-  const hechos = puntos.filter((p) => p.ok).length;
-  const pct = Math.round((hechos / puntos.length) * 100);
+  const fotosPor = (seccion: "local" | "trabajos") =>
+    (place.photos ?? []).filter((f) => (f.seccion ?? "local") === seccion).length;
+  const arquetipo = arquetipoDe(tipoNegocio);
+  const puntosDelTipo = puntosTipo({
+    arquetipo,
+    fotosLocal: fotosPor("local"),
+    fotosTrabajos: fotosPor("trabajos"),
+    datosTipo,
+    entrega,
+    comoAtiende,
+    comoComprar,
+    atributos,
+    tieneEspecial: especialDia !== null,
+    tieneHorario: Boolean(horario),
+  });
+  const todosLosPuntos = [...puntos, ...puntosDelTipo];
+  const hechos = todosLosPuntos.filter((p) => p.ok).length;
+  const pct = Math.round((hechos / todosLosPuntos.length) * 100);
+
+  /* Cambiar de tipo cambia la plantilla. Los datos del tipo anterior no se
+     borran (siguen guardados y vuelven si se recupera), pero conviene decirlo. */
+  const cambiarTipo = (nuevo: TipoNegocio | null) => {
+    if (
+      tipoNegocio &&
+      arquetipoDe(nuevo) !== arquetipoDe(tipoNegocio) &&
+      !window.confirm(
+        "Cambiar el tipo cambia la plantilla de tu ficha: sus pestañas, botones y bloques. No se borra nada: los datos del tipo anterior quedan guardados y vuelven si lo recuperas. ¿Cambiar?",
+      )
+    ) {
+      return;
+    }
+    setTipoNegocio(nuevo);
+  };
 
   /* Lo que se lee de cada sección cerrada: una línea, y en ámbar lo que falta. */
   const resumen = {
@@ -1416,12 +1457,17 @@ function EditorView({
           />
         </div>
         {pct < 100 && (
-          <div className="mt-gap-sm flex flex-wrap gap-gap-xs">
-            {puntos
+          <p className="mt-gap-sm text-meta text-ink-soft/75">
+            {teFalta(todosLosPuntos)}. Toca para completarlo.
+          </p>
+        )}
+        {pct < 100 && (
+          <div className="mt-gap-xs flex flex-wrap gap-gap-xs">
+            {todosLosPuntos
               .filter((p) => !p.ok)
               .map((p) => (
                 <button
-                  key={p.seccion}
+                  key={p.nombre}
                   type="button"
                   onClick={() => abrirSeccion(p.seccion)}
                   className={clsx(
@@ -1431,6 +1477,7 @@ function EditorView({
                   )}
                 >
                   {p.falta}
+                  {"imprescindible" in p && p.imprescindible ? " · imprescindible" : ""}
                 </button>
               ))}
           </div>
@@ -1922,7 +1969,7 @@ function EditorView({
           </p>
           <ModulosEditor
             tipoNegocio={tipoNegocio}
-            onTipoChange={setTipoNegocio}
+            onTipoChange={cambiarTipo}
             modulosActivos={modulosActivos}
             onModulosChange={setModulosActivos}
             entrega={entrega}
@@ -1933,6 +1980,11 @@ function EditorView({
             onComoAtiendeChange={setComoAtiende}
             especialDia={especialDia}
             onEspecialDiaChange={setEspecialDia}
+          />
+          <DatosTipoEditor
+            arquetipo={arquetipo}
+            value={datosTipo}
+            onChange={setDatosTipo}
           />
         </FormSection>
 
@@ -1989,7 +2041,7 @@ function EditorView({
             className="inline-flex h-12 cursor-pointer items-center justify-center gap-gap-xs rounded-full border border-ink/10 bg-white px-gap-lg font-lv-display text-small font-semibold text-ink transition-colors duration-500 ease-outquint hover:border-verde-300 hover:bg-verde-50 hover:text-verde-600"
           >
             <Eye size={16} strokeWidth={1.8} />
-            Ver ficha
+            Ver mi ficha
           </a>
           <BotonPrimario alto="lg" onClick={save} disabled={saving}>
             {saving ? (

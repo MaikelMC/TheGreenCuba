@@ -316,6 +316,7 @@ Plantillas por tipo (fase 3): pestañas, botones y bloques de «Todo» salen de
   `CuandoCita` (chips de día y hora). La barra pasa a «N productos apartados →
   Enviar» o «Corte + barba · 45 min → Pedir cita». El pedido con carrito usa la
   misma píldora (`pedido-whatsapp.tsx`).
+- **Datos del tipo** (`business/datos-tipo-editor.tsx`): caja `rounded-xl border-ink/5 bg-sand-warm p-gap-md` dentro de «Tipo de negocio y bloques»; chips de equipo `min-h-11` con `aria-pressed`, campos con `INPUT`. «Tu ficha» (tarjeta de arriba del editor) lista lo que falta con chips ámbar, y marca «· imprescindible» las fotos del lugar y los trabajos.
 - **Estado**: verde abierto, `text-amber-700` si abre más tarde hoy,
   `text-ink-soft/75` cerrado.
 

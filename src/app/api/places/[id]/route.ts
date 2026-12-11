@@ -59,6 +59,7 @@ import { generateId } from "@/lib/utils";
 import { parsePrecio, validarOferta } from "@/lib/ofertas";
 import { cambiosDeCarta } from "@/lib/novedades";
 import { toPlaceValues, toUserPlace } from "@/lib/db/mappers";
+import { validarDatosTipo } from "@/lib/ficha/datos-tipo";
 import {
   getPlaceById,
   invalidarCatalogo,
@@ -540,6 +541,22 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         { status: 400 },
       );
     }
+  }
+
+  /* Los datos propios del tipo (equipos, garantía, entrada…): se limpian y, si
+     algo no vale, se rechazan con una frase en vez de guardarlo a medias. */
+  if (body.datosTipo !== undefined && body.datosTipo !== null) {
+    const limpio = validarDatosTipo(body.datosTipo);
+    if (!limpio) {
+      return NextResponse.json(
+        {
+          error:
+            "Los datos de tu tipo de negocio tienen un valor que no vale: revisa textos largos, números y la lista de equipos.",
+        },
+        { status: 400 },
+      );
+    }
+    body.datosTipo = limpio;
   }
 
   const especialDia: unknown = body.especialDia;

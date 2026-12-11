@@ -525,7 +525,7 @@ Ver «Sesión 3 (segunda parte)».
 
 - **Buscador en el cliente.** El catálogo público llega entero con la ficha (ya se pagó la descarga) y filtrar en el servidor añadiría una petición por tecla con datos móviles limitados.
 - **«Lo último que entró» no se puede saber:** la carta no guarda fecha de alta. Van primero los productos con la chapita «Nuevo» y después los del final de la lista (donde el dueño añade). Si quieres fecha real hace falta una columna.
-- **Umbral de «Quedan N»:** 3 para todos. «Configurable por negocio» necesita una columna nueva y una migración; no la he creado.
+- **Umbral de «Quedan N»:** 3 por defecto; en la fase 5 el dueño lo cambia (`datosTipo.umbralPocas`, sin columna nueva). Corrijo lo que dije antes: no hacía falta migración.
 - **Tallas y colores en ropa:** el producto no tiene esos datos; no se pintan.
 - **Cita sin día y hora:** «Pedir cita» no envía; avisa («Elige el día y la hora más o menos») y lleva a Servicios. No mando una cita con un día inventado.
 - **Sin canal no hay selección:** sin WhatsApp ni teléfono no se pintan «Apartar» ni «Elegir» (con teléfono, el botón dice «Llamar»).
@@ -551,9 +551,29 @@ Pruebas: `estructura.test.ts` («sin función contratada la plantilla cae a su v
 - `npm run typecheck`: limpio.
 - Pruebas nuevas de barra, novedades, cita, secundaria y respaldos pasan.
 
+### Fase 5: panel del dueño
+
+| Pieza | Dónde |
+|---|---|
+| «Tu ficha»: porcentaje y «Te falta: …» con un chip por punto que abre su sección. Suma lo propio del tipo a lo común (logo, descripción, horario, mapa, contacto) | `tu-ficha.ts` (`puntosTipo`, `teFalta`), `business-panel.tsx` |
+| Campos por tipo: umbral (tienda); qué reparas, revisión, garantía, zona y «responde en» (servicio técnico); entrada, vestimenta y edad mínima (plan) | `datos-tipo-editor.tsx`, dentro de «Tipo de negocio y bloques» |
+| Lo que ya tenía su editor (tiempo, envío y mínimo; atributos; especial de hoy; cómo compra; cómo atiende) | `modulos-editor.tsx`, sin cambios |
+| Guardado y validación de `datosTipo` (servidor manda) | `datos-tipo.ts`, `api/places/[id]/route.ts`, `mappers.ts` |
+| Imprescindibles: fotos del lugar (local, plan) y trabajos (cita, técnico) marcados «· imprescindible» | `tu-ficha.ts` |
+| «Ver mi ficha» abre la ficha pública real | `business-panel.tsx` |
+| Cambiar de tipo desde el panel pide confirmación y dice que no se borra nada | `cambiarTipo` |
+
+Decisiones mías:
+- **Imprescindibles: solo se avisa**, como pediste hasta que respondas. **PREGUNTA:** ¿bloqueamos la publicación sin esas fotos? Recomiendo seguir avisando: bloquear deja fuera a negocios que ya están publicados.
+- **No creé un segundo editor:** los campos nuevos viven en la misma sección «Tipo de negocio y bloques», con el mismo guardado y borrador.
+- **Los datos del tipo anterior no se borran** porque `datosTipo` es una columna aparte; al cambiar de tipo solo deja de leerse lo que no toca.
+- **Confirmación de cambio de tipo con `window.confirm`:** es lo más corto; si quieres un diálogo con el diseño del panel, es un cambio pequeño.
+- **«Qué reparas» es la lista cerrada de 12.** «Ampliable desde el admin» es de la fase 6.
+- **Pares antes y después:** el panel conserva los que ya hubiera, pero **no hay todavía formulario para subirlos** (necesita subida de pares de fotos). Lo dejo para después de la fase 6 salvo que lo quieras antes.
+
 ## Pendiente para la sesión 3 (segunda parte)
 
-1. Fases 5, 6 y 7 y el informe final.
+1. Pares antes y después (formulario de subida), fases 6 y 7 y el informe final.
 
 ## Prueba manual
 

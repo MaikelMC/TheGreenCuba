@@ -890,6 +890,7 @@ function FichaContenido({
                     agotado={false}
                     configTasa={tasaCatalogo}
                     generico={iconoNegocio}
+                    umbralPocas={datosTipo?.umbralPocas}
                     elegido={Boolean(item.id && elegidos.has(item.id))}
                     onElegir={
                       seleccion && item.id ? () => alternar(item.id!) : undefined
@@ -1393,6 +1394,7 @@ function FichaContenido({
               onVerProducto={abrirProducto}
               genericoNegocio={iconoNegocio}
               seleccion={seleccion}
+              umbralPocas={datosTipo?.umbralPocas}
               sinResultados={
                 canal?.tipo === "whatsapp" ? (
                   <button

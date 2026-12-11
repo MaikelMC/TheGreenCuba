@@ -744,6 +744,7 @@ export function TarjetaCuadricula({
   generico = Package,
   elegido = false,
   onElegir,
+  umbralPocas,
 }: {
   item: PlaceMenu;
   existenciasModo: ExistenciasModo;
@@ -754,9 +755,11 @@ export function TarjetaCuadricula({
   elegido?: boolean;
   /** Con esto la tarjeta ofrece «Apartar»; sin ello, solo se mira. */
   onElegir?: () => void;
+  /** Desde cuántas unidades se avisa «Quedan N» (el dueño lo elige; por defecto 3). */
+  umbralPocas?: number;
 }) {
   const precio = formatPrecioItem(item);
-  const dato = existenciasModo === "ninguna" ? null : etiquetaExistencias(item);
+  const dato = existenciasModo === "ninguna" ? null : etiquetaExistencias(item, umbralPocas);
   const existencias = agotado
     ? { texto: "Agotado", tono: "agotado" as const }
     : dato && { texto: dato.texto, tono: dato.aviso ? ("pocas" as const) : ("ok" as const) };
@@ -1178,6 +1181,7 @@ export function Catalogo({
   onVerProducto,
   genericoNegocio,
   seleccion,
+  umbralPocas,
   sinResultados,
   subtitulo,
   pie,
@@ -1207,6 +1211,7 @@ export function Catalogo({
    * marcarlos. Sin esto el catálogo solo se mira.
    */
   seleccion?: { ids: ReadonlySet<string>; alternar: (id: string) => void };
+  umbralPocas?: number;
   /** Lo que sigue a «No hay nada con ese nombre.» cuando la búsqueda no da nada. */
   sinResultados?: ReactNode;
   /** Una línea bajo el título («Se pide en el local»). */
@@ -1477,6 +1482,7 @@ export function Catalogo({
                 agotado={false}
                 configTasa={configTasa}
                 generico={genericoNegocio}
+                umbralPocas={umbralPocas}
                 elegido={Boolean(item.id && seleccion?.ids.has(item.id))}
                 onElegir={
                   seleccion && item.id

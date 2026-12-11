@@ -515,6 +515,7 @@ export function toPlaceValues(
   if (patch.comoComprar !== undefined) values.comoComprar = patch.comoComprar;
   if (patch.comoAtiende !== undefined) values.comoAtiende = patch.comoAtiende;
   if (patch.especialDia !== undefined) values.especialDia = patch.especialDia;
+  if (patch.datosTipo !== undefined) values.datosTipo = patch.datosTipo;
   if (patch.catalogoTitulo !== undefined) {
     values.catalogoTitulo = patch.catalogoTitulo || null;
   }
