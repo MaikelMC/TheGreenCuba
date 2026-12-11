@@ -465,6 +465,35 @@ export interface ComoComprar {
   apartar: boolean;
 }
 
+/**
+ * Datos propios de un arquetipo que no tienen columna (`places.datos_tipo`).
+ * Todo opcional: lo que falte no se pinta y el panel lo pide en «Te falta».
+ * Lo que ya tiene columna (entrega, cómo atiende, especial del día…) no se
+ * repite aquí.
+ */
+export interface DatosTipo {
+  /** Comprar: «Quedan N» por debajo de este número. Sin él, 3. */
+  umbralPocas?: number;
+  /** Presupuesto: claves de la lista cerrada de equipos. */
+  equipos?: string[];
+  /** Presupuesto: «Gratis» o un precio, tal como lo escribe el dueño. */
+  revision?: string;
+  /** Presupuesto: días de garantía. */
+  garantiaDias?: number;
+  /** Presupuesto: zonas donde va a domicilio. */
+  zona?: string;
+  /** Presupuesto: «Responde en 1 hora», tal como lo escribe el dueño. */
+  respondeEn?: string;
+  /** Presupuesto: pares de fotos del bucket. */
+  antesDespues?: { antes: string; despues: string; texto: string }[];
+  /** Plan: entrada («500 CUP», «Gratis»). */
+  entrada?: string;
+  /** Plan: vestimenta («Casual»). */
+  vestimenta?: string;
+  /** Plan: edad mínima. */
+  edadMinima?: number;
+}
+
 /** Cómo atiende un servicio. */
 export interface ComoAtiende {
   conCita: boolean;

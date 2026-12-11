@@ -1,4 +1,4 @@
-import { pgTable, text, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, integer, boolean } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
 export const categories = pgTable(
@@ -13,6 +13,9 @@ export const categories = pgTable(
         donde no cabe un icono de Lucide. */
     emoji: text("emoji"),
     sortOrder: integer("sort_order").default(0).notNull(),
+    /** Interruptor del admin. Aunque esté encendida, una categoría sin
+        negocios visibles tampoco se enseña (`categoriasVisibles`). */
+    visible: boolean("visible").default(true).notNull(),
   },
   /* Sin índices propios: `slug` ya es único y el índice único que lo respalda
      cubre la búsqueda por slug, que es la única que se hace contra esta tabla

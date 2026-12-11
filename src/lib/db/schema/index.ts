@@ -49,3 +49,4 @@ export * from "./testimonios";
 export * from "./solicitudes_landing";
 export * from "./estados";
 export * from "./estados_brand";
+export * from "./clasificacion_cambios";

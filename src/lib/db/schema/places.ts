@@ -21,6 +21,7 @@ import {
   PORTADA_ENCUADRES,
   TIPOS_NEGOCIO,
   type ComoAtiende,
+  type DatosTipo,
   type ComoComprar,
   type EspecialDelDia,
   type MenuCategoria,
@@ -291,6 +292,18 @@ export const places = pgTable(
        Las claves están en `src/lib/ficha/tipos.ts` y la validación en el
        `PATCH`; aquí solo se declara la forma. */
     tipoNegocio: text("tipo_negocio", { enum: TIPOS_NEGOCIO }),
+    /** Segunda línea de negocio real (una cafetería que también es bar), no
+        «hace domicilio». La principal es `category_id`. Validada contra el
+        tipo en `validarClasificacion`. `set null`: borrar una categoría no
+        se lleva el negocio. */
+    categoriaSecundariaId: text("categoria_secundaria_id").references(
+      () => categories.id,
+      { onDelete: "set null" },
+    ),
+    /** Datos propios del arquetipo que no tienen columna (entrada,
+        vestimenta, qué repara, garantía…). Forma en `DatosTipo`. `null` = el
+        dueño no ha rellenado nada y esos bloques no se pintan. */
+    datosTipo: jsonb("datos_tipo").$type<DatosTipo>(),
     /** `true` cuando el dueño eligió o confirmó explícitamente su tipo.
         Los negocios migrados que conservaron su tipo viejo arrancan en `false`
         y el Dashboard les muestra la tarjeta de confirmación una sola vez. */

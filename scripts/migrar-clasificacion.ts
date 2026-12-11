@@ -6,21 +6,21 @@ import {
   type FilaClasificacion,
 } from "@/lib/ficha/clasificacion";
 import { CATEGORIAS, CATEGORIAS_FUSIONADAS } from "@/lib/ficha/tipos";
+import { generateId } from "@/lib/utils";
 
 /**
  * Migra la clasificación de los negocios al modelo de tipo + categoría
  * principal + secundaria (`prompt-plantillas-ficha-y-clasificacion.md`, 1.4).
  *
- * Solo lee e imprime lo que cambiaría. Idempotente: una segunda pasada sobre
- * datos ya migrados no propone nada. Las reglas viven en
+ * Sin `--aplicar` solo lee e imprime lo que cambiaría. Idempotente: una
+ * segunda pasada sobre datos ya migrados no propone nada. Las reglas viven en
  * `planearMigracion` (`src/lib/ficha/clasificacion.ts`) y tienen pruebas.
  *
- * Uso:
+ * Uso (con la migración 0081 ya aplicada para `--aplicar`):
  *   npx tsx --env-file-if-exists=.env scripts/migrar-clasificacion.ts
+ *   npx tsx --env-file-if-exists=.env scripts/migrar-clasificacion.ts --aplicar
  *
- * La escritura (`--aplicar`) se añade junto con la migración de esquema que
- * crea `categoria_secundaria` y `clasificacion_cambios`: sin esas columnas no
- * hay dónde guardar el resultado ni el historial para deshacer.
+ * Deshacer: `src/lib/db/migrations-down/0081_clasificacion.down.sql`.
  */
 
 /* Respuestas del dueño a las PREGUNTAS (INFORME-PLANTILLAS.md, sección 10),
@@ -40,10 +40,12 @@ const DECISIONES: Record<string, Decision> = {
   yYnYe2r9o29Z: { tipo: "belleza", secundaria: null }, // Beleza do Cabelo
 };
 
-if (process.argv.includes("--aplicar")) {
-  console.error("--aplicar todavía no existe: llega con la migración de esquema (sesión 2).");
-  process.exit(1);
-}
+/* Etiquetas que se ponen al migrar (respuesta a P1). */
+const ETIQUETAS: Record<string, string[]> = {
+  jbhapLR1GcSU: ["pizza"], // PQTT? Pizzería
+};
+
+const aplicar = process.argv.includes("--aplicar");
 
 type FilaBase = {
   id: string;
@@ -55,12 +57,12 @@ type FilaBase = {
 type FilaCategoria = { slug: string; name: string; sort_order: number; negocios: number };
 
 async function main() {
-  /* `to_jsonb(p)->>'categoria_secundaria'` lee la columna si ya existe y da
+  /* `to_jsonb(p)->>'categoria_secundaria_id'` lee la columna si ya existe y da
      `null` si no: el mismo script vale antes y después de la migración. */
   const negocios = await db.execute<FilaBase>(sql`
     select p.id, p.name as nombre, p.tipo_negocio as tipo, c.slug as principal,
            (select c2.slug from categories c2
-             where c2.id = to_jsonb(p)->>'categoria_secundaria') as secundaria
+             where c2.id = to_jsonb(p)->>'categoria_secundaria_id') as secundaria
       from places p join categories c on c.id = p.category_id
      order by p.name`);
   const categorias = await db.execute<FilaCategoria>(sql`
@@ -101,6 +103,61 @@ async function main() {
   console.log("\n## Pendientes (no se tocan hasta que haya respuesta)\n");
   for (const p of plan.pendientes) console.log(`- ${p.nombre}: ${p.motivo}`);
   if (plan.pendientes.length === 0) console.log("- ninguno");
+
+  if (!aplicar) return;
+
+  /* Todo o nada. Cada paso es idempotente: una segunda pasada no cambia nada. */
+  await db.transaction(async (tx) => {
+    /* Categorías fusionadas. `discoteca` se renombra (mismo id: FK y
+       estadísticas siguen cuadrando); `mercado` mueve sus negocios a `tienda`
+       y se borra. */
+    for (const [vieja, nueva] of Object.entries(CATEGORIAS_FUSIONADAS)) {
+      const destino = await tx.execute<{ id: string }>(
+        sql`select id from categories where slug = ${nueva}`,
+      );
+      if (destino.rows.length === 0) {
+        await tx.execute(sql`update categories set slug = ${nueva} where slug = ${vieja}`);
+        continue;
+      }
+      const nuevaId = destino.rows[0]!.id;
+      await tx.execute(sql`
+        update places set category_id = ${nuevaId}
+         where category_id = (select id from categories where slug = ${vieja})`);
+      await tx.execute(sql`
+        update places set categoria_secundaria_id = ${nuevaId}
+         where categoria_secundaria_id = (select id from categories where slug = ${vieja})`);
+      await tx.execute(sql`delete from categories where slug = ${vieja}`);
+    }
+    for (const [i, slug] of CATEGORIAS.entries()) {
+      await tx.execute(sql`update categories set sort_order = ${i + 1} where slug = ${slug}`);
+    }
+
+    for (const c of plan.cambios) {
+      await tx.execute(sql`
+        update places set
+          tipo_negocio = ${c.despues.tipo},
+          category_id = (select id from categories where slug = ${c.despues.principal}),
+          categoria_secundaria_id = (select id from categories where slug = ${c.despues.secundaria})
+         where id = ${c.negocioId}`);
+      await tx.execute(sql`
+        insert into clasificacion_cambios
+          (id, negocio_id, tipo_antes, principal_antes, secundaria_antes,
+           tipo_despues, principal_despues, secundaria_despues, motivo, autor)
+        values (${generateId()}, ${c.negocioId}, ${c.antes.tipo}, ${c.antes.principal},
+                ${c.antes.secundaria}, ${c.despues.tipo}, ${c.despues.principal},
+                ${c.despues.secundaria}, ${c.motivo}, 'migracion')`);
+    }
+
+    for (const [id, etiquetas] of Object.entries(ETIQUETAS)) {
+      for (const etiqueta of etiquetas) {
+        await tx.execute(sql`
+          update places set tags = array_append(coalesce(tags, '{}'), ${etiqueta})
+           where id = ${id} and not (${etiqueta} = any(coalesce(tags, '{}')))`);
+      }
+    }
+  });
+
+  console.log(`\n✅ Aplicado: ${plan.cambios.length} negocios, historial en clasificacion_cambios.`);
 }
 
 main()
