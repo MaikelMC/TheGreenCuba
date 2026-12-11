@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DEV_COOKIE, devAccessEnabled } from "@/lib/dev-access";
+import { DEV_COOKIE, devAccessEnabled, devCookieValue } from "@/lib/dev-access";
 import { safeNext } from "@/lib/session";
 
 /**
@@ -22,6 +22,14 @@ export async function GET(req: NextRequest) {
   }
 
   const url = new URL(req.url);
+  /* Vista previa: sin la llave en la URL, 404 como si no existiera. */
+  if (
+    process.env.NODE_ENV === "production" &&
+    url.searchParams.get("off") !== "1" &&
+    url.searchParams.get("key") !== devCookieValue()
+  ) {
+    return new NextResponse("Not found", { status: 404 });
+  }
   const off = url.searchParams.get("off") === "1";
   /* `safeNext` también aquí: `/dev-login?next=https://otro-sitio` es la misma
      redirección abierta que la del login, y en una ruta GET con destino
@@ -34,7 +42,7 @@ export async function GET(req: NextRequest) {
 
   if (off) res.cookies.delete(DEV_COOKIE);
   else
-    res.cookies.set(DEV_COOKIE, "1", {
+    res.cookies.set(DEV_COOKIE, devCookieValue(), {
       path: "/",
       httpOnly: true,
       sameSite: "lax",

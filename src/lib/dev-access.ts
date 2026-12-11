@@ -39,15 +39,35 @@ export interface DevIdentity {
  */
 export const DEV_IDENTITY: DevIdentity = {
   id: "00000000-0000-4000-8000-000000000000",
-  email: "dev@local",
+  /* En la vista previa de Vercel entra como el admin de `PREVIEW_ADMIN_EMAIL`,
+     para que `bootstrapRole` le dé el rol. En local sigue siendo `dev@local`. */
+  email: process.env.PREVIEW_ADMIN_EMAIL?.trim() || "dev@local",
   name: "Sesión local",
 };
 
-export function devAccessEnabled(): boolean {
-  return process.env.NODE_ENV !== "production";
+/**
+ * Vista previa de Vercel (solo `VERCEL_ENV=preview`, nunca producción): ahí
+ * `NODE_ENV` ya es `production`, así que la puerta se abre aparte y **con
+ * llave**. La URL de una vista previa es pública, y una cookie `1` la escribe
+ * cualquiera: por eso la cookie lleva `PREVIEW_ACCESS_KEY` y sin esa variable
+ * la puerta sigue cerrada.
+ */
+function previewKey(): string | null {
+  if (process.env.VERCEL_ENV !== "preview") return null;
+  return process.env.PREVIEW_ACCESS_KEY?.trim() || null;
 }
 
-/** La cookie trae `1` cuando está puesta; cualquier otro valor no vale. */
+export function devAccessEnabled(): boolean {
+  return process.env.NODE_ENV !== "production" || previewKey() !== null;
+}
+
+/** Lo que `/dev-login` escribe en la cookie: `1` en local, la llave en la vista previa. */
+export function devCookieValue(): string {
+  return previewKey() ?? "1";
+}
+
+/** Local: la cookie trae `1`. Vista previa: tiene que traer la llave exacta. */
 export function isDevCookie(value: string | undefined): boolean {
-  return value === "1";
+  const key = previewKey();
+  return key ? value === key : value === "1";
 }
