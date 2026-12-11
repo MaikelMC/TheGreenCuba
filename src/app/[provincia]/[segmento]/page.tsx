@@ -7,7 +7,8 @@ import {
   metadataDeFicha,
 } from "@/components/place/ficha-pagina";
 import { FichaShell } from "@/components/place/ficha-shell";
-import { findCategoryBySlug, listPlaces } from "@/lib/db/queries";
+import { categoriaPublica, listPlaces } from "@/lib/db/queries";
+import { tituloCategoria } from "@/lib/ficha/tipos";
 import { DEV_PLACE_ID } from "@/lib/dev-place";
 import { idDeSlug, slugsDeCategorias } from "@/lib/ficha-url-server";
 import { provinciaDeSlog } from "@/lib/map/provincias";
@@ -54,7 +55,7 @@ type Resuelto =
   | null;
 
 async function cargarListado(provinciaSlug: string, categorySlug: string) {
-  const category = await findCategoryBySlug(categorySlug);
+  const category = await categoriaPublica(categorySlug);
   if (!category) return null;
 
   const places = (
@@ -99,7 +100,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const { category, provincia: nombre, places } = r.data;
   const resumen = resumenProvincia(places, new Date());
-  const title = `${category.name} en ${nombre} · abiertos ahora`;
+  const title = `${tituloCategoria(category.slug, category.name)} en ${nombre}`;
   const description = textoResumenProvincia(nombre, resumen).replace(
     "negocios publicados",
     `negocios de ${category.name.toLowerCase()} publicados`,
@@ -156,7 +157,7 @@ export default async function ProvinciaSegmentoPage({ params }: Params) {
   return (
     <HubPage
       eyebrow="Categoría y provincia"
-      title={`${category.name} en ${nombre}`}
+      title={`${tituloCategoria(category.slug, category.name)} en ${nombre}`}
       intro={`${textoResumenProvincia(nombre, resumen)} Dirección, horario, precios y formas de pago en cada ficha.`}
       crumbs={[
         { name: "Inicio", href: "/" },

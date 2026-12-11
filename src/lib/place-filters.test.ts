@@ -32,7 +32,7 @@ function lugar(extra: Partial<UserPlace> = {}): UserPlace {
 }
 
 const contexto: FilterContext = {
-  categoryLabel: null,
+  categoria: null,
   populares: true,
   filters: new Set(),
   origin: null,

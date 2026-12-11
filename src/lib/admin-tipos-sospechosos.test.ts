@@ -22,12 +22,12 @@ test("una barbería en Restaurante es sospechosa", () => {
   const [sospecha] = detectarTiposSospechosos([
     { id: "b", name: "elitoBarber", category: "Restaurante" },
   ]);
-  assert.equal(sospecha?.sugerida, "Servicio");
+  assert.equal(sospecha?.sugerida, "Belleza");
 });
 
 test("«bar» no se cuela dentro de «barbería»", () => {
   const lista = detectarTiposSospechosos([
-    { id: "b", name: "Barbería El Sol", category: "Servicio" },
+    { id: "b", name: "Barbería El Sol", category: "Belleza" },
   ]);
   assert.deepEqual(lista, []);
 });

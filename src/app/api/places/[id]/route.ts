@@ -22,6 +22,7 @@ import { trackEvent } from "@/lib/analytics/events";
 import { db } from "@/lib/db";
 import {
   businessOwners,
+  categories,
   notifications,
   novedades,
   ofertas,
@@ -30,6 +31,14 @@ import {
   users,
 } from "@/lib/db/schema";
 import { esAtributo } from "@/lib/ficha/atributos";
+import {
+  clasificacionActual,
+  registrarCambioClasificacion,
+  resolverClasificacion,
+  type Clasificacion,
+  type ClasificacionResuelta,
+} from "@/lib/clasificacion-server";
+import { normalizarEtiquetas } from "@/lib/ficha/clasificacion";
 import {
   esAccionBarra,
   esAccionFicha,
@@ -936,6 +945,45 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     }
   }
 
+  /* La clasificación nueva: con tipo, la principal la fija el tipo (salvo
+     «otro») y la secundaria se valida contra él. Manda sobre `category`, que
+     es la etiqueta suelta de antes y no sabe nada del tipo. */
+  let clasificacion: Extract<ClasificacionResuelta, { ok: true }> | null = null;
+  let clasificacionAntes: Clasificacion | null = null;
+  const tocaClasificacion =
+    body.tipoNegocio !== undefined ||
+    body.categoria !== undefined ||
+    body.categoriaSecundaria !== undefined ||
+    body.category !== undefined;
+  if (tocaClasificacion) {
+    clasificacionAntes = await clasificacionActual(id);
+    const tipo =
+      body.tipoNegocio !== undefined ? body.tipoNegocio : clasificacionAntes?.tipo;
+    if (tipo) {
+      const principalDeEtiqueta =
+        body.category !== undefined && categoryId
+          ? (
+              await db
+                .select({ slug: categories.slug })
+                .from(categories)
+                .where(eq(categories.id, categoryId))
+                .limit(1)
+            )[0]?.slug
+          : undefined;
+      const r = await resolverClasificacion(
+        {
+          tipo,
+          principal: body.categoria ?? principalDeEtiqueta,
+          secundaria: body.categoriaSecundaria,
+        },
+        clasificacionAntes,
+      );
+      if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+      clasificacion = r;
+      categoryId = r.columnas.categoryId;
+    }
+  }
+
   let cartaDespues: UserPlaceMenuItem[] | null = null;
   if (menuEnviado) {
     const cartaAntes = previo?.menu ?? (await productosDe(id));
@@ -960,6 +1008,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     name === undefined ? body : { ...body, name },
     categoryId,
   );
+  if (clasificacion) {
+    values.tipoNegocio = clasificacion.columnas.tipoNegocio;
+    values.categoryId = clasificacion.columnas.categoryId;
+    values.categoriaSecundariaId = clasificacion.columnas.categoriaSecundariaId;
+  }
+  if (body.etiquetas !== undefined) values.tags = normalizarEtiquetas(body.etiquetas);
   /* Las ofertas flash pueden ser lo único que viaja en el cuerpo: su sección
      del panel manda `{ ofertas }` y nada más, porque no toca ninguna columna
      de `places`. Antes ese caso caía en «No hay nada que actualizar» **después**
@@ -1010,6 +1064,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json(
       { error: "Negocio no encontrado" },
       { status: 404 },
+    );
+  }
+
+  if (clasificacion) {
+    const autor = (await getAppUser())?.id ?? "desconocido";
+    await registrarCambioClasificacion(
+      id,
+      clasificacionAntes,
+      clasificacion.valor,
+      autor,
+      "edición",
     );
   }
 

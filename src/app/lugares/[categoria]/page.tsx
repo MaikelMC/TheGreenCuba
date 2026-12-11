@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HubPage } from "@/components/directory/hub-page";
 import { siteConfig } from "@/config/site";
-import { findCategoryBySlug, listPlaces } from "@/lib/db/queries";
+import { categoriaPublica, listPlaces } from "@/lib/db/queries";
+import { tituloCategoria } from "@/lib/ficha/tipos";
 import { FILLER_PLACE_IDS } from "@/lib/places";
 import {
   categoryCityPath,
@@ -24,7 +25,7 @@ export const revalidate = 3600;
 type Params = { params: Promise<{ categoria: string }> };
 
 async function load(slug: string) {
-  const category = await findCategoryBySlug(slug);
+  const category = await categoriaPublica(slug);
   if (!category) return null;
 
   const places = (await listPlaces({ categorySlug: slug, onlyActive: true, limit: 500 }))
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { category, places } = data;
-  const title = `${category.name} en Cuba · abiertos ahora`;
+  const title = `${tituloCategoria(category.slug, category.name)} en Cuba`;
   const description = `Directorio de ${category.name.toLowerCase()} en Cuba: ${places.length} ${
     places.length === 1 ? "negocio" : "negocios"
   } con dirección, horario y métodos de pago.`;
@@ -85,7 +86,7 @@ export default async function CategoryPage({ params }: Params) {
   return (
     <HubPage
       eyebrow="Categoría"
-      title={`${category.name} en Cuba`}
+      title={`${tituloCategoria(category.slug, category.name)} en Cuba`}
       intro={`${places.length} ${
         places.length === 1 ? "negocio" : "negocios"
       } de ${category.name.toLowerCase()} publicados en La Verde. Cada ficha trae dirección, horario, precios y formas de pago, para decidir sin llamar.`}

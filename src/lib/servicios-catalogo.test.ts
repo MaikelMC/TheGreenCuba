@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATEGORIAS, SLUG_GENERAL } from "../content/servicios-categorias";
 import { SERVICIOS } from "../content/servicios";
+import { TIPOS, TIPOS_NEGOCIO } from "./ficha/tipos";
 import {
   CATALOGO,
   DIAS_PRIMER_PAGO,
@@ -71,7 +72,7 @@ test("lo próximo no se publica: ni filas ni contadores", () => {
 });
 
 test("el nombre adaptado gana al del catálogo, y la general no se repite", () => {
-  const barberia = funcionesDeCategoria(categoriaPorSlug("barberia")!);
+  const barberia = funcionesDeCategoria(categoriaPorSlug("belleza")!);
   const citas = barberia.filter((f) => f.id === "reservas_whatsapp");
   assert.equal(citas.length, 1);
   assert.equal(citas[0]!.nombre, "Citas por WhatsApp");
@@ -287,4 +288,16 @@ test("datos estructurados: miga de pan y un Service con precio por pieza", () =>
   /* La general no repite «Servicios» en la miga. */
   const general = serviciosJsonLd(CATEGORIA_GENERAL, []);
   assert.equal((general[0]!.itemListElement as unknown[]).length, 2);
+});
+
+test("servicios agrupa por tipo: los 9 tipos en su orden y la general", () => {
+  const tipos = CATEGORIAS.filter((c) => c.slug !== SLUG_GENERAL).map((c) => c.tipo);
+  assert.deepEqual(tipos, TIPOS_NEGOCIO.filter((t) => t !== "otro"));
+  for (const c of CATEGORIAS) {
+    if (c.tipo) assert.equal(c.nombre, TIPOS[c.tipo].label);
+  }
+  /* Los rubros de antes caen en su grupo; los sin tipo, en la general. */
+  assert.equal(categoriaPorSlug("barberia")!.slug, "belleza");
+  assert.equal(categoriaPorSlug("alimentos")!.slug, "tienda");
+  assert.equal(categoriaPorSlug("hostal")!.slug, SLUG_GENERAL);
 });

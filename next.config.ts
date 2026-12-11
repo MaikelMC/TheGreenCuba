@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { CATEGORIAS_FUSIONADAS } from "./src/lib/ficha/tipos";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -166,6 +167,14 @@ const nextConfig: NextConfig = {
         destination: "/:provincia/:categoria",
         statusCode: 301,
       },
+      /* Categorías fusionadas en la clasificación nueva (discoteca → vida-nocturna,
+         mercado → tienda): sus URL viejas siguen indexadas. `/:provincia/x` no
+         choca con nada porque ninguna provincia se llama `lugares`. */
+      ...Object.entries(CATEGORIAS_FUSIONADAS).flatMap(([vieja, nueva]) => [
+        { source: `/lugares/${vieja}`, destination: `/lugares/${nueva}`, statusCode: 301 },
+        { source: `/lugares/${vieja}/:ciudad`, destination: `/lugares/${nueva}/:ciudad`, statusCode: 301 },
+        { source: `/:provincia/${vieja}`, destination: `/:provincia/${nueva}`, statusCode: 301 },
+      ]),
     ];
   },
   async headers() {

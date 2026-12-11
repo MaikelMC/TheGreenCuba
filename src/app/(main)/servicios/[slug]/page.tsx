@@ -47,7 +47,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const categoria = categoriaPorSlug(slug);
-  if (categoria && categoria.slug !== SLUG_GENERAL) {
+  if (categoria && categoria.slug === slug && slug !== SLUG_GENERAL) {
     const nombre = categoria.nombre.toLowerCase();
     const titulo = `Servicios para ${nombre}`;
     const descripcion = `${categoria.descripcion} ${contarDisponibles(categoria)} herramientas y un pack recomendado para ${nombre}, con el precio en USD y CUP.`;
@@ -94,6 +94,12 @@ export default async function ServicioOCategoriaPage(props: Props) {
   if (slug === SLUG_GENERAL) permanentRedirect("/servicios");
   const categoria = categoriaPorSlug(slug);
   if (!categoria) return FichaServicio(props);
+  /* Un rubro de antes de la clasificación única: 301 a su grupo. */
+  if (categoria.slug !== slug) {
+    permanentRedirect(
+      categoria.slug === SLUG_GENERAL ? "/servicios" : `/servicios/${categoria.slug}`,
+    );
+  }
 
   const { modulos } = await props.searchParams;
   const catalogo = await cargarCatalogo();

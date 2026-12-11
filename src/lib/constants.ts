@@ -11,19 +11,6 @@ export const CITIES = [
   { value: "other", label: "Otra" },
 ] as const;
 
-export const CATEGORIES = [
-  { value: "cafeteria", label: "Cafetería", icon: "coffee" },
-  { value: "restaurante", label: "Restaurante", icon: "utensils" },
-  { value: "bar", label: "Bar", icon: "wine" },
-  { value: "discoteca", label: "Discoteca", icon: "music" },
-  { value: "mercado", label: "Mercado", icon: "shopping-bag" },
-  { value: "playa", label: "Playa", icon: "umbrella" },
-  { value: "cultura", label: "Cultura", icon: "landmark" },
-  { value: "deporte", label: "Deporte", icon: "dumbbell" },
-  { value: "hospedaje", label: "Hospedaje", icon: "bed" },
-  { value: "transporte", label: "Transporte", icon: "car" },
-] as const;
-
 export const CURRENCIES = [
   { value: "MLC", label: "USD Clásica", badge: "USD clásico en efectivo" },
   { value: "CUP", label: "CUP", badge: "Peso Cubano" },

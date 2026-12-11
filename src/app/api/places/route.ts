@@ -5,7 +5,12 @@ import { isAdminRequest } from "@/lib/admin-server";
 import { avisarNegocioNuevo } from "@/lib/avisos-app-server";
 import { getAppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
-import { places, projectRequests } from "@/lib/db/schema";
+import { categories, places, projectRequests } from "@/lib/db/schema";
+import {
+  registrarCambioClasificacion,
+  resolverClasificacion,
+} from "@/lib/clasificacion-server";
+import { normalizarEtiquetas } from "@/lib/ficha/clasificacion";
 import { toNewPlaceValues, toUserPlace } from "@/lib/db/mappers";
 import {
   getPlaceById,
@@ -245,7 +250,32 @@ export async function POST(req: NextRequest) {
   /* `category_id` es `notNull` y tiene clave foránea, así que una categoría
      inventada no se puede guardar. Mejor un 400 que explique qué pasa que un
      error de Postgres a medio camino. */
-  const categoryId = await resolveCategoryId(body.category);
+  let categoryId = await resolveCategoryId(body.category);
+  /* Con tipo, la categoría la fija el tipo (salvo «otro»), igual que en el alta
+     del dueño y en el `PATCH`. */
+  let clasificacion: Awaited<ReturnType<typeof resolverClasificacion>> | null = null;
+  if (body.tipoNegocio) {
+    const principal =
+      body.categoria ??
+      (categoryId
+        ? (
+            await db
+              .select({ slug: categories.slug })
+              .from(categories)
+              .where(eq(categories.id, categoryId))
+              .limit(1)
+          )[0]?.slug
+        : undefined);
+    clasificacion = await resolverClasificacion({
+      tipo: body.tipoNegocio,
+      principal,
+      secundaria: body.categoriaSecundaria,
+    });
+    if (!clasificacion.ok) {
+      return NextResponse.json({ error: clasificacion.error }, { status: 400 });
+    }
+    categoryId = clasificacion.columnas.categoryId;
+  }
   if (!categoryId) {
     return NextResponse.json(
       { error: `La categoría «${body.category ?? ""}» no existe.` },
@@ -259,6 +289,10 @@ export async function POST(req: NextRequest) {
       .insert(places)
       .values({
         ...toNewPlaceValues(body, categoryId, generateId()),
+        ...(clasificacion?.ok
+          ? { categoriaSecundariaId: clasificacion.columnas.categoriaSecundariaId }
+          : {}),
+        ...(Array.isArray(body.etiquetas) ? { tags: normalizarEtiquetas(body.etiquetas) } : {}),
         /* Un alta manual del administrador no pasa por moderación: nace
            revisada y publicada. La cola de Solicitudes es solo para los altas
            que envía el dueño desde su perfil. */
@@ -276,6 +310,11 @@ export async function POST(req: NextRequest) {
       },
       { status: 500 },
     );
+  }
+
+  if (clasificacion?.ok) {
+    const autor = (await getAppUser())?.id ?? "admin";
+    await registrarCambioClasificacion(row.id, null, clasificacion.valor, autor, "alta del admin");
   }
 
   /* **Lo que puede fallar va antes de dar el alta por buena.** Antes el

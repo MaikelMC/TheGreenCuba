@@ -86,3 +86,13 @@ test("el encuadre se traduce a object-position", () => {
   assert.equal(posicionPortada("abajo"), "center bottom");
   assert.equal(posicionPortada(null), "center center");
 });
+
+test("las URL de las categorías fusionadas redirigen con 301 a la vigente", async () => {
+  const { default: config } = await import("../../../next.config");
+  const reglas = (await config.redirects!()).map((r) => [r.source, r.destination, "statusCode" in r ? r.statusCode : 0]);
+  for (const [vieja, nueva] of [["discoteca", "vida-nocturna"], ["mercado", "tienda"]]) {
+    assert.ok(reglas.some(([s, d, c]) => s === `/lugares/${vieja}` && d === `/lugares/${nueva}` && c === 301));
+    assert.ok(reglas.some(([s, d]) => s === `/lugares/${vieja}/:ciudad` && d === `/lugares/${nueva}/:ciudad`));
+    assert.ok(reglas.some(([s, d]) => s === `/:provincia/${vieja}` && d === `/:provincia/${nueva}`));
+  }
+});

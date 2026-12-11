@@ -6,8 +6,11 @@ import {
   getTableColumns,
   inArray,
   ne,
+  or,
   sql,
 } from "drizzle-orm";
+import { enCategoria } from "@/lib/ficha/clasificacion";
+import { categoriaVigente } from "@/lib/ficha/tipos";
 import { revalidateTag, unstable_cache } from "next/cache";
 import { cargarCatalogo } from "@/lib/catalogo-server";
 import { db } from "@/lib/db";
@@ -141,6 +144,12 @@ type SuscripcionRow = {
 const SELECT_WITH_CATEGORY = {
   place: PLACE_COLUMNS,
   categoryName: categories.name,
+  /* La clave de la principal y la de la secundaria: el cliente filtra y elige
+     icono por clave, no por el nombre, que el admin puede cambiar. */
+  categoriaClave: categories.slug,
+  categoriaSecundariaClave: sql<string | null>`(
+    select c2.slug from ${categories} c2 where c2.id = ${places.categoriaSecundariaId}
+  )`,
   /* La suscripción se trae **con el catálogo** y no en una consulta aparte: es
      una fila por negocio (`suscripciones_negocio_unique`), así que el join no
      duplica nada, y sin ella el sello verificado no se podría decidir al pintar
@@ -172,6 +181,8 @@ const SELECT_WITH_CATEGORY = {
 function unwrap(row: {
   place: PlaceRow;
   categoryName: string | null;
+  categoriaClave: string | null;
+  categoriaSecundariaClave: string | null;
   suscripcion: SuscripcionRow;
   topDelMes: boolean;
 }): PlaceRowWithCategory {
@@ -180,6 +191,8 @@ function unwrap(row: {
     ...row.place,
     topDelMes: row.topDelMes === true,
     categoryName: row.categoryName,
+    categoriaClave: row.categoriaClave,
+    categoriaSecundariaClave: row.categoriaSecundariaClave,
     /* Sin fila, el join deja las columnas a `null` y eso se lee como «sin
        suscripción» —gratis—, que es lo que `funcionesDe` espera. La conversión
        —fechas de los módulos incluidas— la hace `aSuscripcion`, la misma que
@@ -384,8 +397,24 @@ async function listarLugares(options: ListPlacesOptions = {}) {
      consulta del panel, que es la que pedía todo. */
   filters.push(ne(places.reviewStatus, "rejected"));
   if (options.city) filters.push(eq(places.city, options.city));
-  if (options.categorySlug)
-    filters.push(eq(categories.slug, options.categorySlug));
+  /* La categoría la decide `enCategoria`, la misma regla que los chips del
+     mapa: principal, secundaria y, en «Comida a domicilio», las cafeterías y
+     restaurantes que reparten. El SQL solo acota a los candidatos; el reparto
+     sale de `entrega` (jsonb) y se comprueba al mapear. */
+  const categoria = options.categorySlug
+    ? (categoriaVigente(options.categorySlug) ?? options.categorySlug)
+    : null;
+  if (categoria) {
+    filters.push(
+      or(
+        eq(categories.slug, categoria),
+        sql`${places.categoriaSecundariaId} = (select id from ${categories} c3 where c3.slug = ${categoria})`,
+        categoria === "comida-a-domicilio"
+          ? inArray(places.tipoNegocio, ["cafeteria", "restaurante"])
+          : undefined,
+      )!,
+    );
+  }
   if (options.onlyActive) filters.push(eq(places.isActive, true));
 
   const limit = Math.min(options.limit ?? 200, 500);
@@ -426,17 +455,19 @@ async function listarLugares(options: ListPlacesOptions = {}) {
     cartasPorNegocio(ids),
   ]);
 
-  const catalog = rows.map((row) =>
-    toUserPlace(
-      {
-        ...unwrap(row),
-        photos: photos.get(row.place.id) ?? [],
-        ofertas: ofertasPorNegocio.get(row.place.id) ?? [],
-        carta: cartas.get(row.place.id) ?? [],
-      },
-      cat,
-    ),
-  );
+  const catalog = rows
+    .map((row) =>
+      toUserPlace(
+        {
+          ...unwrap(row),
+          photos: photos.get(row.place.id) ?? [],
+          ofertas: ofertasPorNegocio.get(row.place.id) ?? [],
+          carta: cartas.get(row.place.id) ?? [],
+        },
+        cat,
+      ),
+    )
+    .filter((place) => !categoria || enCategoria(place, categoria));
 
   /* Solo en la lista **pública** —la que pide el catálogo con `onlyActive:
      true`—: el panel de administración pide todo lo que hay, y ahí un negocio
@@ -661,11 +692,22 @@ export async function categorySlugTaken(slug: string): Promise<boolean> {
 
 export async function findCategoryBySlug(slug: string) {
   const [row] = await db
-    .select({ id: categories.id, name: categories.name, slug: categories.slug })
+    .select({
+      id: categories.id,
+      name: categories.name,
+      slug: categories.slug,
+      visible: categories.visible,
+    })
     .from(categories)
     .where(eq(categories.slug, slug))
     .limit(1);
   return row ?? null;
+}
+
+/** La categoría de un listado público: `null` si no existe o el admin la apagó. */
+export async function categoriaPublica(slug: string) {
+  const row = await findCategoryBySlug(slug);
+  return row?.visible ? row : null;
 }
 
 /** Un negocio que lleva el usuario, con lo justo para nombrarlo. */

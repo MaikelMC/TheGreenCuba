@@ -78,7 +78,9 @@ import { horaTexto, textoEstado } from "@/config/ficha";
 import { ordenarCercaDeTi } from "@/lib/cerca-de-ti";
 import { formatearBarrio, formatearDireccion, unirPartes } from "@/lib/texto-lugar";
 import { hayOferta, ofertasVigentes } from "@/lib/ofertas";
-import { energiaParaIA, tieneRespaldo } from "@/lib/energia";
+import { categoriasVisibles, conteoPorCategoria } from "@/lib/ficha/clasificacion";
+import { categoriaVigente } from "@/lib/ficha/tipos";
+import { energiaParaIA } from "@/lib/energia";
 import type { UserPlace } from "@/lib/places-store";
 import {
   readUserPreferences,
@@ -290,9 +292,12 @@ function userPlaceToHomePlace(
     estadoTexto,
     proximaApertura: estado?.proximaApertura ?? null,
     abreA: estado?.abreA ?? null,
-    domicilio: p.entrega?.domicilio === true,
-    planta: tieneRespaldo(p.energiaRespaldo),
-    aceptaCup: p.payments.includes("CUP"),
+    /* Las capacidades llegan resueltas del servidor (`capacidadesDe`): la
+       tarjeta, la ficha y el buscador dicen lo mismo. «Tiene planta» es planta
+       de verdad; un inversor no cuenta. */
+    domicilio: p.capacidades?.aDomicilio === true,
+    planta: p.capacidades?.tienePlanta === true,
+    aceptaCup: p.capacidades?.aceptaCup === true,
     ofertaTexto: oferta?.titulo.trim() || null,
     slug: p.slug,
     coverImage:
@@ -694,9 +699,13 @@ function HomePageContent() {
      puede compartir y «atrás» devuelve a ella. Se escriben con
      `replaceState`, no con navegación de Next, para no pagar renders de
      servidor en cada chip. */
-  const [activeCategory, setActiveCategory] = useState(
-    () => searchParams.get("categoria") ?? "all",
-  );
+  /* Un enlace guardado con una clave fusionada (`?categoria=discoteca`) cae
+     en la vigente en vez de dejar el mapa vacío. */
+  const [activeCategory, setActiveCategory] = useState(() => {
+    const crudo = searchParams.get("categoria");
+    if (!crudo || crudo === "all" || crudo === "populares") return crudo ?? "all";
+    return categoriaVigente(crudo) ?? crudo;
+  });
   /* Filtros acumulables del mapa. Viven aquí y no dentro de `PlaceFilters`
      porque es esta pantalla la que filtra: allí se encendían y no salían de
      casa. */
@@ -813,8 +822,19 @@ function HomePageContent() {
      filtran el mapa, y ofrecer solo las categorías de tu provincia dejaba
      pines en el mapa que ningún chip alcanzaba. */
   const categoriesWithPlaces = useMemo(() => {
-    const present = new Set(places.map((p) => p.category.toLowerCase()));
-    return categories.filter((c) => present.has(c.label.toLowerCase()));
+    const conteo = conteoPorCategoria(
+      places,
+      categories.map((c) => c.value),
+    );
+    return categoriasVisibles(
+      categories.map((c, i) => ({
+        ...c,
+        clave: c.value,
+        visible: c.visible ?? true,
+        orden: c.orden ?? i,
+      })),
+      conteo,
+    );
   }, [places, categories]);
 
   /* «Populares» no es una categoría de la base: es un atajo a lo que destaca
@@ -1040,10 +1060,10 @@ function HomePageContent() {
      nadie. */
   const filterContext = useMemo(
     () => ({
-      categoryLabel:
+      categoria:
         activeCategory === "all" || activeCategory === "populares"
           ? null
-          : (categories.find((c) => c.value === activeCategory)?.label ?? null),
+          : activeCategory,
       populares: activeCategory === "populares",
       filters: activeFilters,
       origin: userLocation,

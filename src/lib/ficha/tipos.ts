@@ -43,6 +43,28 @@ export const CATEGORIAS = [
 
 export type Categoria = (typeof CATEGORIAS)[number];
 
+/** Cómo se nombra la categoría en un título de listado («Cafeterías en …»). */
+export const CATEGORIA_PLURAL: Readonly<Record<Categoria, string>> = {
+  "comida-a-domicilio": "Comida a domicilio",
+  cafeteria: "Cafeterías",
+  restaurante: "Restaurantes",
+  bar: "Bares",
+  "vida-nocturna": "Vida nocturna",
+  belleza: "Belleza y barberías",
+  tienda: "Tiendas",
+  servicio: "Servicios",
+  hospedaje: "Hospedajes",
+  cultura: "Cultura",
+  naturaleza: "Naturaleza",
+  playa: "Playas",
+  otro: "Otros negocios",
+};
+
+/** El título de un listado: el plural de la clave, o el nombre del admin. */
+export function tituloCategoria(clave: string, nombre: string): string {
+  return esCategoria(clave) ? CATEGORIA_PLURAL[clave] : nombre;
+}
+
 export function esCategoria(value: unknown): value is Categoria {
   return (
     typeof value === "string" &&

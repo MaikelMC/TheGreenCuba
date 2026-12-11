@@ -57,12 +57,12 @@ const REGLAS: readonly Regla[] = [
       "tacos",
       "comida criolla",
     ],
-    compatibles: ["Bar", "Mercado", "Comida a domicilio"],
+    compatibles: ["Bar", "Tienda", "Comida a domicilio"],
   },
   {
     categoria: "Cafetería",
     palabras: ["cafeteria", "cafe", "desayuno", "desayunos", "merienda", "meriendas"],
-    compatibles: ["Restaurante", "Bar", "Mercado"],
+    compatibles: ["Restaurante", "Bar", "Tienda"],
   },
   {
     categoria: "Bar",
@@ -87,16 +87,15 @@ const REGLAS: readonly Regla[] = [
       "viveres",
       "mipyme",
       "market",
+      /* «Mercado» se fundió en «Tienda» con la clasificación única. */
+      "mercado",
+      "agro",
+      "bodega",
+      "placita",
     ],
-    compatibles: ["Mercado"],
   },
   {
-    categoria: "Mercado",
-    palabras: ["mercado", "agro", "bodega", "placita"],
-    compatibles: ["Tienda"],
-  },
-  {
-    categoria: "Servicio",
+    categoria: "Belleza",
     palabras: [
       "barberia",
       "barber",
@@ -104,6 +103,12 @@ const REGLAS: readonly Regla[] = [
       "salon de belleza",
       "manicura",
       "unas",
+      "pestanas",
+    ],
+  },
+  {
+    categoria: "Servicio",
+    palabras: [
       "taller",
       "mecanico",
       "ponchera",

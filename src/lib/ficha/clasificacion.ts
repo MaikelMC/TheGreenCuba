@@ -211,6 +211,82 @@ export function categoriasVisibles<C extends CategoriaAdmin>(
     .sort((a, b) => a.orden - b.orden);
 }
 
+/** Lo mínimo de un negocio para saber en qué categorías sale. */
+export interface NegocioEnCategorias {
+  categoria?: string;
+  categoriaSecundaria?: string | null;
+  tipoNegocio?: TipoNegocio | null;
+  capacidades?: Pick<Capacidades, "aDomicilio">;
+}
+
+/**
+ * ¿Sale este negocio en esta categoría? En la de su principal y en la de su
+ * secundaria. Además, «Comida a domicilio» recoge las cafeterías y los
+ * restaurantes que reparten: quien busca domicilio quiere verlos.
+ */
+export function enCategoria(negocio: NegocioEnCategorias, clave: string): boolean {
+  if (negocio.categoria === clave || negocio.categoriaSecundaria === clave) return true;
+  return (
+    clave === "comida-a-domicilio" &&
+    (negocio.tipoNegocio === "cafeteria" || negocio.tipoNegocio === "restaurante") &&
+    negocio.capacidades?.aDomicilio === true
+  );
+}
+
+/** Cuántos negocios salen en cada categoría (un negocio cuenta en todas las suyas). */
+export function conteoPorCategoria(
+  negocios: readonly NegocioEnCategorias[],
+  claves: readonly string[],
+): Map<string, number> {
+  return new Map(
+    claves.map((clave) => [clave, negocios.filter((n) => enCategoria(n, clave)).length]),
+  );
+}
+
+/* ── Búsqueda ───────────────────────────────────────────────────────────── */
+
+/** Palabras con las que la gente pide cada capacidad. */
+const PALABRAS_CAPACIDAD: Readonly<Record<keyof Capacidades, string>> = {
+  aDomicilio: "a domicilio mensajeria delivery entrega",
+  aceptaCup: "cup pesos",
+  aceptaUsd: "usd dolares",
+  aceptaTransferencia: "transferencia transfermovil enzona",
+  tienePlanta: "planta corriente apagon",
+  haceReservas: "reserva reservas reservar",
+  conCita: "cita turno",
+  sinCita: "sin cita",
+  vaADomicilio: "a domicilio va a casa",
+  recogerEnTienda: "recoger",
+};
+
+/**
+ * Lo que la clasificación aporta al texto en que se busca: tipo, categorías,
+ * etiquetas y capacidades en palabras. Así «pizza a domicilio» encuentra un
+ * negocio con la etiqueta pizza que reparte, sea cual sea su categoría. Lo
+ * usan la búsqueda local y la de IA, para que encuentren lo mismo.
+ */
+export function textoDeClasificacion(negocio: {
+  tipoNegocio?: TipoNegocio | null;
+  categoria?: string;
+  categoriaSecundaria?: string | null;
+  etiquetas?: readonly string[];
+  capacidades?: Capacidades;
+}): string {
+  const partes: string[] = [];
+  if (negocio.tipoNegocio) partes.push(TIPOS[negocio.tipoNegocio].label);
+  for (const clave of [negocio.categoria, negocio.categoriaSecundaria]) {
+    if (clave) partes.push(clave.replace(/-/g, " "));
+  }
+  partes.push(...(negocio.etiquetas ?? []));
+  const capacidades = negocio.capacidades;
+  if (capacidades) {
+    for (const [clave, palabras] of Object.entries(PALABRAS_CAPACIDAD)) {
+      if (capacidades[clave as keyof Capacidades]) partes.push(palabras);
+    }
+  }
+  return partes.join(" ");
+}
+
 /* ── Migración del modelo viejo ─────────────────────────────────────────── */
 
 export interface FilaClasificacion {

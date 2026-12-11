@@ -103,23 +103,23 @@ test("alerta: una pieza de pago con una función en próximamente", () => {
 
 test("alerta: un pack por categoría que no ahorra", () => {
   const cat = con((c) => ({
-    packsCategoria: { ...c.packsCategoria, alimentos: { ...c.packsCategoria.alimentos!, usd: 2.5 } },
+    packsCategoria: { ...c.packsCategoria, tienda: { ...c.packsCategoria.tienda!, usd: 2.5 } },
   }));
   assert.ok(tipos(cat).includes("no_ahorra"));
-  assert.ok(alertasCatalogo(cat).some((a) => a.id === "no_ahorra:pack_categoria:alimentos" && a.gravedad === "aviso"));
+  assert.ok(alertasCatalogo(cat).some((a) => a.id === "no_ahorra:pack_categoria:tienda" && a.gravedad === "aviso"));
   const masCaro = con((c) => ({
-    packsCategoria: { ...c.packsCategoria, alimentos: { ...c.packsCategoria.alimentos!, usd: 9 } },
+    packsCategoria: { ...c.packsCategoria, tienda: { ...c.packsCategoria.tienda!, usd: 9 } },
   }));
-  assert.equal(alertasCatalogo(masCaro).find((a) => a.id === "no_ahorra:pack_categoria:alimentos")!.gravedad, "error");
+  assert.equal(alertasCatalogo(masCaro).find((a) => a.id === "no_ahorra:pack_categoria:tienda")!.gravedad, "error");
 });
 
 test("alerta: un módulo del pack que requiere otro que no está", () => {
   const cat = con((c) => ({
-    packsCategoria: { ...c.packsCategoria, dulceria: { ...c.packsCategoria.dulceria!, modulos: ["pedidos_programados"] as ClaveModulo[] } },
+    packsCategoria: { ...c.packsCategoria, "comida-a-domicilio": { ...c.packsCategoria["comida-a-domicilio"]!, modulos: ["pedidos_programados"] as ClaveModulo[] } },
   }));
   const a = alertasCatalogo(cat).find((x) => x.tipo === "requiere_ausente");
   assert.ok(a);
-  assert.equal(a!.pieza.clave, "dulceria");
+  assert.equal(a!.pieza.clave, "comida-a-domicilio");
   /* Lo de fábrica no tiene ninguna. */
   assert.ok(!tipos(CATALOGO).includes("requiere_ausente"));
 });

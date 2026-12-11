@@ -10,6 +10,8 @@ import {
 } from "@/lib/db/schema";
 import { generateId } from "@/lib/utils";
 import { slugsDeCategorias } from "@/lib/ficha-url-server";
+import { listCategories } from "@/lib/db/queries";
+import { categoriaVigente } from "@/lib/ficha/tipos";
 import { fichaPath } from "@/lib/structured-data";
 import { TIPOS_VISTA } from "@/lib/eventos";
 import {
@@ -237,21 +239,29 @@ export async function leerRanking(periodo: string): Promise<PuestoPublico[]> {
     );
 
   const categorias = await slugsDeCategorias();
-  return filas.map((f) => ({
-    href: fichaPath(
-      { id: f.negocioId, slug: f.slug, province: f.provincia },
-      categorias,
-    ),
-    posicion: f.posicion,
-    visitas: f.visitas,
-    negocioId: f.negocioId,
-    nombre: f.nombre,
-    slug: f.slug,
-    provincia: f.provincia ?? "",
-    logoUrl: f.logoUrl,
-    icon: f.icon,
-    categoria: f.categoria,
-    categoriaNombre: f.categoriaNombre ?? f.categoria,
-    municipio: f.municipio,
-  }));
+  /* Los meses de antes de la clasificación única guardan `discoteca` o
+     `mercado`: se leen con la clave de hoy y su nombre. */
+  const nombres = new Map(
+    (await listCategories()).map((c) => [c.value, c.label]),
+  );
+  return filas.map((f) => {
+    const clave = categoriaVigente(f.categoria) ?? f.categoria;
+    return {
+      href: fichaPath(
+        { id: f.negocioId, slug: f.slug, province: f.provincia },
+        categorias,
+      ),
+      posicion: f.posicion,
+      visitas: f.visitas,
+      negocioId: f.negocioId,
+      nombre: f.nombre,
+      slug: f.slug,
+      provincia: f.provincia ?? "",
+      logoUrl: f.logoUrl,
+      icon: f.icon,
+      categoria: clave,
+      categoriaNombre: f.categoriaNombre ?? nombres.get(clave) ?? f.categoria,
+      municipio: f.municipio,
+    };
+  });
 }

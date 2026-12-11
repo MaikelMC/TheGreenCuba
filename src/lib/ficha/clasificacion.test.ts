@@ -3,6 +3,8 @@ import { test } from "node:test";
 import {
   capacidadesDe,
   categoriasVisibles,
+  conteoPorCategoria,
+  enCategoria,
   normalizarEtiquetas,
   planearMigracion,
   schemaDe,
@@ -104,6 +106,24 @@ test("una categoría sin negocios o apagada no se muestra, y se respeta el orden
   ];
   const conteo = new Map([["tienda", 1], ["cafeteria", 9], ["bar", 4]]);
   assert.deepEqual(categoriasVisibles(cats, conteo).map((c) => c.clave), ["cafeteria", "tienda"]);
+});
+
+test("un negocio con secundaria sale en los dos chips", () => {
+  const cafeBar = { categoria: "cafeteria", categoriaSecundaria: "bar", tipoNegocio: "cafeteria" as const };
+  assert.equal(enCategoria(cafeBar, "cafeteria"), true);
+  assert.equal(enCategoria(cafeBar, "bar"), true);
+  assert.equal(enCategoria(cafeBar, "restaurante"), false);
+});
+
+test("«Comida a domicilio» recoge cafeterías y restaurantes que reparten", () => {
+  const reparte = { categoria: "restaurante", tipoNegocio: "restaurante" as const, capacidades: { aDomicilio: true } };
+  const noReparte = { ...reparte, capacidades: { aDomicilio: false } };
+  const tienda = { categoria: "tienda", tipoNegocio: "mipyme" as const, capacidades: { aDomicilio: true } };
+  assert.equal(enCategoria(reparte, "comida-a-domicilio"), true);
+  assert.equal(enCategoria(noReparte, "comida-a-domicilio"), false);
+  assert.equal(enCategoria(tienda, "comida-a-domicilio"), false);
+  const conteo = conteoPorCategoria([reparte, noReparte, tienda], ["comida-a-domicilio", "restaurante", "playa"]);
+  assert.deepEqual([...conteo], [["comida-a-domicilio", 1], ["restaurante", 2], ["playa", 0]]);
 });
 
 /* Los casos reales de producción (informe, sección 2.3), sin nombres. */

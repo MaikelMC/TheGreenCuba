@@ -95,7 +95,7 @@ try { importScripts("/sw-version.js"); } catch { /* sin sw-version.js: solo la d
    v12: la app «Estados» estrena icono propio, estático en `/estados/icons/`
    (antes lo generaba `/api/estados/icono/[size]`). Se sube para que los móviles
    con la app instalada tiren el manifiesto y los iconos viejos de la caché. */
-const CACHE_VERSION = "lv-v12";
+const CACHE_VERSION = "lv-v13";
 
 const STATIC_CACHE = `lv-static-${CACHE_VERSION}`;
 const PAGES_CACHE = `lv-pages-${CACHE_VERSION}`;

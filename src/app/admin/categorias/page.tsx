@@ -12,6 +12,7 @@ import {
 } from "@/components/admin/category-icon";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { cn } from "@/lib/utils";
+import { enCategoria } from "@/lib/ficha/clasificacion";
 
 /* `NFD` descompone los acentos en marcas aparte; `\p{M}` las barre todas, en
    vez de la lista de códigos sueltos que había antes. */
@@ -280,7 +281,9 @@ export default function CategoriasPage() {
           </AnimatePresence>
 
           {categories.map((c) => {
-            const used = places.filter((p) => p.category === c.label).length;
+            /* Cuenta como en los chips: principal, secundaria y los que reparten
+               en «Comida a domicilio». Borrar mira solo la principal. */
+            const used = places.filter((p) => enCategoria(p, c.value)).length;
             const open = editingValue === c.value;
             return (
               <div

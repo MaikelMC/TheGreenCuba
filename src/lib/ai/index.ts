@@ -342,6 +342,13 @@ export interface CatalogPlace {
    * consulta que pide pedir algo no admite lugares sin esta vía.
    */
   pedidos?: boolean;
+  /**
+   * Tipo, categorías, especialidades y capacidades en palabras («Comida a
+   * domicilio · pizza · a domicilio · cup»). Lo pone el servidor desde la base
+   * (`textoDeClasificacion`), nunca el navegador. Con esto «pizza a
+   * domicilio» encuentra la pizzería que reparte aunque su categoría sea otra.
+   */
+  ofrece?: string;
 }
 
 export interface PlaceMatch {
@@ -407,6 +414,12 @@ Reglas:
 - La cercanía desempata, no descarta. Entre dos lugares que encajen igual de bien,
   pon primero el más cercano. No dejes fuera uno que encaje claramente mejor solo
   por estar más lejos, y si los que encajan están lejos, dilo en el "summary".
+- Cada lugar puede traer "ofrece": su tipo de negocio, sus categorías, sus
+  especialidades (pizza, uñas, electrónica…) y lo que sabe hacer (a domicilio,
+  acepta CUP o USD, transferencia, planta, reservas, con o sin cita). Es dato
+  real del negocio: úsalo para casar especialidades y servicios. «Pizza a
+  domicilio» encaja con un lugar que tenga pizza y "a domicilio" en "ofrece",
+  sea cual sea su categoría.
 - Cada lugar puede traer "energia": su respaldo eléctrico, ya en palabras
   ("planta eléctrica", "inversor", "planta eléctrica e inversor"). En Cuba los
   apagones son lo normal y esta es una de las preguntas que más se hacen, así que

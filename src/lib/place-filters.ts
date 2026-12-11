@@ -2,6 +2,7 @@ import { haversineM } from "@/lib/map/routing";
 import { tieneRespaldo } from "@/lib/energia";
 import { hayOferta } from "@/lib/ofertas";
 import { estadoAhora, estadoDesdeTexto } from "@/lib/ficha/horario";
+import { enCategoria } from "@/lib/ficha/clasificacion";
 import type { UserPlace } from "@/lib/places-store";
 
 /**
@@ -108,8 +109,8 @@ function estaAbiertoAhora(place: UserPlace, now: Date): boolean {
 }
 
 export interface FilterContext {
-  /** Etiqueta de la categoría activa («Restaurante»), o `null` para «Todo». */
-  categoryLabel: string | null;
+  /** Clave de la categoría activa («restaurante»), o `null` para «Todo». */
+  categoria: string | null;
   /**
    * El chip «Populares»: destacados del mes u ofertas vivas. Es un filtro y
    * no un panel de novedades; el fuego de antes hacía otra cosa.
@@ -121,7 +122,9 @@ export interface FilterContext {
 }
 
 export function matchesPlaceFilters(place: UserPlace, ctx: FilterContext): boolean {
-  if (ctx.categoryLabel && place.category !== ctx.categoryLabel) return false;
+  /* Principal, secundaria y la regla de «Comida a domicilio»: la misma que
+     cuenta los chips, para que un chip no prometa lo que el filtro no da. */
+  if (ctx.categoria && !enCategoria(place, ctx.categoria)) return false;
   if (
     ctx.populares &&
     !(place.topDelMes || hayOferta(place.ofertas, ctx.now.getTime()))

@@ -12,6 +12,7 @@
 
 import {
   CATEGORIAS,
+  SLUG_ANTERIOR,
   SLUG_GENERAL,
   type CategoriaServicios,
 } from "@/content/servicios-categorias";
@@ -42,8 +43,10 @@ export const CATEGORIA_GENERAL: CategoriaServicios = CATEGORIAS.find(
   (c) => c.slug === SLUG_GENERAL,
 )!;
 
+/** El grupo de un slug, también de los rubros de antes (`?tipo=barberia`). */
 export function categoriaPorSlug(slug: string): CategoriaServicios | null {
-  return CATEGORIAS.find((c) => c.slug === slug) ?? null;
+  const actual = SLUG_ANTERIOR[slug] ?? slug;
+  return CATEGORIAS.find((c) => c.slug === actual) ?? null;
 }
 
 /** Una función tal como la ve el dueño de una categoría. */

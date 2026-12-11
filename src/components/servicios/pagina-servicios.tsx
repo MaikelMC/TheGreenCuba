@@ -3,19 +3,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bike,
-  BedDouble,
-  CakeSlice,
-  Camera,
-  Car,
   Check,
   Coffee,
-  Dumbbell,
-  Hammer,
   MessageCircle,
+  Music,
   Scissors,
   Shirt,
   ShoppingBasket,
-  Smartphone,
   Store,
   UtensilsCrossed,
   Wine,
@@ -67,21 +61,15 @@ import { JsonLd } from "@/components/seo/json-ld";
 /** Un icono por rubro, para reconocer la categoría sin leer. */
 const ICONOS: Record<string, LucideIcon> = {
   [SLUG_GENERAL]: Store,
-  alimentos: ShoppingBasket,
+  tienda: ShoppingBasket,
   cafeteria: Coffee,
   restaurante: UtensilsCrossed,
   "comida-a-domicilio": Bike,
-  dulceria: CakeSlice,
   bar: Wine,
-  barberia: Scissors,
-  hostal: BedDouble,
-  "servicios-tecnicos": Smartphone,
-  taller: Wrench,
+  "vida-nocturna": Music,
+  belleza: Scissors,
+  reparaciones: Wrench,
   ropa: Shirt,
-  ferreteria: Hammer,
-  gimnasio: Dumbbell,
-  transporte: Car,
-  fotografia: Camera,
 };
 
 /* La general va la última: es la salida para quien no se ve en ninguna. */
@@ -220,6 +208,13 @@ export function PaginaServicios({
             );
           })}
         </ul>
+        <Link
+          href="/negocios#diagnostico"
+          className="mt-3 inline-flex min-h-11 items-center gap-1 text-small font-semibold text-verde-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-400/60"
+        >
+          ¿No ves tu negocio? Cuéntanos
+          <ArrowRight size={16} strokeWidth={2} aria-hidden />
+        </Link>
       </section>
 
       {/* 3. Pack recomendado */}

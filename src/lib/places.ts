@@ -17,17 +17,26 @@ export interface BusinessCategory {
   emoji: string;
   /** Nombre del icono Lucide usado en el panel de administración. */
   icon?: string;
+  /** Interruptor del admin. Ausente = visible (la lista estática de abajo). */
+  visible?: boolean;
+  /** Orden del admin. Ausente = el de la lista. */
+  orden?: number;
 }
 
-/** Categorías disponibles al crear un negocio en La Verde (cubren todo el país). */
+/**
+ * Respaldo de las categorías de la base (`categories`), con las mismas claves
+ * que `CATEGORIAS` (`src/lib/ficha/tipos.ts`) y en su orden. Se usa cuando la
+ * base no contestó: iconos, emojis y el orden de una categoría nueva.
+ */
 export const BUSINESS_CATEGORIES: BusinessCategory[] = [
-  { value: "restaurante", label: "Restaurante", emoji: "🍽️", icon: "Utensils" },
+  { value: "comida-a-domicilio", label: "Comida a domicilio", emoji: "🛵", icon: "Bike" },
   { value: "cafeteria", label: "Cafetería", emoji: "☕", icon: "Coffee" },
-  { value: "discoteca", label: "Vida nocturna", emoji: "🎵", icon: "Music" },
-  { value: "mercado", label: "Mercado", emoji: "🛍️", icon: "ShoppingBag" },
+  { value: "restaurante", label: "Restaurante", emoji: "🍽️", icon: "Utensils" },
+  { value: "bar", label: "Bar", emoji: "🍻", icon: "Wine" },
+  { value: "vida-nocturna", label: "Vida nocturna", emoji: "🎵", icon: "Music" },
+  { value: "belleza", label: "Belleza", emoji: "💈", icon: "SprayCan" },
   { value: "tienda", label: "Tienda", emoji: "🛒", icon: "ShoppingCart" },
   { value: "servicio", label: "Servicio", emoji: "🛠️", icon: "Wrench" },
-  { value: "bar", label: "Bar", emoji: "🍻", icon: "Wine" },
   { value: "hospedaje", label: "Hospedaje", emoji: "🏨", icon: "Hotel" },
   { value: "cultura", label: "Cultura", emoji: "🎭", icon: "Landmark" },
   { value: "naturaleza", label: "Naturaleza", emoji: "🌿", icon: "Leaf" },

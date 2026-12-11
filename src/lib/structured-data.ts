@@ -4,6 +4,8 @@ import { contactLinks } from "@/lib/contact-links";
 import { estaAgotado } from "@/lib/disponibilidad";
 import { DIAS_SEMANA, type DiaSemana, type Horario } from "@/lib/ficha/horario";
 import { etiquetaPago } from "@/lib/ficha/pagos";
+import { schemaDe } from "@/lib/ficha/clasificacion";
+import { arquetipoDe } from "@/lib/ficha/tipos";
 import { parsePrecio, parseRango } from "@/lib/ofertas";
 import type { UserPlace, UserPlaceMenuItem } from "@/lib/places-store";
 import { provinciaDeSlog } from "@/lib/map/provincias";
@@ -25,27 +27,25 @@ import { slugify } from "@/lib/utils";
  * identidades del mismo negocio.
  */
 
-/** Tipo de schema.org de cada categoría del catálogo. `LocalBusiness` es el
-    genérico y el respaldo: marcar todo como `Restaurant` es el error clásico. */
-const SCHEMA_TYPE: Record<string, string> = {
-  Restaurante: "Restaurant",
-  Cafetería: "CafeOrCoffeeShop",
-  Bar: "BarOrPub",
-  "Vida nocturna": "NightClub",
-  Mercado: "Store",
-  Tienda: "Store",
-  Servicio: "LocalBusiness",
-  Hospedaje: "LodgingBusiness",
-  Cultura: "TouristAttraction",
-  Naturaleza: "TouristAttraction",
-  Playa: "TouristAttraction",
-  Peluquería: "HairSalon",
-  Barbería: "HairSalon",
-  Panadería: "Bakery",
-  Dulcería: "Bakery",
-  Farmacia: "Pharmacy",
-  Gimnasio: "ExerciseGym",
+/** Tipo de schema.org: lo decide el tipo de negocio (`schemaDe`). Los de tipo
+    «otro» caen a su categoría, y `LocalBusiness` es el respaldo: marcar todo
+    como `Restaurant` es el error clásico. */
+const SCHEMA_POR_CATEGORIA: Record<string, string> = {
+  hospedaje: "LodgingBusiness",
+  cultura: "TouristAttraction",
+  naturaleza: "TouristAttraction",
+  playa: "TouristAttraction",
 };
+
+function schemaType(place: UserPlace): string {
+  if (place.tipoNegocio && place.tipoNegocio !== "otro") {
+    return schemaDe(place.tipoNegocio, place.etiquetas);
+  }
+  return SCHEMA_POR_CATEGORIA[place.categoria ?? ""] ?? "LocalBusiness";
+}
+
+/** Arquetipos que venden comida: sus especialidades son `servesCuisine`. */
+const VENDE_COMIDA = new Set(["pedir_comida", "comer_local"]);
 
 type FichaRef = { id: string; slug: string; province?: string | null };
 
@@ -430,7 +430,7 @@ export function placeJsonLd(
 
   return {
     "@context": "https://schema.org",
-    "@type": SCHEMA_TYPE[place.category] ?? "LocalBusiness",
+    "@type": schemaType(place),
     "@id": url,
     url,
     name: place.name,
@@ -454,6 +454,11 @@ export function placeJsonLd(
       : undefined,
     telephone: place.phone || undefined,
     priceRange: place.priceLabel || undefined,
+    servesCuisine:
+      VENDE_COMIDA.has(arquetipoDe(place.tipoNegocio)) &&
+      place.etiquetas?.length
+        ? place.etiquetas
+        : undefined,
     /* La media solo se emite cuando hay suficientes reseñas que la sostengan.
        Un `aggregateRating` de una sola opinión es una nota sin respaldo, y el
        marcado que no coincide con la página se penaliza. */

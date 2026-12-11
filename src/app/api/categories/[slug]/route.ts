@@ -12,6 +12,7 @@ import {
   invalidarCatalogo,
 } from "@/lib/db/queries";
 import { slugify } from "@/lib/utils";
+import { esCategoria } from "@/lib/ficha/tipos";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -22,7 +23,13 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   const { slug } = await params;
 
-  let body: { name?: unknown; value?: unknown; emoji?: unknown; icon?: unknown };
+  let body: {
+    name?: unknown;
+    value?: unknown;
+    emoji?: unknown;
+    icon?: unknown;
+    visible?: unknown;
+  };
   try {
     body = (await req.json()) as typeof body;
   } catch {
@@ -40,11 +47,21 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
   if (typeof body.emoji === "string") values.emoji = body.emoji;
   if (typeof body.icon === "string") values.icon = body.icon;
+  /* Oculta: sin chip, sin página SEO y fuera del sitemap; los negocios siguen. */
+  if (typeof body.visible === "boolean") values.visible = body.visible;
 
   /* Cambiar la clave es renombrar la categoría para todo el que la use. Se
      permite, pero no puede pisar la de otra: el índice único lo rechazaría y el
      error saldría como un 500 opaco. */
   if (typeof body.value === "string" && slugify(body.value) !== slug) {
+    /* Las claves del código no se renombran: las leen los tipos, los chips,
+       las URL indexadas y el historial de clasificación. Su nombre sí. */
+    if (esCategoria(slug)) {
+      return NextResponse.json(
+        { error: "La clave de esta categoría no se puede cambiar; su nombre sí." },
+        { status: 400 },
+      );
+    }
     const next = slugify(body.value);
     if (!next) {
       return NextResponse.json({ error: "La clave nueva no es válida." }, { status: 400 });
@@ -90,6 +107,14 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   }
 
   const { slug } = await params;
+  /* Un tipo puede fijar esta categoría como principal: borrarla dejaría altas
+     que no se pueden guardar. Para quitarla de la vista, se oculta. */
+  if (esCategoria(slug)) {
+    return NextResponse.json(
+      { error: "Esta categoría la usa la clasificación; ocúltala en vez de borrarla." },
+      { status: 400 },
+    );
+  }
   const category = await findCategoryBySlug(slug);
   if (!category) {
     return NextResponse.json({ error: "Categoría no encontrada" }, { status: 404 });

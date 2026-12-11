@@ -8,12 +8,14 @@
  *  v1 → stores: snapshots, meta
  *  v2 → store: cola
  *  v3 → stores: negocios, cartas, sync  (fase 2 PWA)
+ *  v4 → vacía snapshots, negocios y sync: traían las categorías de antes de
+ *       la clasificación única (`discoteca`, `mercado`, sin secundaria)
  */
 
 import { registrarFalloAlmacen } from "@/lib/diagnostico/telemetria";
 
 export const DB_NAME = "la-verde-offline";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 let cierrePendiente: ReturnType<typeof setTimeout> | null = null;
@@ -97,6 +99,14 @@ export function abrirDb(): Promise<IDBDatabase> {
         negociosStore.createIndex("slug", "slug", { unique: false });
         db.createObjectStore("cartas", { keyPath: "id" });
         db.createObjectStore("sync", { keyPath: "provincia" });
+      }
+
+      /* ── v4 ───────────────────────────────────────────────────────── */
+      if (oldVersion >= 3 && oldVersion < 4) {
+        const tx = peticion.transaction;
+        for (const nombre of ["snapshots", "negocios", "sync"]) {
+          tx?.objectStore(nombre).clear();
+        }
       }
     };
 

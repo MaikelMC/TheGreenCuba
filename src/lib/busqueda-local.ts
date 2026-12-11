@@ -12,6 +12,12 @@
  * parcial y evita que «pizza playa» devuelva cualquier pizzería del país.
  */
 
+import {
+  textoDeClasificacion,
+  type Capacidades,
+} from "@/lib/ficha/clasificacion";
+import type { TipoNegocio } from "@/lib/ficha/tipos";
+
 export interface LugarBuscable {
   id: string;
   name: string;
@@ -33,6 +39,12 @@ export interface LugarBuscable {
    * esto es lo que encuentra «pizza» sin conexión.
    */
   menuIndice?: string | null;
+  /* La clasificación (ver `textoDeClasificacion`). */
+  tipoNegocio?: TipoNegocio | null;
+  categoria?: string;
+  categoriaSecundaria?: string | null;
+  etiquetas?: readonly string[];
+  capacidades?: Capacidades;
 }
 
 export interface CoincidenciaLocal {
@@ -124,7 +136,8 @@ export function buscarLugaresLocales(
         .join(" ")} ${lugar.menuIndice ?? ""}`,
     ).trim();
 
-    const texto = `${nombre} ${categoria} ${barrio} ${ciudad} ${provincia} ${descripcion} ${carta}`;
+    const clasificacion = normalizar(textoDeClasificacion(lugar));
+    const texto = `${nombre} ${categoria} ${clasificacion} ${barrio} ${ciudad} ${provincia} ${descripcion} ${carta}`;
     if (!palabras.every((palabra) => texto.includes(palabra))) continue;
 
     let puntos = 0;
@@ -146,6 +159,14 @@ export function buscarLugaresLocales(
     if (categoria && palabras.some((palabra) => categoria.includes(palabra))) {
       puntos += 25;
       if (!razon) razon = `Categoría: ${lugar.category}`;
+    }
+
+    if (clasificacion && palabras.some((palabra) => clasificacion.includes(palabra))) {
+      puntos += 22;
+      const etiqueta = lugar.etiquetas?.find((e) =>
+        palabras.some((palabra) => normalizar(e).includes(palabra)),
+      );
+      if (!razon) razon = etiqueta ? `Especialidad: ${etiqueta}` : "Coincide con lo que ofrece";
     }
 
     if (

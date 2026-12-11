@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TIPOS, TIPOS_NEGOCIO, type TipoNegocio } from "@/lib/ficha/tipos";
 
 /** Lo que `/api/me` devuelve en `business`. */
 interface BusinessSummary {
@@ -54,6 +55,7 @@ interface BusinessSummary {
       este formulario. */
   plan: PlacePlan | null;
   category: string;
+  tipoNegocio?: TipoNegocio | null;
   description: string | null;
   address: string | null;
   barrio: string | null;
@@ -384,6 +386,9 @@ export function BusinessForm({
   const [categoryValue, setCategoryValue] = useState(
     initialBusiness?.category ?? "",
   );
+  const [tipo, setTipo] = useState<TipoNegocio | "">(
+    initialBusiness?.tipoNegocio ?? "",
+  );
   const [barrio, setBarrio] = useState(initialBusiness?.barrio ?? "");
   const [address, setAddress] = useState(initialBusiness?.address ?? "");
   const [phone, setPhone] = useState(initialBusiness?.phone ?? "");
@@ -441,6 +446,14 @@ export function BusinessForm({
       );
       return;
     }
+    if (!tipo) {
+      setError(
+        sectionMessage(SECTIONS, [
+          { section: "esencial", text: "falta elegir cómo vendes" },
+        ]),
+      );
+      return;
+    }
     if (!location) {
       setError(
         sectionMessage(SECTIONS, [
@@ -456,8 +469,8 @@ export function BusinessForm({
     setError(null);
     setSending(true);
 
-    /* La categoría viaja como **etiqueta** («Restaurante»), no como slug: es lo
-       que espera `resolveCategoryId` en el servidor, que busca por nombre. */
+    /* Viaja el tipo; la categoría (clave) solo cuenta en «Otro», y el servidor
+       la fija en los demás. La etiqueta sigue yendo para la analítica. */
     const categoryLabel =
       categories.find((c) => c.value === categoryValue)?.label ?? "";
 
@@ -467,7 +480,8 @@ export function BusinessForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: trimmed,
-          category: categoryLabel,
+          tipoNegocio: tipo,
+          ...(tipo === "otro" ? { categoria: categoryValue } : {}),
           description: description.trim(),
           address: address.trim(),
           barrio: barrio.trim(),
@@ -526,6 +540,7 @@ export function BusinessForm({
     location,
     categories,
     categoryValue,
+    tipo,
     description,
     address,
     barrio,
@@ -560,8 +575,34 @@ export function BusinessForm({
         </div>
 
         <div className="flex flex-col gap-gap-xs">
+          <label htmlFor="pbTipo" className={LABEL}>
+            ¿Cómo vendes?
+          </label>
+          <Select
+            value={tipo}
+            onValueChange={(v) => setTipo(v as TipoNegocio)}
+          >
+            <SelectTrigger id="pbTipo">
+              <SelectValue placeholder="Elige el que más se parezca" />
+            </SelectTrigger>
+            <SelectContent>
+              {TIPOS_NEGOCIO.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {TIPOS[t].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {tipo && (
+            <p className="text-meta text-ink-soft/75">{TIPOS[tipo].ejemplo}</p>
+          )}
+        </div>
+
+        {/* Solo «Otro» elige categoría: en los demás la fija el tipo. */}
+        {tipo === "otro" && (
+        <div className="flex flex-col gap-gap-xs">
           <label htmlFor="pbCategory" className={LABEL}>
-            Categoría
+            ¿Dónde te buscaría la gente?
           </label>
           <Select
             value={categoryValue}
@@ -583,6 +624,7 @@ export function BusinessForm({
             </SelectContent>
           </Select>
         </div>
+        )}
 
         <div className="flex flex-col gap-gap-xs">
           <label htmlFor="pbDesc" className={LABEL}>

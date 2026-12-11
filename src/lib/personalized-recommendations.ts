@@ -6,7 +6,7 @@ const INTEREST_CATEGORIES: Record<string, string[]> = {
   cafes: ["cafetería", "cafeteria"],
   restaurantes: ["restaurante"],
   discotecas: ["discoteca", "vida nocturna"],
-  mercados: ["mercado"],
+  mercados: ["mercado", "tienda"],
   bares: ["bar"],
   playas: ["playa", "naturaleza"],
   cultura: ["cultura"],

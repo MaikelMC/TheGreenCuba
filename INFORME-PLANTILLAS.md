@@ -421,6 +421,55 @@ Las «descartadas» (Otro, Servicio) quedan guardadas en `clasificacion_cambios`
 3. Invalidar cachés: `CACHE_VERSION` del service worker a `lv-v13`, `DB_VERSION` de IndexedDB, `revalidatePath` de categorías y reindexar embeddings de los negocios cambiados.
 4. Fases 2 y 3.
 
+## Sesión 2: migración real y fase 2
+
+### Migración aplicada (2026-12-11)
+
+- `0081_clasificacion` ya estaba aplicada en la base (el hash coincidía en `drizzle.__drizzle_migrations`); solo se ejecutó `scripts/migrar-clasificacion.ts --aplicar`.
+- Resultado: bar 1, belleza 6, cafetería 8, comida a domicilio 4, mipyme/tienda 1, otro/otro 2, otro/servicio 1, restaurante 2 (uno con secundaria «Comida a domicilio»), servicio técnico 1. `sort_order` de 1 a 13. 12 filas en `clasificacion_cambios`. PQTT? lleva la etiqueta `pizza`.
+- `discoteca` se renombró a `vida-nocturna` (mismo id); `mercado` se fundió en `tienda` y se borró. El `down` de `migrations-down/0081` lo deshace todo.
+
+### Fase 2: quién lee la clasificación ahora
+
+| Sitio | Antes | Ahora |
+|---|---|---|
+| Chips del home y filtros | etiqueta de la categoría | clave, con `enCategoria` (principal, secundaria, y cafeterías/restaurantes que reparten en «Comida a domicilio»); sin chips vacíos ni ocultos (`categoriasVisibles`) |
+| Listado del servidor (`listarLugares`) | slug exacto | slug, secundaria o tipo que reparte; luego `enCategoria` |
+| Búsqueda local y con IA | nombre, descripción, etiquetas de IA | además tipo, categorías, especialidades y capacidades (`textoDeClasificacion`); el servidor pasa `ofrece` a la IA |
+| Páginas SEO `/lugares/[categoria]`, `/lugares/[categoria]/[ciudad]`, `/[provincia]/[segmento]` | cualquier slug | solo visibles (`categoriaPublica`); título en plural («Cafeterías en Holguín»), sin «· abiertos ahora» |
+| Redirecciones | — | 301 de `discoteca` y `mercado` en las tres rutas, generadas de `CATEGORIAS_FUSIONADAS` en `next.config.ts` |
+| Sitemap | por etiqueta | por clave, solo visibles; un negocio entra en el hub de cada categoría donde sale |
+| JSON-LD de la ficha | tabla por etiqueta | `schemaDe(tipo, etiquetas)`; «otro» cae a su categoría; `servesCuisine` con las especialidades en los tipos de comida |
+| `/servicios` | 16 rubros propios | 9 grupos por tipo, en el orden del prompt, más «Cualquier negocio»; «¿No ves tu negocio? Cuéntanos» abre el diagnóstico |
+| Alta del dueño | categoría por etiqueta | «¿Cómo vendes?» primero; la categoría la fija el tipo (solo «Otro» la elige) |
+| `POST /api/places`, `PATCH /api/places/[id]`, lote del admin | tipo y categoría sueltos | `resolverClasificacion` en el servidor; cada cambio queda en `clasificacion_cambios` |
+| Ranking mensual | slug guardado | se lee con `categoriaVigente`: los meses con `discoteca` o `mercado` salen en su categoría de hoy |
+| Sospechosos de tipo (admin) | reglas con «Mercado» | «Mercado» fundido en «Tienda»; barberías y uñas sugieren «Belleza» |
+| Admin de categorías | — | la clave de las 13 del código no se cambia ni se borran (se ocultan con `visible`); el conteo usa `enCategoria` |
+
+### Decisiones tomadas por mí en la fase 2
+
+- **/servicios, slugs nuevos:** `tienda` (antes `alimentos`), `belleza` (`barberia`), `reparaciones` (`servicios-tecnicos` y `taller`), `vida-nocturna` (nuevo, con el pack del bar). Dulcería va a comida a domicilio, ferretería a tienda; hostal, gimnasio, transporte y fotografía a la general. Todo con 301 (`SLUG_ANTERIOR`). Lo que venía de esos rubros queda en «lo que viene» de la general, solo en `/admin/servicios`, sin precio.
+- **Packs guardados en `catalogo_planes`:** si el admin había editado el pack de `alimentos`, `barberia`… se lee para su grupo nuevo; las ofertas que aplicaban a esos packs también. Lo que cayó en la general no hereda nada: la general es otro pack.
+- **Diagnóstico del landing:** lista los mismos 9 grupos más «Otro tipo de negocio». Las solicitudes viejas guardan su slug de entonces.
+- **Alta con un cliente viejo** (PWA sin actualizar): si no manda tipo, entra como antes, por etiqueta y sin tipo; el admin lo asigna antes de aprobar (eso ya era obligatorio).
+- **Secundaria al cambiar de tipo:** se conserva si el tipo nuevo la admite y se suelta si no, sin error.
+- **Alta: secundaria y especialidades** se aceptan en el servidor, pero el formulario aún no las pide: llegan con el panel (fase 5).
+- **El formulario del admin** sigue enseñando su selector de categoría; con tipo, el servidor manda la del tipo. Se rehace en la fase 6.
+- **Embeddings:** no se reindexaron. Ya llevaban las `tags` (las especialidades); el tipo y la capacidad llegan a la IA por `ofrece`.
+- **Cachés:** `CACHE_VERSION` a `lv-v13`; IndexedDB a la versión 4, que vacía `snapshots`, `negocios` y `sync` (traían claves viejas).
+- Se borró `CATEGORIES` de `src/lib/constants.ts`: nadie lo importaba y llevaba `discoteca` y `mercado`.
+
+### Verificación
+
+- `npm run typecheck`: limpio.
+- `npm test`: 843 pruebas, 837 pasan. Las 6 que fallan son de Estados (`estados_whatsapp` y `estados_ilimitados` entraron en `4bb8529` sin categoría de servicios ni precio de plan actualizado); ya fallaban antes de esta fase. Nuevas: chips sin vacías, secundaria en dos chips, servicios por tipo, alias de packs guardados, redirecciones.
+
+## Pendiente para la sesión 3
+
+1. Fase 3: estructura común de la ficha, biblioteca de bloques, hojas, mensajes de WhatsApp, `?pestana=` en la URL, barra flotante en todos los arquetipos.
+2. Fase 4: las 7 plantillas y sus respaldos por plan.
+
 ## Prueba manual
 
 Se escribirá al final (sesión 4).

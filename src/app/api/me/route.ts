@@ -19,6 +19,7 @@ import { asegurarAvisosDeNegocio } from "@/lib/notificaciones-server";
 import { TERMS_VERSION } from "@/lib/legal";
 import { isKnownLocation } from "@/lib/user-preferences-store";
 import type { PlacePlan } from "@/lib/places-store";
+import type { TipoNegocio } from "@/lib/ficha/tipos";
 
 /**
  * Nombre del negocio que lleva esta persona.
@@ -42,6 +43,7 @@ export interface AppBusiness {
       en las fichas que no pasaron por el formulario del perfil. */
   plan: PlacePlan | null;
   category: string;
+  tipoNegocio: TipoNegocio | null;
   description: string | null;
   address: string | null;
   barrio: string | null;
@@ -67,6 +69,7 @@ async function businessOf(userId: string): Promise<AppBusiness | null> {
       reviewStatus: places.reviewStatus,
       plan: places.plan,
       category: categories.slug,
+      tipoNegocio: places.tipoNegocio,
       description: places.description,
       address: places.address,
       barrio: places.neighborhood,
@@ -110,6 +113,7 @@ function devBusiness(): AppBusiness {
     reviewStatus: d.reviewStatus,
     plan: d.plan ?? null,
     category: d.category,
+    tipoNegocio: d.tipoNegocio ?? null,
     description: d.description || null,
     address: d.address || null,
     barrio: d.barrio || null,

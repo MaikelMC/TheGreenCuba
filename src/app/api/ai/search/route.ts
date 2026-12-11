@@ -12,6 +12,8 @@ import { randomUUID } from "node:crypto";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { buscarProductos, lineasIAPorNegocio } from "@/lib/productos-server";
 import type { UserPlaceMenuItem } from "@/lib/places-store";
+import { listPlaces } from "@/lib/db/queries";
+import { textoDeClasificacion } from "@/lib/ficha/clasificacion";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -154,7 +156,7 @@ const FOOD_PLACE =
 
 function isFood(place: CatalogPlace): boolean {
   const searchable = normalize(
-    [place.name, place.category, place.description, ...(place.menu ?? [])]
+    [place.name, place.category, place.ofrece, place.description, ...(place.menu ?? [])]
       .filter(Boolean)
       .join(" "),
   );
@@ -257,9 +259,18 @@ export async function POST(req: NextRequest) {
     const lineas = await lineasIAPorNegocio(idsCatalogo, coincidencias).catch(
       () => new Map<string, string[]>(),
     );
+    /* La clasificación, del catálogo cacheado y no del cliente. Si falla, la
+       búsqueda sigue sin ella. */
+    const ofrecePorId = await listPlaces({ onlyActive: true, limit: 500 })
+      .then(
+        (lista) =>
+          new Map(lista.map((p) => [p.id, textoDeClasificacion(p)])),
+      )
+      .catch(() => new Map<string, string>());
     const places = sinCarta.map((p) => ({
       ...p,
       menu: cleanList(lineas.get(p.id), MAX_MENU_ITEMS, MAX_MENU_LINE),
+      ofrece: ofrecePorId.get(p.id) || undefined,
     }));
     if (places.length === 0) {
       return NextResponse.json(

@@ -17,6 +17,7 @@ import {
   type PackCategoriaCatalogo,
   type VigenciaOferta,
 } from "@/lib/plans";
+import { SLUG_ANTERIOR, SLUG_GENERAL } from "@/content/servicios-categorias";
 
 /**
  * La frontera de confianza del catálogo: convierte lo que haya en la columna
@@ -141,7 +142,18 @@ function aplicaA(valor: unknown, def: AplicaOferta): AplicaOferta {
   return {
     planes: claves(o.planes, PACKS_ORDER) ?? def.planes,
     modulos: claves(o.modulos, CLAVES_MODULO) ?? def.modulos,
-    packsCategoria: claves(o.packsCategoria, Object.keys(PACKS_CATEGORIA)) ?? def.packsCategoria,
+    packsCategoria:
+      claves(
+        /* Los rubros fundidos en un tipo heredan la oferta; los que cayeron a la
+           general, no: la general es otro pack. */
+        Array.isArray(o.packsCategoria)
+          ? o.packsCategoria.map((s) => {
+              const nuevo = SLUG_ANTERIOR[String(s)];
+              return nuevo && nuevo !== SLUG_GENERAL ? nuevo : s;
+            })
+          : o.packsCategoria,
+        Object.keys(PACKS_CATEGORIA),
+      ) ?? def.packsCategoria,
   };
 }
 
@@ -246,7 +258,12 @@ export function normalizarCatalogo(datos: unknown): Catalogo {
   const packsCategoria: Record<string, PackCategoriaCatalogo> = {};
   const cSrc = objeto(src.packsCategoria);
   for (const [slug, def] of Object.entries(PACKS_CATEGORIA)) {
-    const dado = objeto(cSrc[slug]);
+    /* Un pack guardado con el slug del rubro de antes (`alimentos`, `barberia`…)
+       sigue valiendo para el grupo que lo recogió. */
+    const anterior = Object.keys(SLUG_ANTERIOR).find(
+      (viejo) => SLUG_ANTERIOR[viejo] === slug && slug !== SLUG_GENERAL && viejo in cSrc,
+    );
+    const dado = objeto(cSrc[slug] ?? (anterior ? cSrc[anterior] : undefined));
     const modulosPack = claves(dado.modulos, CLAVES_MODULO);
     packsCategoria[slug] = {
       nombre: texto(dado.nombre, def.nombre),

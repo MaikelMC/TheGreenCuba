@@ -24,6 +24,8 @@ import { slugify } from "@/lib/utils";
 import { conIds } from "@/lib/catalogo";
 import { whatsappDePedido } from "@/lib/contact-links";
 import { formatearBarrio, formatearDireccion } from "@/lib/texto-lugar";
+import { capacidadesDe } from "@/lib/ficha/clasificacion";
+import { categoriaVigente } from "@/lib/ficha/tipos";
 
 /**
  * Traducción entre las filas de la base y los tipos que usa la app.
@@ -66,6 +68,10 @@ type CategoryRow = typeof categories.$inferSelect;
  */
 export type PlaceRowWithCategory = PlaceRow & {
   categoryName: string | null;
+  /** Claves de la principal y la secundaria. Las traen las consultas del
+      catálogo; las rutas que responden con la fila recién escrita no. */
+  categoriaClave?: string | null;
+  categoriaSecundariaClave?: string | null;
   photos?: UserPlacePhoto[];
   /**
    * Las ofertas flash del negocio, **todas**, también las caducadas.
@@ -138,6 +144,10 @@ export function toUserPlace(
      mapa de planes no viaja por ficha. */
   const funciones = funcionesDe(row.suscripcion ?? null, new Date(), cat);
   const menu = row.carta ?? conIds((row.menu ?? []) as UserPlaceMenuItem[]);
+  const reservaHabilitada =
+    row.aceptaReservas &&
+    Boolean(row.whatsapp?.trim()) &&
+    funciones.has("reservas_whatsapp");
 
   return {
     id: row.id,
@@ -147,6 +157,18 @@ export function toUserPlace(
     slug: row.slug,
     name: row.name,
     category: row.categoryName ?? "Otro",
+    categoria: categoriaVigente(row.categoriaClave) ?? undefined,
+    categoriaSecundaria: categoriaVigente(row.categoriaSecundariaClave),
+    etiquetas: row.tags ?? [],
+    capacidades: capacidadesDe({
+      tipo: row.tipoNegocio ?? null,
+      entrega: row.entrega ?? null,
+      comoAtiende: row.comoAtiende ?? null,
+      comoComprar: row.comoComprar ?? null,
+      energiaRespaldo: row.energiaRespaldo ?? null,
+      payments: row.paymentMethods ?? [],
+      reservaHabilitada,
+    }),
     icon: row.icon ?? undefined,
     logoUrl: row.logoUrl ?? undefined,
     lat: row.lat,
@@ -224,10 +246,7 @@ export function toUserPlace(
     aforoMaxPersonas: row.aforoMaxPersonas ?? null,
     aforoDiarioPersonas: row.aforoDiarioPersonas ?? null,
     plantillaReserva: row.plantillaReserva ?? null,
-    reservaHabilitada:
-      row.aceptaReservas &&
-      Boolean(row.whatsapp?.trim()) &&
-      funciones.has("reservas_whatsapp"),
+    reservaHabilitada,
     /* El botón «Avísame de ofertas»: la función entra con Marketing activo y
        hace falta que haya bot configurado. Como el sello y la reserva, la
        decisión viaja ya tomada —el nombre del bot no es asunto del navegador—
@@ -270,6 +289,7 @@ export function toUserPlace(
        ficha no pinta el bloque. `catalogoActualizadoEn` es la única fecha,
        y sale en epoch ms como el resto de fechas que llegan al navegador. */
     tipoNegocio: row.tipoNegocio ?? null,
+    datosTipo: row.datosTipo ?? null,
     tipoConfirmado: row.tipoConfirmado ?? false,
     modulosActivos: row.modulosActivos ?? [],
     atributos: row.atributos ?? [],
@@ -356,6 +376,8 @@ export function toBusinessCategory(row: CategoryRow): BusinessCategory {
     label: row.name,
     emoji: row.emoji ?? "📍",
     icon: row.icon ?? undefined,
+    visible: row.visible,
+    orden: row.sortOrder,
   };
 }
 

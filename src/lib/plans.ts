@@ -794,7 +794,7 @@ const PACKS_CATEGORIA_BASE = {
     lema: "Tu carta sin nuestra marca, pedidos ordenados y tu menú desde Telegram.",
     modulos: ["pedidos_reservas", "asistente_telegram", "cliente_frecuente"],
   },
-  alimentos: {
+  tienda: {
     nombre: "Mipyme que vende",
     lema: "Catálogo, pedidos con domicilio y presencia en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
@@ -814,59 +814,29 @@ const PACKS_CATEGORIA_BASE = {
     lema: "Pedidos, horario de cocina, encargos por hora y sellos.",
     modulos: ["pedidos_reservas", "pedidos_programados", "cliente_frecuente"],
   },
-  dulceria: {
-    nombre: "Encargos sin perder ninguno",
-    lema: "Catálogo, apartados y pedidos programados por fecha.",
-    modulos: ["pedidos_reservas", "pedidos_programados"],
-  },
   bar: {
     nombre: "Bar con mesa reservada",
     lema: "Carta QR, reservas con aforo y una publicación semanal.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  barberia: {
+  belleza: {
     nombre: "Sillón lleno",
     lema: "Citas, carta de servicios y tarjeta de sellos para el que repite.",
     modulos: ["pedidos_reservas", "cliente_frecuente"],
   },
-  hostal: {
-    nombre: "Hostal que se llena",
-    lema: "Reservas por WhatsApp y presencia en los grupos de tu zona.",
-    modulos: ["pedidos_reservas", "facebook"],
-  },
-  "servicios-tecnicos": {
-    nombre: "Taller de servicios",
+  reparaciones: {
+    nombre: "Reparaciones sin llamadas",
     lema: "Catálogo de servicios, citas y visibilidad en Facebook.",
     modulos: ["pedidos_reservas", "facebook"],
   },
-  taller: {
-    nombre: "Taller organizado",
-    lema: "Servicios con precio, citas y presencia en Facebook.",
+  "vida-nocturna": {
+    nombre: "Noche llena",
+    lema: "Carta QR, reservas de mesa con aforo y una publicación semanal.",
     modulos: ["pedidos_reservas", "facebook"],
   },
   ropa: {
     nombre: "Tienda que vende sola",
     lema: "Catálogo con «Hoy hay», pedidos, apartados y Facebook.",
-    modulos: ["pedidos_reservas", "facebook"],
-  },
-  ferreteria: {
-    nombre: "Ferretería con pedidos",
-    lema: "Catálogo, pedidos con transporte y Facebook.",
-    modulos: ["pedidos_reservas", "facebook"],
-  },
-  gimnasio: {
-    nombre: "Alumnos que vuelven",
-    lema: "Citas, carta de clases y tarjeta de sellos.",
-    modulos: ["pedidos_reservas", "cliente_frecuente"],
-  },
-  transporte: {
-    nombre: "Transporte que se encuentra",
-    lema: "Publicaciones en Facebook y tu negocio desde Telegram.",
-    modulos: ["facebook", "asistente_telegram"],
-  },
-  fotografia: {
-    nombre: "Agenda de fechas",
-    lema: "Reservas, portafolio y una publicación semanal.",
     modulos: ["pedidos_reservas", "facebook"],
   },
 } as const satisfies Record<

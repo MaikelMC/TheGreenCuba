@@ -1,7 +1,13 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { ACCION, registrarActividad } from "@/lib/admin-actividad";
 import { isAdminRequest } from "@/lib/admin-server";
+import { getAppUser } from "@/lib/auth/user";
+import {
+  clasificacionActual,
+  registrarCambioClasificacion,
+  resolverClasificacion,
+} from "@/lib/clasificacion-server";
 import { db } from "@/lib/db";
 import { places } from "@/lib/db/schema";
 import {
@@ -13,7 +19,7 @@ import {
 /**
  * Acciones en lote sobre los negocios seleccionados en la lista.
  *
- * Cada acción es un solo `UPDATE` y deja **una** entrada en Actividad con el
+ * Cada acción deja **una** entrada en Actividad con el
  * número de negocios, no una por fila. Asignar tipo y destacar son cambios
  * acotados a la lista blanca de administración; el aviso no se manda desde
  * aquí: la lista lleva los ids a Notificaciones, donde se revisa el texto y se
@@ -74,15 +80,26 @@ export async function POST(request: NextRequest) {
 
   let actualizados: { id: string; name: string }[];
   if (accion === "tipo" && tipo) {
-    actualizados = await db
-      .update(places)
-      .set({
-        tipoNegocio: tipo,
-        tipoConfirmado: true,
-        updatedAt: new Date(),
-      })
-      .where(inArray(places.id, ids))
-      .returning({ id: places.id, name: places.name });
+    /* Uno a uno: el tipo arrastra su categoría y cada negocio conserva o suelta
+       su secundaria según la admita el tipo nuevo. */
+    actualizados = [];
+    const autor = (await getAppUser())?.id ?? "admin";
+    for (const id of ids) {
+      const antes = await clasificacionActual(id);
+      if (!antes) continue;
+      const r = await resolverClasificacion({ tipo }, antes);
+      if (!r.ok) {
+        return NextResponse.json({ error: r.error }, { status: 400 });
+      }
+      const [fila] = await db
+        .update(places)
+        .set({ ...r.columnas, tipoConfirmado: true, updatedAt: new Date() })
+        .where(eq(places.id, id))
+        .returning({ id: places.id, name: places.name });
+      if (!fila) continue;
+      actualizados.push(fila);
+      await registrarCambioClasificacion(id, antes, r.valor, autor, "lote del admin");
+    }
   } else {
     actualizados = await db
       .update(places)

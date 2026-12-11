@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HubPage } from "@/components/directory/hub-page";
 import { siteConfig } from "@/config/site";
-import { findCategoryBySlug, listPlaces } from "@/lib/db/queries";
+import { categoriaPublica, listPlaces } from "@/lib/db/queries";
+import { tituloCategoria } from "@/lib/ficha/tipos";
 import { FILLER_PLACE_IDS } from "@/lib/places";
 import {
   categoryCityPath,
@@ -24,7 +25,7 @@ export const revalidate = 3600;
 type Params = { params: Promise<{ categoria: string; ciudad: string }> };
 
 async function load(categorySlug: string, citySlug: string) {
-  const category = await findCategoryBySlug(categorySlug);
+  const category = await categoriaPublica(categorySlug);
   if (!category) return null;
 
   const places = (
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   }
 
   const { category, city, places } = data;
-  const title = `${category.name} en ${city} · abiertos ahora`;
+  const title = `${tituloCategoria(category.slug, category.name)} en ${city}`;
   const description = `${places.length} ${
     places.length === 1 ? "negocio" : "negocios"
   } de ${category.name.toLowerCase()} en ${city}, con dirección, horario, precios y formas de pago.`;
@@ -116,7 +117,7 @@ export default async function CategoryCityPage({ params }: Params) {
   return (
     <HubPage
       eyebrow="Categoría y ciudad"
-      title={`${category.name} en ${city}`}
+      title={`${tituloCategoria(category.slug, category.name)} en ${city}`}
       intro={`${places.length} ${
         places.length === 1 ? "negocio" : "negocios"
       } de ${category.name.toLowerCase()} en ${city} publicados en La Verde. Dirección, horario, precios y formas de pago en cada ficha.`}

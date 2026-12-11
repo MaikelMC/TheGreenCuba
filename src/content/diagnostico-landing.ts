@@ -8,22 +8,19 @@
  * de categorías distintas.
  */
 
+/* Los mismos grupos que `/servicios` (un tipo de negocio cada uno), con los
+   nombres de `TIPOS`. Las solicitudes viejas guardan los slugs de antes
+   (`barberia`, `hostal`…); `SLUG_ANTERIOR` los traduce si hace falta. */
 export const CATEGORIAS_DIAGNOSTICO = [
-  { slug: "restaurante", label: "Restaurante o paladar" },
-  { slug: "cafeteria", label: "Cafetería" },
   { slug: "comida-a-domicilio", label: "Comida a domicilio" },
-  { slug: "dulceria", label: "Dulcería / Repostería" },
-  { slug: "bar", label: "Bar o club" },
-  { slug: "barberia", label: "Barbería / Salón de belleza" },
-  { slug: "hostal", label: "Hostal o renta de habitaciones" },
-  { slug: "servicios-tecnicos", label: "Servicios técnicos" },
-  { slug: "taller", label: "Taller mecánico o ponchera" },
-  { slug: "ropa", label: "Tienda de ropa, calzado o accesorios" },
-  { slug: "ferreteria", label: "Ferretería o materiales" },
-  { slug: "gimnasio", label: "Gimnasio, academia o clases" },
-  { slug: "transporte", label: "Transporte o mensajería" },
-  { slug: "fotografia", label: "Fotografía, eventos o decoración" },
-  { slug: "alimentos", label: "Venta de alimentos y productos" },
+  { slug: "cafeteria", label: "Cafetería" },
+  { slug: "restaurante", label: "Restaurante o paladar" },
+  { slug: "bar", label: "Bar" },
+  { slug: "vida-nocturna", label: "Discoteca o vida nocturna" },
+  { slug: "belleza", label: "Belleza y cuidado personal" },
+  { slug: "tienda", label: "Tienda o mipyme" },
+  { slug: "ropa", label: "Tienda de ropa" },
+  { slug: "reparaciones", label: "Reparaciones y servicio técnico" },
   { slug: "cualquier-negocio", label: "Otro tipo de negocio" },
 ] as const;
 

@@ -11,6 +11,13 @@ import { avisarSolicitudAdmin } from "@/lib/telegram-admin-server";
 import { crearSuscripcion } from "@/lib/plans-server";
 import { isKnownLocation, locationLabel } from "@/lib/user-preferences-store";
 import { generateId } from "@/lib/utils";
+import {
+  clasificacionActual,
+  registrarCambioClasificacion,
+  resolverClasificacion,
+  type ClasificacionResuelta,
+} from "@/lib/clasificacion-server";
+import { normalizarEtiquetas } from "@/lib/ficha/clasificacion";
 import type { UserPlace } from "@/lib/places-store";
 
 /**
@@ -141,13 +148,36 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const categoryId = await resolveCategoryId(input.category);
+  /* «¿Cómo vendes?» primero: el tipo fija la categoría (salvo «otro», que la
+     elige). Un cliente viejo que solo manda la etiqueta de la categoría sigue
+     entrando sin tipo; el administrador se lo asigna antes de aprobar. */
+  let categoryId: string | null;
+  let clasificacion: Extract<ClasificacionResuelta, { ok: true }> | null = null;
+  if (body.tipoNegocio !== undefined) {
+    const r = await resolverClasificacion({
+      tipo: body.tipoNegocio,
+      principal: body.categoria,
+      secundaria: body.categoriaSecundaria,
+    });
+    if (!r.ok) return NextResponse.json({ error: r.error }, { status: 400 });
+    clasificacion = r;
+    categoryId = r.columnas.categoryId;
+    input.tipoNegocio = r.columnas.tipoNegocio;
+  } else {
+    categoryId = await resolveCategoryId(input.category);
+  }
   if (!categoryId) {
     return NextResponse.json(
       { error: `La categoría «${input.category ?? ""}» no existe.` },
       { status: 400 },
     );
   }
+  const columnasExtra = {
+    ...(clasificacion
+      ? { categoriaSecundariaId: clasificacion.columnas.categoriaSecundariaId }
+      : {}),
+    ...(Array.isArray(body.etiquetas) ? { tags: normalizarEtiquetas(body.etiquetas) } : {}),
+  };
 
   const [existing] = await db
     .select({
@@ -161,10 +191,12 @@ export async function POST(req: NextRequest) {
 
   if (existing) {
     if (existing.reviewStatus === "rejected") {
+      const antes = clasificacion ? await clasificacionActual(existing.placeId) : null;
       await db
         .update(places)
         .set({
           ...toPlaceValues(input, categoryId),
+          ...columnasExtra,
           isActive: false,
           reviewStatus: "pending",
           updatedAt: new Date(),
@@ -174,6 +206,15 @@ export async function POST(req: NextRequest) {
           ...(ciudad ? { city: ciudad, province: ciudad } : {}),
         })
         .where(eq(places.id, existing.placeId));
+      if (clasificacion) {
+        await registrarCambioClasificacion(
+          existing.placeId,
+          antes,
+          clasificacion.valor,
+          user.id,
+          "reenvío del alta",
+        );
+      }
 
       /* Se asegura la fila: una ficha rechazada pudo darse de alta antes de que
          existieran las suscripciones, y sin ella su plan sería gratis sin
@@ -219,6 +260,7 @@ export async function POST(req: NextRequest) {
      el suyo y no lo encuentra. */
   await db.insert(places).values({
     ...toNewPlaceValues(input, categoryId, placeId),
+    ...columnasExtra,
     /* Después del volcado, para que ganen: `toNewPlaceValues` no toca ninguna de
        las dos, pero el orden deja claro quién manda si algún día lo hace. */
     isActive: false,
@@ -229,6 +271,10 @@ export async function POST(req: NextRequest) {
        formulario no las manda. */
     ...(ciudad ? { city: ciudad, province: ciudad } : {}),
   });
+
+  if (clasificacion) {
+    await registrarCambioClasificacion(placeId, null, clasificacion.valor, user.id, "alta");
+  }
 
   await db.insert(businessOwners).values({
     id: generateId(),

@@ -15,6 +15,7 @@ import {
   provincePath,
 } from "@/lib/structured-data";
 import { slugify } from "@/lib/utils";
+import { enCategoria } from "@/lib/ficha/clasificacion";
 import { SERVICIOS } from "@/content/servicios";
 import { CATEGORIAS, SLUG_GENERAL } from "@/content/servicios-categorias";
 
@@ -112,22 +113,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         place.reviewStatus === "approved" && !FILLER_PLACE_IDS.has(place.id),
     );
 
-    /* El slug real de la categoría: «Vida nocturna» es `discoteca`, y
-       `slugify` produciría una URL que la ruta no reconoce. Va antes de las
-       fichas porque decide su URL: un slug de negocio que choca con una
-       categoría se queda en `/place/<id>` (ver `fichaPath`). */
-    let categorySlugByName = new Map<string, string>();
+    /* Todas las claves deciden la URL de las fichas: un slug de negocio que
+       choca con una categoría (aunque esté oculta) se queda en `/place/<id>`
+       (ver `fichaPath`). Solo las visibles generan hubs. */
+    let todas: { value: string; visible?: boolean }[] = [];
     try {
-      categorySlugByName = new Map(
-        (await listCategories()).map((category) => [
-          category.label,
-          category.value,
-        ]),
-      );
+      todas = await listCategories();
     } catch {
       /* Sin categorías se publican fichas y ciudades; el archivo sigue válido. */
     }
-    const categorySlugs = new Set(categorySlugByName.values());
+    const categorySlugs = new Set(todas.map((c) => c.value));
+    const visibles = todas.filter((c) => c.visible !== false).map((c) => c.value);
 
     /* Cada producto visible tiene su página pública (`/producto/[slug]`),
        también cuando solo lo vende un negocio: es la URL que se comparte y la
@@ -199,40 +195,43 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     >();
 
     for (const place of places) {
-      const categorySlug = categorySlugByName.get(place.category);
+      /* Un negocio sale en el hub de su principal, de su secundaria y, si es
+         cafetería o restaurante que reparte, en «Comida a domicilio». */
+      for (const categorySlug of visibles.filter((c) => enCategoria(place, c))) {
+        anotar(place, categorySlug);
+      }
+      const citySlug = slugify(place.city ?? "");
+      const provinceSlugRaw = slugify(place.province ?? "");
+      if (citySlug) {
+        const entry = cities.get(citySlug);
+        if (entry) entry.dates.push(place.updatedAt);
+        else cities.set(citySlug, { slug: citySlug, dates: [place.updatedAt] });
+      }
+      if (provinciaDeSlog(provinceSlugRaw)) {
+        const entry = provinces.get(provinceSlugRaw);
+        if (entry) {
+          entry.dates.push(place.updatedAt);
+          entry.name = entry.name || (place.province ?? "");
+        } else
+          provinces.set(provinceSlugRaw, {
+            slug: provinceSlugRaw,
+            name: place.province ?? "",
+            dates: [place.updatedAt],
+          });
+      }
+    }
+
+    function anotar(place: (typeof places)[number], categorySlug: string) {
       const citySlug = slugify(place.city ?? "");
       /* Solo provincias de verdad: la ruta de raíz da 404 a cualquier otra. */
       const provinceSlugRaw = slugify(place.province ?? "");
       const provinceSlug = provinciaDeSlog(provinceSlugRaw)
         ? provinceSlugRaw
         : "";
-      if (categorySlug) {
-        const entry = categories.get(categorySlug);
-        if (entry) entry.dates.push(place.updatedAt);
-        else
-          categories.set(categorySlug, {
-            slug: categorySlug,
-            dates: [place.updatedAt],
-          });
-      }
+      const entry = categories.get(categorySlug);
+      if (entry) entry.dates.push(place.updatedAt);
+      else categories.set(categorySlug, { slug: categorySlug, dates: [place.updatedAt] });
       if (citySlug) {
-        const entry = cities.get(citySlug);
-        if (entry) entry.dates.push(place.updatedAt);
-        else cities.set(citySlug, { slug: citySlug, dates: [place.updatedAt] });
-      }
-      if (provinceSlug) {
-        const entry = provinces.get(provinceSlug);
-        if (entry) {
-          entry.dates.push(place.updatedAt);
-          entry.name = entry.name || (place.province ?? "");
-        } else
-          provinces.set(provinceSlug, {
-            slug: provinceSlug,
-            name: place.province ?? "",
-            dates: [place.updatedAt],
-          });
-      }
-      if (categorySlug && citySlug) {
         const key = `${categorySlug}/${citySlug}`;
         const entry = combos.get(key);
         if (entry) entry.dates.push(place.updatedAt);
@@ -243,7 +242,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             dates: [place.updatedAt],
           });
       }
-      if (categorySlug && provinceSlug) {
+      if (provinceSlug) {
         const key = `${categorySlug}/${provinceSlug}`;
         const entry = provinceCombos.get(key);
         if (entry) entry.dates.push(place.updatedAt);

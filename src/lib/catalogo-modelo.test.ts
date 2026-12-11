@@ -80,7 +80,7 @@ test("lo que no valide cae al valor de fábrica de ese campo", () => {
   assert.equal(c.packs.pro.orden, CATALOGO.packs.pro.orden);
   assert.equal(c.ofertas.dosPorUno.desde, null);
   assert.equal(c.ofertas.pruebaGratis.dias, 30);
-  assert.deepEqual(c.packsCategoria.alimentos, CATALOGO.packsCategoria.alimentos);
+  assert.deepEqual(c.packsCategoria.tienda, CATALOGO.packsCategoria.tienda);
 });
 
 test("nada guardado = el catálogo de fábrica en lo que importa", () => {
@@ -222,4 +222,13 @@ test("los packs se ordenan por su `orden`", () => {
     packs: { ...CATALOGO.packs, pro: { ...CATALOGO.packs.pro, orden: 0 } },
   };
   assert.deepEqual(packsEnOrden(cat), ["pro", "esencial", "publicidad_max"]);
+});
+
+test("un pack guardado con el slug de antes sigue valiendo para su grupo", () => {
+  const c = normalizarCatalogo({
+    packsCategoria: { barberia: { nombre: "Sillón lleno", usd: 3 } },
+    ofertas: { dosPorUno: { aplicaA: { packsCategoria: ["alimentos", "hostal"] } } },
+  });
+  assert.equal(c.packsCategoria.belleza!.usd, 3);
+  assert.deepEqual(c.ofertas.dosPorUno.aplicaA.packsCategoria, ["tienda"]);
 });

@@ -21,10 +21,12 @@ import type { Acciones } from "@/lib/ficha/acciones";
 import type { EntregaConfig } from "@/lib/ficha/entrega";
 import type { Horario } from "@/lib/ficha/horario";
 import type { Plan } from "@/lib/plans";
+import type { Capacidades } from "@/lib/ficha/clasificacion";
 import type {
   CatalogoFuente,
   ComoAtiende,
   ComoComprar,
+  DatosTipo,
   EspecialDelDia,
   ExistenciasModo,
   MenuCategoria,
@@ -233,7 +235,20 @@ export interface UserPlace {
   slug: string;
   name: string;
   isProject?: boolean;
+  /** Nombre visible de la categoría principal («Cafetería»). Solo para pintar. */
   category: string;
+  /**
+   * Clave de la categoría principal («cafeteria»). Es la que se compara: el
+   * nombre lo puede cambiar el admin. Ausente en filas que no vienen del
+   * catálogo (un proyecto, un alta recién escrita).
+   */
+  categoria?: string;
+  /** Clave de la secundaria, si el negocio tiene una segunda línea real. */
+  categoriaSecundaria?: string | null;
+  /** Especialidades («pizza», «uñas»). Las usan la búsqueda y la IA. */
+  etiquetas?: string[];
+  /** Lo que sabe hacer, derivado de sus datos en el servidor. */
+  capacidades?: Capacidades;
   /**
    * Nombre del icono Lucide que el dueño eligió para su pin. Vacío o ausente
    * significa «el de mi categoría»; la regla vive en `placeIcon`
@@ -507,6 +522,8 @@ export interface UserPlace {
      significan «no configurado» y la ficha no pinta el bloque. */
   /** Tipo principal. `null`/ausente = sin clasificar; la ficha usa el esqueleto común. */
   tipoNegocio?: TipoNegocio | null;
+  /** Datos propios del arquetipo (`places.datos_tipo`). */
+  datosTipo?: DatosTipo | null;
   /** `true` si el dueño eligió o confirmó el tipo explícitamente. */
   tipoConfirmado?: boolean;
   /** Bloques encendidos. Nace vacío también en negocios nuevos. */
