@@ -16,6 +16,8 @@ import { usePlaces } from "@/providers/places-provider";
  *   con él aparece la tarjeta «Estados de WhatsApp» en su panel y se abre
  *   `/estados`.
  * - `v2` enciende `places.estados_plantillas_v2`: las plantillas nuevas.
+ * - `fase2` enciende `places.estados_fase2`: el menú del día, el producto
+ *   destacado, las ofertas y las dinámicas. Requiere el servicio activo.
  *
  * Guardan al instante y no esperan al botón de la ficha, porque son decisiones
  * de despliegue y no campos del formulario.
@@ -24,7 +26,7 @@ import { usePlaces } from "@/providers/places-provider";
  * piloto con las reglas de Gratis (3 por semana y marca de agua). El texto lo
  * dice para que nadie espere el tope ilimitado del complemento.
  */
-type Interruptores = { activo: boolean; v2: boolean };
+type Interruptores = { activo: boolean; v2: boolean; fase2: boolean };
 
 export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
   const { refreshPlaces } = usePlaces();
@@ -68,17 +70,26 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
       if (
         !res.ok ||
         typeof cuerpo?.activo !== "boolean" ||
-        typeof cuerpo?.v2 !== "boolean"
+        typeof cuerpo?.v2 !== "boolean" ||
+        typeof cuerpo?.fase2 !== "boolean"
       ) {
         toast.error(cuerpo?.error ?? "No se pudo cambiar el interruptor.");
         return;
       }
 
-      setEstado({ activo: cuerpo.activo, v2: cuerpo.v2 });
+      setEstado({
+        activo: cuerpo.activo,
+        v2: cuerpo.v2,
+        fase2: cuerpo.fase2,
+      });
+      const nombre =
+        campo === "v2"
+          ? "Plantillas v2"
+          : campo === "fase2"
+            ? "Fase 2 (menú, ofertas y dinámicas)"
+            : "Estados";
       toast.success(
-        `${campo === "v2" ? "Plantillas v2" : "Estados"} ${
-          cuerpo[campo] ? "activadas" : "desactivadas"
-        } para este negocio`,
+        `${nombre} ${cuerpo[campo] ? "activada" : "desactivada"} para este negocio`,
       );
       /* La lista de negocios y el resto del panel leen la ficha cacheada: que
          el cambio se vea sin recargar. */
@@ -124,6 +135,18 @@ export function EstadosNegocioEditor({ placeId }: { placeId: string }) {
             label="Estados de WhatsApp activos"
             disabled={guardando}
             onToggle={() => void cambiar("activo")}
+          />
+          <Fila
+            titulo="Fase 2: menú, ofertas y dinámicas"
+            detalle={
+              estado.fase2
+                ? "El negocio ve el menú de hoy, el destacado, las ofertas y las dinámicas."
+                : "Apagado: la pestaña Menú sigue en «Pronto»."
+            }
+            checked={estado.fase2}
+            label="Fase 2 de Estados activa"
+            disabled={guardando || !estado.activo}
+            onToggle={() => void cambiar("fase2")}
           />
           <Fila
             titulo="Plantillas v2"

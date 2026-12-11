@@ -20,10 +20,12 @@ import { places } from "@/lib/db/schema";
 
 type Params = { params: Promise<{ id: string }> };
 
-/* `activo`: el servicio. `v2`: las plantillas nuevas (`estados_plantillas_v2`). */
+/* `activo`: el servicio. `v2`: las plantillas nuevas (`estados_plantillas_v2`).
+   `fase2`: menú del día, destacado, oferta y dinámica (`estados_fase2`). */
 const CAMPOS = {
   activo: places.estadosWhatsappActivo,
   v2: places.estadosPlantillasV2,
+  fase2: places.estadosFase2,
 };
 
 export async function GET(req: NextRequest, { params }: Params) {
@@ -53,9 +55,13 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  let body: { activo?: unknown; v2?: unknown };
+  let body: { activo?: unknown; v2?: unknown; fase2?: unknown };
   try {
-    body = (await req.json()) as { activo?: unknown; v2?: unknown };
+    body = (await req.json()) as {
+      activo?: unknown;
+      v2?: unknown;
+      fase2?: unknown;
+    };
   } catch {
     return NextResponse.json(
       { error: "Cuerpo JSON inválido" },
@@ -65,11 +71,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   /* Booleano de verdad: `Boolean("false")` es `true` y encendería justo lo que
      se venía a apagar. */
-  const cambios: { estadosWhatsappActivo?: boolean; estadosPlantillasV2?: boolean } =
-    {};
+  const cambios: {
+    estadosWhatsappActivo?: boolean;
+    estadosPlantillasV2?: boolean;
+    estadosFase2?: boolean;
+  } = {};
   for (const [campo, columna] of [
     ["activo", "estadosWhatsappActivo"],
     ["v2", "estadosPlantillasV2"],
+    ["fase2", "estadosFase2"],
   ] as const) {
     const valor = body[campo];
     if (valor === undefined) continue;
