@@ -18,6 +18,10 @@ import { limite, puede } from "@/lib/plans-server";
 import { textoBloqueo } from "@/lib/plans";
 import { productosDe } from "@/lib/productos-server";
 import { generateId } from "@/lib/utils";
+import {
+  bloqueDeEstadosCerrado,
+  respuestaPremiumRequerida,
+} from "@/lib/estados-entitlements-server";
 
 /**
  * «¿Publicarla también en tu catálogo?»: crea la oferta del estado en el
@@ -47,6 +51,10 @@ export async function POST(req: NextRequest) {
       { error: "La fase 2 de los estados no está activa para este negocio." },
       { status: 403 },
     );
+  }
+
+  if (await bloqueDeEstadosCerrado(placeId, "oferta_catalogo")) {
+    return await respuestaPremiumRequerida(placeId, "oferta_catalogo");
   }
 
   const productoId = typeof body.productoId === "string" ? body.productoId : "";

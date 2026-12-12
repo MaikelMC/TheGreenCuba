@@ -24,6 +24,7 @@ import {
   type PosterBrand,
 } from "@/lib/poster-engine";
 import { idPorClave, registrarEstadoFase2 } from "@/lib/estados/registrar-cliente";
+import { TEXTO_DESBLOQUEO } from "@/lib/estados/entitlements";
 import { cn } from "@/lib/utils";
 
 interface Catalogo {
@@ -84,15 +85,19 @@ export function MenuCliente({
 
   useEffect(() => {
     let vivo = true;
-    fetch(`/api/estados/catalogo?placeId=${encodeURIComponent(placeId)}`, {
+    fetch(`/api/estados/catalogo?placeId=${encodeURIComponent(placeId)}&uso=menu`, {
       cache: "no-store",
     })
       .then(async (res) => {
         if (!res.ok) {
           const cuerpo = (await res.json().catch(() => null)) as {
-            error?: string;
+            error?: string | { message?: string };
           } | null;
-          throw new Error(cuerpo?.error ?? "No se pudo cargar el catálogo.");
+          const e = cuerpo?.error;
+          throw new Error(
+            (typeof e === "string" ? e : e?.message) ??
+              "No se pudo cargar el catálogo.",
+          );
         }
         return (await res.json()) as Catalogo;
       })
@@ -332,6 +337,11 @@ export function MenuCliente({
         ) : error ? (
           <div role="alert" className={cn("mt-5 p-5 text-[14px]", CRISTAL)}>
             {error}
+            {error === TEXTO_DESBLOQUEO && (
+              <Link href="/servicios" className="mt-3 block font-semibold text-estado-accion underline">
+                Ver cómo desbloquear
+              </Link>
+            )}
           </div>
         ) : !resultado ? null : (
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

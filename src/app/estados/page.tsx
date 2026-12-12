@@ -24,6 +24,7 @@ import { estadoCocina } from "@/lib/ficha/cocina";
 import type { EntregaConfig } from "@/lib/ficha/entrega";
 import type { Horario } from "@/lib/ficha/horario";
 import { funcionesDeNegocio } from "@/lib/plans-server";
+import { getEstadosEntitlements } from "@/lib/estados-entitlements-server";
 import { ocupacionDesde } from "@/lib/reservas-server";
 import { FRASE_POR_DEFECTO, frasePorId } from "@/lib/estados/frases";
 import type { PosterBrand } from "@/lib/poster-engine";
@@ -94,6 +95,11 @@ export default async function EstadosPage({
       productos={datos.productos}
       v2={negocio.plantillasV2}
       fase2={negocio.fase2}
+      bloqueados={
+        negocio.fase2 && !(await getEstadosEntitlements(negocio.id)).unlocked
+          ? ["menu", "destacado", "oferta"]
+          : []
+      }
       datosV2={negocio.plantillasV2 ? datos.v2 : undefined}
     />
   );

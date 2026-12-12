@@ -52,13 +52,29 @@ export const PREMIUM_ESTADOS = {
     "oferta_catalogo",
     "dinamica_premio_catalogo",
   ],
-  unlockWith: ["menu_pro", "reservas", "pedidos", "esencial", "publicidad_max", "pro"],
+  unlockWith: [
+    "menu_pro",
+    "reservas",
+    "pedidos",
+    "esencial",
+    "publicidad_max",
+    "pro",
+    "pack_a_medida",
+  ],
   recommendedUnlock: {
     menu_estados: "menu_pro",
     producto_destacado_catalogo: "menu_pro",
     oferta_catalogo: "menu_pro",
     dinamica_premio_catalogo: "menu_pro",
   },
+} as const;
+
+/** Qué bloque premium usa cada tipo de estado de la fase 2. */
+export const BLOQUE_DE_USO = {
+  menu: "menu_estados",
+  destacado: "producto_destacado_catalogo",
+  oferta: "oferta_catalogo",
+  dinamica: "dinamica_premio_catalogo",
 } as const;
 
 export type BloquePremiumEstados =

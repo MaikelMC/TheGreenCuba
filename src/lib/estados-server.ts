@@ -19,6 +19,9 @@ import {
 } from "@/lib/estados/frases";
 import { esHoraPasadaHoy, hoyCuba } from "@/lib/estados/dia";
 import { plazaLibre } from "@/lib/estados/plaza";
+import { BLOQUE_DE_USO } from "@/config/estados-fase2";
+import { bloqueDeEstadosCerrado } from "@/lib/estados-entitlements-server";
+import { TEXTO_DESBLOQUEO } from "@/lib/estados/entitlements";
 import { validarPayloadDinamica } from "@/lib/estados/dinamica";
 import { validarPayloadOferta } from "@/lib/estados/oferta";
 import { validarFase2, type KindFase2 } from "@/lib/estados/validar-fase2";
@@ -223,7 +226,7 @@ export interface EntradaEstado {
 
 export type ResultadoCrearEstado =
   | { ok: true; estado: EstadoPublicado }
-  | { ok: false; error: string; status: number };
+  | { ok: false; error: string; status: number; code?: string };
 
 /**
  * Guarda un estado nuevo, con el plan, el tope y la plaza ya comprobados.
@@ -269,6 +272,20 @@ export async function crearEstado(
     if (v.kind === "dinamica") {
       const error = validarPayloadDinamica(v.payload, carta);
       if (error) return { ok: false, error, status: 400 };
+    }
+    /* Premium: lo que usa datos del catálogo. La dinámica solo si el premio
+       es un producto; con texto libre, sticker o foto propia es gratis. */
+    const usaCatalogo =
+      v.kind === "dinamica"
+        ? (v.payload?.premio as { tipo?: unknown } | undefined)?.tipo === "catalogo"
+        : true;
+    if (usaCatalogo && (await bloqueDeEstadosCerrado(negocioId, BLOQUE_DE_USO[v.kind]))) {
+      return {
+        ok: false,
+        error: TEXTO_DESBLOQUEO,
+        status: 403,
+        code: "ESTADOS_PREMIUM_REQUIRED",
+      };
     }
     if (v.stickerId) {
       const [sticker] = await db
@@ -456,6 +473,23 @@ export async function crearEstado(
       kind: fase2?.kind ?? "frase",
     },
   });
+
+  /* Métricas de la fase 2: se cuentan aquí, una vez por estado (un reenvío de
+     la cola devuelve la fila anterior antes de llegar). */
+  if (fase2) {
+    const base = { userId: entrada.creadoPor ?? null, businessId: negocioId };
+    trackEvent({ ...base, type: "estado_tipo_elegido", metadata: { kind: fase2.kind } });
+    if (fase2.imageSource !== "ninguno") {
+      trackEvent({
+        ...base,
+        type: "estado_imagen_elegida",
+        metadata: { kind: fase2.kind, fuente: fase2.imageSource, stickerId: fase2.stickerId ?? "" },
+      });
+    }
+    if (fase2.kind === "menu") {
+      trackEvent({ ...base, type: "estado_menu_paginas", metadata: { paginas: String(fase2.pages) } });
+    }
+  }
 
   return { ok: true, estado };
 }

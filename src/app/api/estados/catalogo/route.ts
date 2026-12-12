@@ -9,6 +9,11 @@ import { estaAgotado } from "@/lib/disponibilidad";
 import { fase2Activa, leerMarca } from "@/lib/estados/marca-server";
 import type { ProductoMenu } from "@/lib/estados/menu";
 import { precioConOferta } from "@/lib/ofertas";
+import { BLOQUE_DE_USO } from "@/config/estados-fase2";
+import {
+  bloqueDeEstadosCerrado,
+  respuestaPremiumRequerida,
+} from "@/lib/estados-entitlements-server";
 
 /**
  * El catálogo del negocio para el menú de hoy.
@@ -39,6 +44,15 @@ export async function GET(req: NextRequest) {
       { error: "La fase 2 de los estados no está activa para este negocio." },
       { status: 403 },
     );
+  }
+
+  /* Los datos del catálogo son premium: con el bloqueo encendido y sin pieza,
+     403 `ESTADOS_PREMIUM_REQUIRED`. `uso` dice para qué tipo se piden. */
+  const usoParam = new URL(req.url).searchParams.get("uso") ?? "menu";
+  const bloque =
+    BLOQUE_DE_USO[usoParam as keyof typeof BLOQUE_DE_USO] ?? BLOQUE_DE_USO.menu;
+  if (await bloqueDeEstadosCerrado(placeId, bloque)) {
+    return await respuestaPremiumRequerida(placeId, bloque);
   }
 
   const [fila] = await db

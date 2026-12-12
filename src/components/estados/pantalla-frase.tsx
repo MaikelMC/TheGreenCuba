@@ -10,6 +10,7 @@ import {
   Sparkles,
   Star,
   Tag,
+  Gem,
   Gift,
   UtensilsCrossed,
 } from "lucide-react";
@@ -93,6 +94,7 @@ export function PantallaFrase({
   onSiguiente,
   v2 = false,
   fase2 = false,
+  bloqueados = [],
   campos,
   camposPorDefecto,
   onCampos,
@@ -101,6 +103,8 @@ export function PantallaFrase({
   v2?: boolean;
   /** Fase 2: enseña el acceso al kit de marca. */
   fase2?: boolean;
+  /** Tipos de la fase 2 cerrados para el plan (`menu`, `destacado`, `oferta`). */
+  bloqueados?: readonly string[];
   campos: CamposV2;
   camposPorDefecto: CamposV2;
   onCampos: (campos: CamposV2) => void;
@@ -245,6 +249,11 @@ export function PantallaFrase({
                 hace falta.
               </span>
             </span>
+            {bloqueados.includes("menu") && (
+              <span role="img" aria-label="Bloqueado: se activa con Menú Pro, Reservas, Pedidos o un pack" className="shrink-0 text-estado-accion">
+                <Gem size={17} aria-hidden />
+              </span>
+            )}
             <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
           </Link>
 
@@ -267,6 +276,11 @@ export function PantallaFrase({
                 El favorito de la casa, con su precio y tu foto o un sticker.
               </span>
             </span>
+            {bloqueados.includes("destacado") && (
+              <span role="img" aria-label="Bloqueado: se activa con Menú Pro, Reservas, Pedidos o un pack" className="shrink-0 text-estado-accion">
+                <Gem size={17} aria-hidden />
+              </span>
+            )}
             <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
           </Link>
 
@@ -289,6 +303,11 @@ export function PantallaFrase({
                 Un producto con precio rebajado, lo que ahorras y hasta cuándo.
               </span>
             </span>
+            {bloqueados.includes("oferta") && (
+              <span role="img" aria-label="Bloqueado: se activa con Menú Pro, Reservas, Pedidos o un pack" className="shrink-0 text-estado-accion">
+                <Gem size={17} aria-hidden />
+              </span>
+            )}
             <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
           </Link>
 

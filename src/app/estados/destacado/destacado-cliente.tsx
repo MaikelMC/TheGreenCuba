@@ -55,6 +55,7 @@ import {
   type PosterBrand,
 } from "@/lib/poster-engine";
 import { idPorClave, registrarEstadoFase2 } from "@/lib/estados/registrar-cliente";
+import { TEXTO_DESBLOQUEO } from "@/lib/estados/entitlements";
 import { cn } from "@/lib/utils";
 
 interface Catalogo {
@@ -77,6 +78,12 @@ type Compuesto =
   | { ok: false; error: string };
 
 type TipoVigencia = "hoy" | "finde" | "hasta";
+
+/** El error del servidor: texto, o el objeto del 403 premium. */
+function textoDeError(error: string | { message?: string } | undefined): string {
+  if (typeof error === "string") return error;
+  return error?.message ?? "No se pudo cargar el catálogo.";
+}
 
 const NOMBRE_ARCHIVO = {
   destacado: "producto-destacado",
@@ -144,15 +151,15 @@ export function DestacadoCliente({
 
   useEffect(() => {
     let vivo = true;
-    fetch(`/api/estados/catalogo?placeId=${encodeURIComponent(placeId)}`, {
+    fetch(`/api/estados/catalogo?placeId=${encodeURIComponent(placeId)}&uso=${modo}`, {
       cache: "no-store",
     })
       .then(async (res) => {
         if (!res.ok) {
           const cuerpo = (await res.json().catch(() => null)) as {
-            error?: string;
+            error?: string | { message?: string };
           } | null;
-          throw new Error(cuerpo?.error ?? "No se pudo cargar el catálogo.");
+          throw new Error(textoDeError(cuerpo?.error));
         }
         return (await res.json()) as Catalogo;
       })
@@ -594,6 +601,11 @@ export function DestacadoCliente({
         ) : error ? (
           <div role="alert" className={cn("mt-5 p-5 text-[14px]", CRISTAL)}>
             {error}
+            {error === TEXTO_DESBLOQUEO && (
+              <Link href="/servicios" className="mt-3 block font-semibold text-estado-accion underline">
+                Ver cómo desbloquear
+              </Link>
+            )}
           </div>
         ) : modo !== "dinamica" && disponibles.length === 0 ? (
           <p className={cn("mt-5 p-5 text-[13px] leading-relaxed", CRISTAL)}>

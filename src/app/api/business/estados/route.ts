@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
 
   if (!resultado.ok) {
     return NextResponse.json(
-      { error: resultado.error },
+      { error: resultado.error, ...(resultado.code ? { code: resultado.code } : {}) },
       { status: resultado.status },
     );
   }

@@ -82,6 +82,7 @@ export function EstadosCliente({
   productos,
   v2 = false,
   fase2 = false,
+  bloqueados,
   datosV2,
 }: {
   negocio: PosterBrand;
@@ -100,6 +101,8 @@ export function EstadosCliente({
   v2?: boolean;
   /** Fase 2 (`places.estados_fase2`): acceso al kit de marca. */
   fase2?: boolean;
+  /** Tipos de la fase 2 cerrados para el plan. */
+  bloqueados?: readonly string[];
   /** Lo que la v2 toma del negocio: categorías, moneda, hora de apertura. */
   datosV2?: DatosV2;
 }) {
@@ -166,6 +169,11 @@ export function EstadosCliente({
   /* Cambiar de pantalla devuelve arriba y pone el foco en el título nuevo.
      Sin esto, «Elegir estilo» se abría con el scroll del paso anterior y quien
      navega con teclado seguía en el botón que ya no existía. */
+  /* Recuerda el negocio para los accesos sin `?negocio=` (ver `negocioConEstados`). */
+  useEffect(() => {
+    document.cookie = `lv_estados_negocio=${encodeURIComponent(placeId)}; path=/estados; max-age=31536000; samesite=lax`;
+  }, [placeId]);
+
   useEffect(() => {
     if (primerPaso.current) {
       primerPaso.current = false;
@@ -419,6 +427,7 @@ export function EstadosCliente({
       onChips={setChips}
       v2={v2}
       fase2={fase2}
+      bloqueados={bloqueados}
       campos={campos}
       camposPorDefecto={camposIniciales()}
       onCampos={setCampos}
