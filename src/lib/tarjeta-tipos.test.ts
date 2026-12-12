@@ -28,13 +28,13 @@ test("cada tipo arranca con sus sellos y su icono", () => {
   assert.equal(reglasPorDefecto("cafeteria").metas[0]!.sellos, 8);
   assert.equal(reglasPorDefecto("belleza").metas[0]!.sellos, 6);
   assert.equal(reglasPorDefecto("mipyme").metas[0]!.sellos, 10);
-  assert.equal(reglasPorDefecto("eventos").metas[0]!.sellos, 5);
+  assert.equal(reglasPorDefecto("vida_nocturna").metas[0]!.sellos, 5);
   assert.equal(selloDe("comida_domicilio", null), "pizza");
   assert.equal(selloDe("cafeteria", null), "taza");
   assert.equal(selloDe("belleza", null), "tijeras");
   assert.equal(selloDe("ropa", null), "bolsa");
-  assert.equal(selloDe("eventos", null), "ticket");
-  assert.equal(selloDe("taller", null), "estrella");
+  assert.equal(selloDe("vida_nocturna", null), "ticket");
+  assert.equal(selloDe("otro", null), "estrella");
 });
 
 test("el sello elegido se respeta solo si es de su tipo, y la estrella vale siempre", () => {

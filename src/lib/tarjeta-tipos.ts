@@ -105,19 +105,13 @@ const GRUPOS: Record<GrupoTarjeta, Grupo> = {
 /** `null` = este tipo no ofrece tarjeta. */
 const GRUPO_DE: Record<TipoNegocio, GrupoTarjeta | null> = {
   comida_domicilio: "comida",
-  dulceria: "comida",
   cafeteria: "cafeteria",
   restaurante: "cafeteria",
   bar: "cafeteria",
   belleza: "belleza",
   mipyme: "tienda",
   ropa: "tienda",
-  ferreteria: "tienda",
-  eventos: "nocturna",
-  hospedaje: "general",
-  taller: "general",
-  clases: "general",
-  transporte: "general",
+  vida_nocturna: "nocturna",
   otro: "general",
   servicio_tecnico: null,
 };
