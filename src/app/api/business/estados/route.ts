@@ -84,6 +84,11 @@ export async function POST(req: NextRequest) {
     dia: body.dia,
     horas: body.horas,
     origen: body.origen,
+    kind: body.kind,
+    pages: body.pages,
+    imageSource: body.imageSource,
+    stickerId: body.stickerId,
+    payload: body.payload,
   });
 
   if (!resultado.ok) {

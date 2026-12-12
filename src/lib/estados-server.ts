@@ -7,6 +7,7 @@ import {
   estadosIdeasUso,
   estadosPublicados,
   places,
+  stickers,
   type OrigenEstado,
 } from "@/lib/db/schema";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/estados/frases";
 import { esHoraPasadaHoy, hoyCuba } from "@/lib/estados/dia";
 import { plazaLibre } from "@/lib/estados/plaza";
+import { validarFase2, type KindFase2 } from "@/lib/estados/validar-fase2";
 import { semanaCubaDe } from "@/lib/estados/semana";
 import {
   palabraClaveDe,
@@ -190,6 +192,12 @@ export interface EntradaEstado {
   dia?: unknown;
   horas?: unknown;
   origen?: unknown;
+  /** Fase 2: `menu`, `destacado`, `oferta` o `dinamica`. Sin él, es una frase. */
+  kind?: unknown;
+  pages?: unknown;
+  imageSource?: unknown;
+  stickerId?: unknown;
+  payload?: unknown;
 }
 
 export type ResultadoCrearEstado =
@@ -208,15 +216,40 @@ export async function crearEstado(
 ): Promise<ResultadoCrearEstado> {
   const { negocioId } = entrada;
 
-  if (!esPlantillaEstado(entrada.plantilla)) {
+  /* Fase 2: el tipo manda; plantilla y estilo de frase no aplican. */
+  const esFase2 = entrada.kind !== undefined && entrada.kind !== "frase";
+  let fase2: Extract<ReturnType<typeof validarFase2>, { ok: true }> | null = null;
+  if (esFase2) {
+    const v = validarFase2({ ...entrada, kind: entrada.kind, frase: entrada.frase });
+    if (!v.ok) return { ok: false, error: v.error, status: 400 };
+    fase2 = v;
+    const [fila] = await db
+      .select({ fase2: places.estadosFase2 })
+      .from(places)
+      .where(eq(places.id, negocioId))
+      .limit(1);
+    if (!fila?.fase2) {
+      return { ok: false, error: "La fase 2 de los estados no está activa.", status: 403 };
+    }
+    if (v.stickerId) {
+      const [sticker] = await db
+        .select({ id: stickers.id })
+        .from(stickers)
+        .where(and(eq(stickers.id, v.stickerId), eq(stickers.activo, true)))
+        .limit(1);
+      if (!sticker) return { ok: false, error: "Sticker no válido", status: 400 };
+    }
+  } else if (!esPlantillaEstado(entrada.plantilla)) {
     return { ok: false, error: "Plantilla no válida", status: 400 };
   }
-  const plantilla: PlantillaEstado = entrada.plantilla;
+  const plantilla: PlantillaEstado | KindFase2 = fase2
+    ? fase2.kind
+    : (entrada.plantilla as PlantillaEstado);
 
-  if (!esEstiloEstado(entrada.estilo)) {
+  if (!fase2 && !esEstiloEstado(entrada.estilo)) {
     return { ok: false, error: "Estilo no válido", status: 400 };
   }
-  const estilo: EstiloEstado = entrada.estilo;
+  const estilo: EstiloEstado | "fase2" = fase2 ? "fase2" : (entrada.estilo as EstiloEstado);
 
   /* «Bosque» solo existe con las plantillas v2: con el interruptor apagado el
      negocio no lo ve, y el servidor no acepta lo que el cliente no ofrece. */
@@ -231,10 +264,12 @@ export async function crearEstado(
     }
   }
 
-  const frase = validarFrase(entrada.frase);
+  const frase = fase2
+    ? { ok: true as const, frase: fase2.frase }
+    : validarFrase(entrada.frase);
   if (!frase.ok) return { ok: false, error: frase.error, status: 400 };
 
-  let payload: Record<string, unknown> | null = null;
+  let payload: Record<string, unknown> | null = fase2 ? fase2.payload : null;
   if (plantilla === "turnos") {
     const turnos = validarPayloadTurnos({
       dias: entrada.dias,
@@ -336,8 +371,11 @@ export async function crearEstado(
       plantilla,
       estilo,
       frase: frase.frase,
-      palabraClave: limpiarPalabraClave(entrada.palabraClave, frase.frase),
+      palabraClave: fase2 ? null : limpiarPalabraClave(entrada.palabraClave, frase.frase),
       payload,
+      ...(fase2
+        ? { kind: fase2.kind, pages: fase2.pages, imageSource: fase2.imageSource, stickerId: fase2.stickerId }
+        : {}),
       /* La marca se guarda con el estado, no se recalcula al leer: si el plan
          cambia después, lo que se compartió aquel día no se reescribe. */
       marcaAgua,
@@ -371,7 +409,13 @@ export async function crearEstado(
     userId: entrada.creadoPor ?? null,
     businessId: negocioId,
     /* `metadata` solo guarda textos. */
-    metadata: { plantilla, estilo, origen, marcaAgua: String(marcaAgua) },
+    metadata: {
+      plantilla,
+      estilo,
+      origen,
+      marcaAgua: String(marcaAgua),
+      kind: fase2?.kind ?? "frase",
+    },
   });
 
   return { ok: true, estado };

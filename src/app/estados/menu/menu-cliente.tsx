@@ -17,6 +17,7 @@ import {
   renderizarMenuPagina,
   type PosterBrand,
 } from "@/lib/poster-engine";
+import { idPorClave, registrarEstadoFase2 } from "@/lib/estados/registrar-cliente";
 import { cn } from "@/lib/utils";
 
 interface Catalogo {
@@ -65,6 +66,7 @@ export function MenuCliente({
 
   const canvasRefs = useRef(new Map<number, HTMLCanvasElement>());
   const qrRef = useRef<HTMLDivElement>(null);
+  const registro = useRef<{ clave: string; id: string } | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -182,10 +184,24 @@ export function MenuCliente({
     return salida;
   }, [resultado]);
 
+  /** Descuenta la plaza (una vez por composición). `false` = no seguir. */
+  async function registrar(): Promise<boolean> {
+    if (!resultado) return false;
+    const payload = { categorias: seleccion, titulo, agotados: mostrarAgotados };
+    return registrarEstadoFase2(placeId, {
+      id: idPorClave(registro, JSON.stringify(payload)),
+      kind: "menu",
+      pages: resultado.paginas.length,
+      payload,
+      frase: titulo,
+    });
+  }
+
   async function compartir() {
     if (compartiendo || !resultado || resultado.paginas.length === 0) return;
     setCompartiendo(true);
     try {
+      if (!(await registrar())) return;
       const partes = await blobs();
       if (partes.length === 0) {
         toast.error("Todavía no hay páginas para compartir.");
@@ -223,6 +239,7 @@ export function MenuCliente({
   }
 
   async function descargarTodas() {
+    if (!(await registrar())) return;
     const partes = await blobs();
     if (partes.length === 0) {
       toast.error("Todavía no hay páginas.");

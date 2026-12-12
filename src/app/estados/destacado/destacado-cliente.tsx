@@ -29,6 +29,7 @@ import {
   type ImagenDestacado,
   type PosterBrand,
 } from "@/lib/poster-engine";
+import { idPorClave, registrarEstadoFase2 } from "@/lib/estados/registrar-cliente";
 import { cn } from "@/lib/utils";
 
 interface Catalogo {
@@ -69,6 +70,7 @@ export function DestacadoCliente({
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const qrRef = useRef<HTMLDivElement>(null);
+  const registro = useRef<{ clave: string; id: string } | null>(null);
   const punteros = useRef(new Map<number, { x: number; y: number }>());
   const gesto = useRef<{
     x: number;
@@ -280,10 +282,25 @@ export function DestacadoCliente({
     );
   }
 
+  /** Descuenta la plaza (una vez por composición). `false` = no seguir. */
+  async function registrar(): Promise<boolean> {
+    const sticker = imagen.origen === "sticker" ? imagen.sticker : undefined;
+    const payload = { productoId, linea };
+    return registrarEstadoFase2(placeId, {
+      id: idPorClave(registro, JSON.stringify([payload, imagen.origen, sticker?.id ?? null])),
+      kind: "destacado",
+      imageSource: imagen.origen === "sticker" || imagen.origen === "foto" ? imagen.origen : "ninguno",
+      stickerId: sticker?.id ?? null,
+      payload,
+      frase: resultado.ok ? resultado.destacado.producto.nombre : undefined,
+    });
+  }
+
   async function compartir() {
     if (compartiendo || !resultado.ok) return;
     setCompartiendo(true);
     try {
+      if (!(await registrar())) return;
       const blob = await blobs();
       if (!blob) {
         toast.error("No se pudo generar el PNG.");
@@ -319,6 +336,7 @@ export function DestacadoCliente({
 
   async function descargarPng() {
     if (!resultado.ok) return;
+    if (!(await registrar())) return;
     const blob = await blobs();
     if (!blob) {
       toast.error("No se pudo generar el PNG.");
