@@ -74,7 +74,8 @@ export type AnalyticsEventType =
   | "estado_creado"
   | "estado_compartido"
   | "estado_ideas_pedidas"
-  | "estado_oferta_publicada_en_catalogo";
+  | "estado_oferta_publicada_en_catalogo"
+  | "estado_otra_version";
 /* Fuera de catálogo: eventos que vienen del cliente y aún no tienen tipo
      propio se descartan, no se guardan como «otros». */
 

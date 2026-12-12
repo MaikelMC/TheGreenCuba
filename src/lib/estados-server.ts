@@ -1,5 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 
+import { ESTADOS_FASE2 } from "@/config/estados-fase2";
 import { trackEvent } from "@/lib/analytics/events";
 import { db } from "@/lib/db";
 import {
@@ -175,6 +176,24 @@ export async function tomarIdeaDelDia(negocioId: string): Promise<boolean> {
     })
     .returning({ conteo: estadosIdeasUso.conteo });
   return (fila?.conteo ?? IDEAS_POR_DIA + 1) <= IDEAS_POR_DIA;
+}
+
+/**
+ * Gasta una petición de «Otra versión» del día y dice si cabía.
+ *
+ * Reutiliza `estados_ideas_uso` con la fecha prefijada («diseno:YYYY-MM-DD»):
+ * es otra cuenta con la misma forma y no hace falta una tabla ni una migración.
+ */
+export async function tomarDisenoDelDia(negocioId: string): Promise<boolean> {
+  const [fila] = await db
+    .insert(estadosIdeasUso)
+    .values({ negocioId, fecha: `diseno:${hoyCuba()}`, conteo: 1 })
+    .onConflictDoUpdate({
+      target: [estadosIdeasUso.negocioId, estadosIdeasUso.fecha],
+      set: { conteo: sql`${estadosIdeasUso.conteo} + 1` },
+    })
+    .returning({ conteo: estadosIdeasUso.conteo });
+  return (fila?.conteo ?? ESTADOS_FASE2.disenosPorDia + 1) <= ESTADOS_FASE2.disenosPorDia;
 }
 
 export interface EntradaEstado {

@@ -5,7 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import QRCode from "react-qr-code";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Loader2, Share2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2, Share2, Shuffle } from "lucide-react";
 
 import {
   SIN_IMAGEN,
@@ -26,6 +26,13 @@ import {
   type Vigencia,
 } from "@/lib/estados/oferta";
 import { hoyCuba } from "@/lib/estados/dia";
+import {
+  aplicarDiseno,
+  variacionLocal,
+  type Diseno,
+  type VariantePaleta,
+} from "@/lib/estados/diseno";
+import type { FranjaEstado } from "@/lib/estados/marca";
 import { construirDinamica, type Dinamica } from "@/lib/estados/dinamica";
 import {
   aDatos,
@@ -110,6 +117,12 @@ export function DestacadoCliente({
   const [vigTipo, setVigTipo] = useState<TipoVigencia>("hoy");
   const [vigFecha, setVigFecha] = useState(() => hoyCuba());
   const [publicar, setPublicar] = useState(false);
+  const [variante, setVariante] = useState<{
+    franja?: FranjaEstado | null;
+    variantePaleta?: VariantePaleta | null;
+  }>({});
+  const [versionN, setVersionN] = useState(0);
+  const [pidiendoVersion, setPidiendoVersion] = useState(false);
   const [din, setDin] = useState<FormDinamica>(() => formInicial("sorteo"));
   const [imagen, setImagen] = useState<ImagenElegida>(SIN_IMAGEN);
   const [imagenLista, setImagenLista] = useState<HTMLImageElement | null>(null);
@@ -198,6 +211,9 @@ export function DestacadoCliente({
     if (v.tipo === "hasta") setVigFecha(v.fecha);
   }, [modo, ofertaCatalogo]);
 
+  /* «Otra versión» solo cambia franja y fondo: la marca base no se toca. */
+  const marcaFinal = useMemo(() => aplicarDiseno(marca, variante), [marca, variante]);
+
   const vigencia: Vigencia =
     vigTipo === "hasta" ? { tipo: "hasta", fecha: vigFecha } : { tipo: vigTipo };
 
@@ -279,7 +295,7 @@ export function DestacadoCliente({
       if (resultado.dinamica) {
         renderizarDinamica(ctx, {
           dinamica: resultado.dinamica,
-          marca,
+          marca: marcaFinal,
           brand,
           assets,
           imagen: imagenCanvas,
@@ -287,7 +303,7 @@ export function DestacadoCliente({
       } else if (resultado.oferta) {
         renderizarOferta(ctx, {
           oferta: resultado.oferta,
-          marca,
+          marca: marcaFinal,
           brand,
           assets,
           imagen: imagenCanvas,
@@ -297,7 +313,7 @@ export function DestacadoCliente({
       } else if (resultado.destacado) {
         renderizarDestacado(ctx, {
           destacado: resultado.destacado,
-          marca,
+          marca: marcaFinal,
           brand,
           assets,
           imagen: imagenCanvas,
@@ -312,7 +328,7 @@ export function DestacadoCliente({
     return () => {
       cancelado = true;
     };
-  }, [brand, marca, resultado, imagen, imagenLista, catalogo]);
+  }, [brand, marcaFinal, resultado, imagen, imagenLista, catalogo]);
 
   /* ── Encuadre de la foto: arrastrar y pellizcar sobre la vista previa ──── */
 
@@ -382,6 +398,65 @@ export function DestacadoCliente({
   function soltarPuntero(e: ReactPointerEvent<HTMLCanvasElement>) {
     punteros.current.delete(e.pointerId);
     if (punteros.current.size === 0) gesto.current = null;
+  }
+
+  /** Aplica una propuesta ya validada por el servidor. Solo diseño. */
+  function aplicarPropuesta(d: Diseno, stickerNombre: string | null) {
+    setVariante({ franja: d.franja, variantePaleta: d.variantePaleta });
+    if (modo === "destacado") {
+      if (d.lineaSuperior) setLinea(d.lineaSuperior);
+      if (d.productoDestacadoId) setProductoId(d.productoDestacadoId);
+    }
+    if (modo === "dinamica" && d.titular) {
+      setDin((actual) => ({ ...actual, titulo: d.titular ?? actual.titulo }));
+    }
+    /* Nunca se pisa la foto del dueño con un sticker. */
+    if (d.stickerId && imagen.origen !== "foto") {
+      setImagen({
+        origen: "sticker",
+        foto: null,
+        sticker: {
+          id: d.stickerId,
+          nombre: stickerNombre ?? "",
+          url: `/api/estados/stickers/${encodeURIComponent(d.stickerId)}/imagen`,
+        },
+      });
+    }
+  }
+
+  async function otraVersion() {
+    if (pidiendoVersion) return;
+    setPidiendoVersion(true);
+    const n = versionN + 1;
+    setVersionN(n);
+    let aplicado = false;
+    try {
+      if (navigator.onLine) {
+        const res = await fetch("/api/business/estados/diseno", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ placeId, kind: modo }),
+        });
+        if (res.ok) {
+          const datos = (await res.json()) as {
+            fuente: "ia" | "local";
+            diseno: Diseno | null;
+            stickerNombre?: string | null;
+            tope?: boolean;
+          };
+          if (datos.fuente === "ia" && datos.diseno) {
+            aplicarPropuesta(datos.diseno, datos.stickerNombre ?? null);
+            aplicado = true;
+          } else if (datos.tope) {
+            toast("Ya usaste las versiones con IA de hoy. Te mezclo combinaciones.");
+          }
+        }
+      }
+    } catch {
+      /* Sin red o con la IA caída se cae a las combinaciones del móvil. */
+    }
+    if (!aplicado) setVariante(variacionLocal(n));
+    setPidiendoVersion(false);
   }
 
   async function blobs(): Promise<Blob | null> {
@@ -673,6 +748,22 @@ export function DestacadoCliente({
                     <Share2 size={16} aria-hidden />
                   )}
                   Compartir
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void otraVersion()}
+                  disabled={pidiendoVersion || !resultado.ok}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-2 rounded-full border border-estado-borde-control px-5 font-lv-display text-[14px] font-semibold text-estado-tinta disabled:opacity-50",
+                    FOCO,
+                  )}
+                >
+                  {pidiendoVersion ? (
+                    <Loader2 size={16} aria-hidden className="animate-spin" />
+                  ) : (
+                    <Shuffle size={16} aria-hidden />
+                  )}
+                  Otra versión
                 </button>
                 <button
                   type="button"

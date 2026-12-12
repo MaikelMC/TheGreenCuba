@@ -4,11 +4,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "react-qr-code";
 import { toast } from "sonner";
-import { ArrowLeft, Download, Loader2, Share2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2, Share2, Shuffle } from "lucide-react";
 
 import { ESTADOS_FASE2, TEXTOS_FASE2 } from "@/config/estados-fase2";
 import { agruparCategorias, construirMenu, type ProductoMenu } from "@/lib/estados/menu";
-import type { MarcaEstado } from "@/lib/estados/marca";
+import {
+  aplicarDiseno,
+  variacionLocal,
+  type Diseno,
+  type VariantePaleta,
+} from "@/lib/estados/diseno";
+import type { FranjaEstado, MarcaEstado } from "@/lib/estados/marca";
 import {
   cargarFuentesMenu,
   POSTER_ALTO,
@@ -57,6 +63,14 @@ export function MenuCliente({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [titulo, setTitulo] = useState<string>(TEXTOS_FASE2.menuTitulo);
+  const [variante, setVariante] = useState<{
+    franja?: FranjaEstado | null;
+    variantePaleta?: VariantePaleta | null;
+  }>({});
+  const [versionN, setVersionN] = useState(0);
+  const [pidiendoVersion, setPidiendoVersion] = useState(false);
+  /* «Otra versión» solo cambia franja y fondo; los datos no se tocan. */
+  const marcaFinal = useMemo(() => aplicarDiseno(marca, variante), [marca, variante]);
   const [subtitulo, setSubtitulo] = useState<string>(
     TEXTOS_FASE2.menuSubtitulo,
   );
@@ -142,7 +156,7 @@ export function MenuCliente({
         renderizarMenuPagina(ctx, {
           pagina,
           totalPaginas: resultado.paginas.length,
-          marca,
+          marca: marcaFinal,
           brand,
           assets,
           fecha,
@@ -160,7 +174,7 @@ export function MenuCliente({
     return () => {
       cancelado = true;
     };
-  }, [brand, marca, fecha, titulo, subtitulo, catalogo, resultado]);
+  }, [brand, marcaFinal, fecha, titulo, subtitulo, catalogo, resultado]);
 
   const alternarCategoria = useCallback((nombre: string) => {
     setSeleccion((actual) =>
@@ -236,6 +250,43 @@ export function MenuCliente({
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+  }
+
+  async function otraVersion() {
+    if (pidiendoVersion) return;
+    setPidiendoVersion(true);
+    const n = versionN + 1;
+    setVersionN(n);
+    let aplicado = false;
+    try {
+      if (navigator.onLine) {
+        const res = await fetch("/api/business/estados/diseno", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ placeId, kind: "menu" }),
+        });
+        if (res.ok) {
+          const datos = (await res.json()) as {
+            fuente: "ia" | "local";
+            diseno: Diseno | null;
+            tope?: boolean;
+          };
+          if (datos.fuente === "ia" && datos.diseno) {
+            setVariante({
+              franja: datos.diseno.franja,
+              variantePaleta: datos.diseno.variantePaleta,
+            });
+            aplicado = true;
+          } else if (datos.tope) {
+            toast("Ya usaste las versiones con IA de hoy. Te mezclo combinaciones.");
+          }
+        }
+      }
+    } catch {
+      /* Sin red o con la IA caída se cae a las combinaciones del móvil. */
+    }
+    if (!aplicado) setVariante(variacionLocal(n));
+    setPidiendoVersion(false);
   }
 
   async function descargarTodas() {
@@ -410,6 +461,22 @@ export function MenuCliente({
                     <Share2 size={16} aria-hidden />
                   )}
                   Compartir todas
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void otraVersion()}
+                  disabled={pidiendoVersion || resultado.paginas.length === 0}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-2 rounded-full border border-estado-borde-control px-5 font-lv-display text-[14px] font-semibold text-estado-tinta disabled:opacity-50",
+                    FOCO,
+                  )}
+                >
+                  {pidiendoVersion ? (
+                    <Loader2 size={16} aria-hidden className="animate-spin" />
+                  ) : (
+                    <Shuffle size={16} aria-hidden />
+                  )}
+                  Otra versión
                 </button>
                 <button
                   type="button"
