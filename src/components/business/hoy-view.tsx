@@ -506,7 +506,7 @@ export function HoyView({
             listo para subir a WhatsApp.
           </p>
           <Link
-            href="/estados"
+            href={`/estados?negocio=${encodeURIComponent(place.id)}`}
             className="inline-flex h-11 w-fit items-center gap-gap-xs rounded-full bg-verde-400 px-gap-lg font-lv-display text-small font-semibold text-verde-950 shadow-primary-halo transition-colors duration-500 ease-outquint hover:bg-verde-300 active:scale-[0.98]"
           >
             Crear estado

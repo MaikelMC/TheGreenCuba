@@ -1,4 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
+import { cookies } from "next/headers";
 
 import type { AppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
@@ -45,10 +46,31 @@ const CAMPOS = {
  * de la marca no tiene nada que enseñar. Se limita a 10 candidatos: un dueño
  * normal tiene uno o dos, y un administrador no necesita recorrer la base.
  */
+/** El último negocio con el que se abrió `/estados` (lo escribe el cliente). */
+export const COOKIE_NEGOCIO_ESTADOS = "lv_estados_negocio";
+
 export async function negocioConEstados(
   user: AppUser,
   pedido?: string,
   requiereFase2 = false,
+): Promise<FilaNegocio | null> {
+  if (pedido) return buscarNegocio(user, pedido, requiereFase2);
+
+  /* Sin `?negocio=` (icono instalado, enlace antiguo) se vuelve al último que se
+     usó; si ese ya no sirve, al primero de siempre. Sin esto, un administrador
+     que cambia de negocio caía siempre en el primero por orden alfabético. */
+  const ultimo = (await cookies()).get(COOKIE_NEGOCIO_ESTADOS)?.value?.trim();
+  if (ultimo) {
+    const fila = await buscarNegocio(user, ultimo, requiereFase2);
+    if (fila) return fila;
+  }
+  return buscarNegocio(user, undefined, requiereFase2);
+}
+
+async function buscarNegocio(
+  user: AppUser,
+  pedido: string | undefined,
+  requiereFase2: boolean,
 ): Promise<FilaNegocio | null> {
   const esAdmin = user.role === "admin";
   const filtro = and(
