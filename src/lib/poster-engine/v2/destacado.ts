@@ -62,7 +62,7 @@ export interface DestacadoInput {
   telefono: string;
 }
 
-function familia(marca: MarcaEstado): string {
+export function familia(marca: MarcaEstado): string {
   return familiaTitulo(marca.tipografia as TipografiaPoster);
 }
 
@@ -88,7 +88,7 @@ export function renderizarDestacado(
 
   halo(ctx, marca);
   logo(ctx, input, familiaT);
-  if (input.imagen) imagen(ctx, input.imagen, marca, familiaT);
+  if (input.imagen) dibujarImagenMarco(ctx, input.imagen, marca, familiaT);
   bloqueTexto(ctx, input, familiaT);
   pie(ctx, input, familiaT);
 
@@ -132,11 +132,28 @@ function logo(
   ctx.restore();
 }
 
-function imagen(
+/** Dónde cae cada marco. Cada plantilla (destacado, oferta) trae el suyo. */
+export interface GeoImagen {
+  polaroid: { x: number; y: number; ancho: number; alto: number; fotoAlto: number; pieBase: number; pieTam: number };
+  tarjeta: { x: number; y: number; ancho: number; alto: number };
+  circulo: { cx: number; cy: number; radio: number };
+  sticker: readonly [number, number, number, number];
+}
+
+const GEO_DESTACADO: GeoImagen = {
+  polaroid: { x: 30, y: 100, ancho: 300, alto: 200, fotoAlto: 150, pieBase: 26, pieTam: 12 },
+  tarjeta: { x: 30, y: 100, ancho: 300, alto: 200 },
+  circulo: { cx: 180, cy: 200, radio: 100 },
+  sticker: [24, 104, 312, 300],
+};
+
+/** La imagen principal (sticker o foto con marco) en la geometría dada. */
+export function dibujarImagenMarco(
   ctx: CanvasRenderingContext2D,
   imagen: ImagenDestacado,
   marca: MarcaEstado,
   familiaT: string,
+  geo: GeoImagen = GEO_DESTACADO,
 ): void {
   const zoom = imagen.zoom ?? 1;
   const ox = imagen.x ?? 0;
@@ -145,28 +162,25 @@ function imagen(
   if (imagen.marco === "sticker") {
     /* `contain` en la caja de la referencia: 312 de ancho desde 24, anclado
        arriba. El sticker ya trae su borde y su sombra. */
-    contener(ctx, imagen.imagen, 24, 104, 312, 300);
+    contener(ctx, imagen.imagen, ...geo.sticker);
     return;
   }
 
   if (imagen.marco === "polaroid") {
-    const x = 30;
-    const y = 100;
-    const ancho = 300;
-    const alto = 200;
+    const { x, y, ancho, alto, fotoAlto, pieBase, pieTam } = geo.polaroid;
     ctx.save();
     girarAlrededor(ctx, -3, x + ancho / 2, y + alto / 2);
     sombra(ctx, "rgba(0,0,0,.4)", 18, 12, -3);
     rellenar(ctx, rutaRrect(x, y, ancho, alto, 2), marca.superficie);
     sinSombra(ctx);
-    recortarFoto(ctx, imagen.imagen, x + 10, y + 10, ancho - 20, 150, zoom, ox, oy);
+    recortarFoto(ctx, imagen.imagen, x + 10, y + 10, ancho - 20, fotoAlto, zoom, ox, oy);
     if (imagen.pie?.trim()) {
       textoFraunces(
         ctx,
         imagen.pie.trim(),
         x + ancho / 2,
-        y + 10 + 150 + 26,
-        12,
+        y + 10 + fotoAlto + pieBase,
+        pieTam,
         700,
         marca.texto,
         familiaT,
@@ -178,10 +192,7 @@ function imagen(
   }
 
   if (imagen.marco === "tarjeta") {
-    const x = 30;
-    const y = 100;
-    const ancho = 300;
-    const alto = 200;
+    const { x, y, ancho, alto } = geo.tarjeta;
     ctx.save();
     sombra(ctx, "rgba(0,0,0,.35)", 16, 10);
     rellenar(ctx, rutaRrect(x, y, ancho, alto, 18), "#FFFFFF");
@@ -203,9 +214,7 @@ function imagen(
   }
 
   /* Círculo: borde de 6 px en acento. */
-  const cx = 180;
-  const cy = 200;
-  const radio = 100;
+  const { cx, cy, radio } = geo.circulo;
   ctx.save();
   sombra(ctx, "rgba(0,0,0,.35)", 16, 10);
   rellenar(ctx, rutaCirculo(cx, cy, radio), marca.acento);
@@ -422,7 +431,7 @@ function pie(
 
 /* ── Ayudas de dibujo ───────────────────────────────────────────────────── */
 
-function textoFraunces(
+export function textoFraunces(
   ctx: CanvasRenderingContext2D,
   cadena: string,
   x: number,
@@ -448,7 +457,7 @@ function textoFraunces(
   return ancho;
 }
 
-function medirFraunces(
+export function medirFraunces(
   ctx: CanvasRenderingContext2D,
   cadena: string,
   tam: number,
@@ -462,7 +471,7 @@ function medirFraunces(
   return ancho;
 }
 
-function girarAlrededor(
+export function girarAlrededor(
   ctx: CanvasRenderingContext2D,
   grados: number,
   cx: number,
@@ -524,7 +533,7 @@ function recortarFoto(
 }
 
 /** `object-fit: cover` sin zoom, para el logo. */
-function cover(
+export function cover(
   ctx: CanvasRenderingContext2D,
   imagen: CanvasImageSource,
   x: number,

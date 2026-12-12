@@ -18,6 +18,7 @@ import {
 } from "@/lib/estados/frases";
 import { esHoraPasadaHoy, hoyCuba } from "@/lib/estados/dia";
 import { plazaLibre } from "@/lib/estados/plaza";
+import { validarPayloadOferta } from "@/lib/estados/oferta";
 import { validarFase2, type KindFase2 } from "@/lib/estados/validar-fase2";
 import { semanaCubaDe } from "@/lib/estados/semana";
 import {
@@ -224,12 +225,21 @@ export async function crearEstado(
     if (!v.ok) return { ok: false, error: v.error, status: 400 };
     fase2 = v;
     const [fila] = await db
-      .select({ fase2: places.estadosFase2 })
+      .select({ fase2: places.estadosFase2, menu: places.menu })
       .from(places)
       .where(eq(places.id, negocioId))
       .limit(1);
     if (!fila?.fase2) {
       return { ok: false, error: "La fase 2 de los estados no está activa.", status: 403 };
+    }
+    /* Oferta: el precio rebajado se vuelve a comprobar contra la carta; el
+       cliente no manda. */
+    if (v.kind === "oferta") {
+      const productoId =
+        typeof v.payload?.productoId === "string" ? v.payload.productoId : "";
+      const producto = fila.menu?.find((p) => p.id === productoId);
+      const error = validarPayloadOferta(v.payload, producto && { precio: producto.price });
+      if (error) return { ok: false, error, status: 400 };
     }
     if (v.stickerId) {
       const [sticker] = await db

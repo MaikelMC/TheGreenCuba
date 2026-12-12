@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 
 import { accesoNegocio, respuestaSinAcceso } from "@/lib/admin-server";
 import { getAppUser } from "@/lib/auth/user";
 import { db } from "@/lib/db";
-import { places } from "@/lib/db/schema";
+import { ofertas, places } from "@/lib/db/schema";
 import { estaAgotado } from "@/lib/disponibilidad";
 import { fase2Activa, leerMarca } from "@/lib/estados/marca-server";
 import type { ProductoMenu } from "@/lib/estados/menu";
+import { precioConOferta } from "@/lib/ofertas";
 
 /**
  * El catálogo del negocio para el menú de hoy.
@@ -74,6 +75,37 @@ export async function GET(req: NextRequest) {
       disponible: !estaAgotado(p, ahora),
     }));
 
+  /* Ofertas vivas del catálogo: precio ya resuelto (el rebajado, o el de
+     aplicar el porcentaje) y cuándo terminan. Solo las que tienen cifra. */
+  const ahoraDate = new Date(ahora);
+  const vivas = await db
+    .select()
+    .from(ofertas)
+    .where(
+      and(
+        eq(ofertas.negocioId, placeId),
+        lte(ofertas.inicia, ahoraDate),
+        gt(ofertas.termina, ahoraDate),
+      ),
+    );
+  const ofertasVivas = vivas.flatMap((o) => {
+    const carta = (fila.menu ?? []).find((p) => p.id === o.productoId);
+    const par = carta
+      ? precioConOferta(carta.price, {
+          id: o.id,
+          productoId: o.productoId,
+          titulo: o.titulo,
+          precioOferta: o.precioOferta ?? undefined,
+          descuentoPct: o.descuentoPct ?? undefined,
+          inicia: o.inicia.getTime(),
+          termina: o.termina.getTime(),
+        })
+      : null;
+    return par
+      ? [{ productoId: o.productoId, precio: par.por, termina: o.termina.getTime() }]
+      : [];
+  });
+
   const tasa =
     fila.tasaActiva && fila.tasaUsdCup && fila.tasaUsdCup > 0
       ? fila.tasaUsdCup
@@ -82,6 +114,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(
     {
       productos,
+      ofertas: ofertasVivas,
       descripciones: marca?.marca.categorias ?? {},
       tasa,
       telefono: (fila.whatsapp ?? fila.phone ?? "").trim(),

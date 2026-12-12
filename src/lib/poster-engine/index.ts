@@ -24,6 +24,8 @@ export { cargarImagen } from "./imagen";
 export { renderizarMenuPagina } from "./v2/menu";
 export type { MenuPaginaInput } from "./v2/menu";
 export { renderizarDestacado } from "./v2/destacado";
+export { renderizarOferta } from "./v2/oferta";
+export type { OfertaInput } from "./v2/oferta";
 export type {
   DestacadoInput,
   ImagenDestacado,
