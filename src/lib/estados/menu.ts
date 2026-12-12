@@ -20,6 +20,8 @@ export interface ProductoMenu {
   categoria: string | null;
   /** «Q. BLANCO», «Q. GOUDA»… */
   variante?: string | null;
+  /** La descripción de la carta («Ración de 2 · queso blanco»). */
+  descripcion?: string | null;
   /** Texto libre del catálogo («2 100», «3–5 USD», «A convenir»). */
   precio: string;
   moneda: string;

@@ -20,8 +20,15 @@ import { dibujarTurnos } from "./plantillas/turnos";
 import { PLANTILLAS_V2, renderizarV2 } from "./v2";
 
 export { cargarFuentesMenu, cargarFuentesPoster } from "./fuentes";
+export { cargarImagen } from "./imagen";
 export { renderizarMenuPagina } from "./v2/menu";
 export type { MenuPaginaInput } from "./v2/menu";
+export { renderizarDestacado } from "./v2/destacado";
+export type {
+  DestacadoInput,
+  ImagenDestacado,
+  MarcoImagenDestacado,
+} from "./v2/destacado";
 export { estiloPoster } from "./estilos";
 export { MEDIDAS } from "./medidas";
 export { POSTER_ALTO, POSTER_ANCHO } from "./tipos";

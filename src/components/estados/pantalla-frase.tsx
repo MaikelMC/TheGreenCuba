@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Palette,
   Sparkles,
+  Star,
   UtensilsCrossed,
 } from "lucide-react";
 
@@ -221,6 +222,7 @@ export function PantallaFrase({
         <AvisoLimite usadas={usadas} tope={tope} />
 
         {fase2 && (
+          <div className="mt-4 space-y-3">
           <Link
             href={`/estados/menu?negocio=${encodeURIComponent(placeId)}`}
             className={cn(
@@ -243,6 +245,29 @@ export function PantallaFrase({
             </span>
             <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
           </Link>
+
+          <Link
+            href={`/estados/destacado?negocio=${encodeURIComponent(placeId)}`}
+            className={cn(
+              "flex min-h-[64px] items-center gap-3 p-4 transition-colors hover:border-estado-accion",
+              SUPERFICIE,
+              FOCO,
+            )}
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-estado-verde-suave text-estado-accion">
+              <Star size={19} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-lv-display text-[14px] font-bold">
+                Producto destacado
+              </span>
+              <span className="block text-[12px] text-estado-tinta-suave">
+                El favorito de la casa, con su precio y tu foto o un sticker.
+              </span>
+            </span>
+            <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
+          </Link>
+          </div>
         )}
 
         <section className={cn("mt-4 p-4", SUPERFICIE)}>

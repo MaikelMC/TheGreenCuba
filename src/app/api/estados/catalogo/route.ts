@@ -67,6 +67,7 @@ export async function GET(req: NextRequest) {
       nombre: p.name.trim(),
       categoria: p.category?.trim() || null,
       variante: p.variante?.trim() || null,
+      descripcion: p.description?.trim() || null,
       precio: p.price,
       moneda: (p.currency || "CUP").toUpperCase(),
       especialidad: Boolean(p.especialidad),
