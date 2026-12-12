@@ -1,5 +1,5 @@
 {
-  "id": "a6480a20-8aa8-443f-b964-d356230041f7",
+  "id": "355f4673-1db3-4dbd-a402-69ea7794ff3f",
   "prevId": "c30a91c1-f70d-4297-857d-bf0d66c9a7ab",
   "version": "7",
   "dialect": "postgresql",
@@ -2167,128 +2167,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.estados_brand": {
-      "name": "estados_brand",
-      "schema": "",
-      "columns": {
-        "place_id": {
-          "name": "place_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "fondo": {
-          "name": "fondo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#13262F'"
-        },
-        "superficie": {
-          "name": "superficie",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#F4E6C8'"
-        },
-        "acento": {
-          "name": "acento",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#F2B01E'"
-        },
-        "precio": {
-          "name": "precio",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#B23A22'"
-        },
-        "secundario": {
-          "name": "secundario",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#2A9D8F'"
-        },
-        "texto": {
-          "name": "texto",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'#13262F'"
-        },
-        "franja": {
-          "name": "franja",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'geometrico'"
-        },
-        "tipografia": {
-          "name": "tipografia",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'fraunces'"
-        },
-        "whatsapp": {
-          "name": "whatsapp",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "horario": {
-          "name": "horario",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "categorias_descripcion": {
-          "name": "categorias_descripcion",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "estados_brand_place_id_places_id_fk": {
-          "name": "estados_brand_place_id_places_id_fk",
-          "tableFrom": "estados_brand",
-          "tableTo": "places",
-          "columnsFrom": [
-            "place_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.estados_ideas_uso": {
       "name": "estados_ideas_uso",
       "schema": "",
@@ -2377,33 +2255,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'frase'"
-        },
-        "pages": {
-          "name": "pages",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "image_source": {
-          "name": "image_source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'ninguno'"
-        },
-        "sticker_id": {
-          "name": "sticker_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "frase": {
           "name": "frase",
@@ -3044,6 +2895,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "origen": {
           "name": "origen",
           "type": "text",
@@ -3093,6 +2950,27 @@
           "columns": [
             {
               "expression": "token",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clientes_frecuentes_place_codigo_idx": {
+          "name": "clientes_frecuentes_place_codigo_idx",
+          "columns": [
+            {
+              "expression": "place_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "codigo",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3852,19 +3730,6 @@
           "notNull": true,
           "default": false
         },
-        "estados_fase2": {
-          "name": "estados_fase2",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "estados_premium_hasta": {
-          "name": "estados_premium_hasta",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "acepta_reservas": {
           "name": "acepta_reservas",
           "type": "boolean",
@@ -3962,6 +3827,12 @@
         },
         "fidelidad": {
           "name": "fidelidad",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarjeta_apariencia": {
+          "name": "tarjeta_apariencia",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -8039,19 +7910,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "especialidad": {
-          "name": "especialidad",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "variante": {
-          "name": "variante",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "admite_agregos": {
           "name": "admite_agregos",

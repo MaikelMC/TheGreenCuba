@@ -20,7 +20,7 @@ import { generateId } from "@/lib/utils";
  *   npx tsx --env-file-if-exists=.env scripts/migrar-clasificacion.ts
  *   npx tsx --env-file-if-exists=.env scripts/migrar-clasificacion.ts --aplicar
  *
- * Deshacer: `src/lib/db/migrations-down/0081_clasificacion.down.sql`.
+ * Deshacer: `src/lib/db/migrations-down/0082_clasificacion.down.sql`.
  */
 
 /* Respuestas del dueño a las PREGUNTAS (INFORME-PLANTILLAS.md, sección 10),

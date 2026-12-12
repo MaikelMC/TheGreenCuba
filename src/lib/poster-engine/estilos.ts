@@ -1,5 +1,13 @@
 import type { EstiloEstado } from "@/lib/estados/frases";
 import type { EstiloPoster } from "./tipos";
+import {
+  contraste,
+  fondoLegible,
+  hexARgb,
+  luminancia,
+  mezclar,
+  textoLegible,
+} from "@/lib/marca/color";
 
 /**
  * La paleta de cada estilo del póster.
@@ -97,85 +105,18 @@ export const ESTILOS_POSTER: Record<
 
 /* ── Color y contraste ──────────────────────────────────────────────────── */
 
-const HEX = /^#?([0-9a-f]{6})$/i;
-
-/** `#16A34A` → `[22, 163, 74]`. `null` si no es un hex de seis dígitos. */
-export function hexARgb(hex: string): [number, number, number] | null {
-  const m = HEX.exec(hex.trim());
-  if (!m) return null;
-  const n = Number.parseInt(m[1]!, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** `[22,163,74]` → `#16A34A`. */
-export function rgbAHex([r, g, b]: [number, number, number]): string {
-  const par = (n: number) =>
-    Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
-  return `#${par(r)}${par(g)}${par(b)}`.toUpperCase();
-}
-
-/** Luminancia relativa según WCAG. */
-export function luminancia(hex: string): number {
-  const rgb = hexARgb(hex);
-  if (!rgb) return 0;
-  const [r, g, b] = rgb.map((c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** Ratio de contraste entre dos colores, de 1 a 21. */
-export function contraste(a: string, b: string): number {
-  const la = luminancia(a);
-  const lb = luminancia(b);
-  const claro = Math.max(la, lb);
-  const oscuro = Math.min(la, lb);
-  return (claro + 0.05) / (oscuro + 0.05);
-}
-
-/** `#16A34A` + 0.2 → `rgba(22,163,74,0.2)`. Si no es hex, lo devuelve tal cual. */
-export function conAlfa(hex: string, alfa: number): string {
-  const rgb = hexARgb(hex);
-  return rgb ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alfa})` : hex;
-}
-
-/** Mezcla `hex` con blanco (factor > 0) o con negro (factor < 0). */
-export function mezclar(hex: string, factor: number): string {
-  const rgb = hexARgb(hex);
-  if (!rgb) return hex;
-  const destino = factor >= 0 ? 255 : 0;
-  const t = Math.min(1, Math.abs(factor));
-  return rgbAHex(
-    rgb.map((c) => c + (destino - c) * t) as [number, number, number],
-  );
-}
-
-/** El blanco o el negro que mejor se lee sobre `fondo`. */
-export function textoLegible(fondo: string): string {
-  return contraste(fondo, "#FFFFFF") >= contraste(fondo, "#13201A")
-    ? "#FFFFFF"
-    : "#13201A";
-}
-
-/**
- * Oscurece o aclara `fondo` hasta que `texto` se lea a 4,5:1.
- *
- * Se usa para el estilo «Tu marca»: el color es libre y puede ser un amarillo
- * pálido que deja el blanco ilegible. En vez de rechazarlo, se mueve el fondo
- * lo justo —hacia el negro si el texto es claro, hacia el blanco si es oscuro—
- * y se conserva el tono.
- */
-export function fondoLegible(fondo: string, texto: string): string {
-  if (contraste(fondo, texto) >= 4.5) return fondo;
-  const haciaBlanco = luminancia(texto) < 0.5;
-  let actual = fondo;
-  for (let paso = 1; paso <= 20; paso += 1) {
-    actual = mezclar(fondo, haciaBlanco ? paso / 20 : -paso / 20);
-    if (contraste(actual, texto) >= 4.5) return actual;
-  }
-  return haciaBlanco ? "#FFFFFF" : "#000000";
-}
+/* Vive en `src/lib/marca/color.ts`, que es del negocio y no solo del póster.
+   Se reexporta para que los importadores de aquí no cambien. */
+export {
+  conAlfa,
+  contraste,
+  fondoLegible,
+  hexARgb,
+  luminancia,
+  mezclar,
+  rgbAHex,
+  textoLegible,
+} from "@/lib/marca/color";
 
 /**
  * El color de resalte de la marca: el candidato que mejor contrasta con el

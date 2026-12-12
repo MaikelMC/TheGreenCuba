@@ -1,6 +1,6 @@
 {
-  "id": "376144ba-3b4b-4ba3-93a3-94f3ccd96e71",
-  "prevId": "a6480a20-8aa8-443f-b964-d356230041f7",
+  "id": "a6480a20-8aa8-443f-b964-d356230041f7",
+  "prevId": "355f4673-1db3-4dbd-a402-69ea7794ff3f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2021,13 +2021,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
-        },
-        "visible": {
-          "name": "visible",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         }
       },
       "indexes": {},
@@ -2042,122 +2035,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.clasificacion_cambios": {
-      "name": "clasificacion_cambios",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "negocio_id": {
-          "name": "negocio_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo_antes": {
-          "name": "tipo_antes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "principal_antes": {
-          "name": "principal_antes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "secundaria_antes": {
-          "name": "secundaria_antes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tipo_despues": {
-          "name": "tipo_despues",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "principal_despues": {
-          "name": "principal_despues",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "secundaria_despues": {
-          "name": "secundaria_despues",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "autor": {
-          "name": "autor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "clasificacion_cambios_negocio_idx": {
-          "name": "clasificacion_cambios_negocio_idx",
-          "columns": [
-            {
-              "expression": "negocio_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "creado_en",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "clasificacion_cambios_negocio_id_places_id_fk": {
-          "name": "clasificacion_cambios_negocio_id_places_id_fk",
-          "tableFrom": "clasificacion_cambios",
-          "tableTo": "places",
-          "columnsFrom": [
-            "negocio_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -3187,6 +3064,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3243,6 +3126,27 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clientes_frecuentes_place_codigo_idx": {
+          "name": "clientes_frecuentes_place_codigo_idx",
+          "columns": [
+            {
+              "expression": "place_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "codigo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4026,18 +3930,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "categoria_secundaria_id": {
-          "name": "categoria_secundaria_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "datos_tipo": {
-          "name": "datos_tipo",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "tipo_confirmado": {
           "name": "tipo_confirmado",
           "type": "boolean",
@@ -4264,6 +4156,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tarjeta_apariencia": {
+          "name": "tarjeta_apariencia",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4397,19 +4295,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "places_categoria_secundaria_id_categories_id_fk": {
-          "name": "places_categoria_secundaria_id_categories_id_fk",
-          "tableFrom": "places",
-          "tableTo": "categories",
-          "columnsFrom": [
-            "categoria_secundaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "places_created_by_users_id_fk": {

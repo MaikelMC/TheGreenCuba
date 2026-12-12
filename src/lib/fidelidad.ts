@@ -12,6 +12,7 @@
  */
 
 import type { Monto } from "./ficha/entrega";
+import type { UnidadSello } from "./tarjeta-tipos";
 
 /** Un hito de la tarjeta: cuántos sellos y qué premio. */
 export interface MetaSello {
@@ -266,4 +267,87 @@ export function textoFalta(estado: EstadoTarjeta): string | null {
   const { faltan, premio } = estado.siguiente;
   const cuenta = faltan === 1 ? "te falta 1 sello" : `te faltan ${faltan} sellos`;
   return `Próximo premio: ${premio} · ${cuenta}`;
+}
+
+/* ── premios: plantillas y frases ───────────────────────────────────────── */
+
+export interface PlantillaPremio {
+  id: "producto_gratis" | "descuento" | "mitad_precio" | "servicio_gratis" | "entrada";
+  /** Lo que ve el dueño al elegirla. */
+  etiqueta: string;
+  patron: RegExp;
+}
+
+/**
+ * Las formas de premio que el cliente entiende a la primera.
+ *
+ * Además de estas está «Otro (escríbelo tú)»: el texto libre se respeta, pero
+ * el panel lo marca con «Revisa este texto», porque es donde aparecen premios
+ * como «Un pedido completo en transferencia».
+ */
+export const PLANTILLAS_PREMIO: PlantillaPremio[] = [
+  {
+    id: "producto_gratis",
+    etiqueta: "Un [producto] gratis",
+    patron: /^(un|una|unos|unas) \S.* gratis$/i,
+  },
+  {
+    id: "descuento",
+    etiqueta: "[N] % de descuento en tu próximo pedido",
+    patron: /^\d{1,3} ?% de descuento en tu (próximo pedido|próxima compra|compra)$/i,
+  },
+  {
+    id: "mitad_precio",
+    etiqueta: "[producto] a mitad de precio",
+    patron: /^\S.* a mitad de precio$/i,
+  },
+  { id: "servicio_gratis", etiqueta: "Tu [servicio] gratis", patron: /^tus? \S.* gratis$/i },
+  { id: "entrada", etiqueta: "Tu entrada gratis", patron: /^tu entrada gratis$/i },
+];
+
+/** Si el premio sigue alguna plantilla. Tolera espacios de más y punto final. */
+export function sigueUnaPlantilla(premio: string): boolean {
+  const limpio = premio.trim().replace(/\s+/g, " ").replace(/\.$/, "");
+  return PLANTILLAS_PREMIO.some((p) => p.patron.test(limpio));
+}
+
+/**
+ * El premio dentro de una frase: «Una bambina gratis» → «tu bambina gratis»,
+ * «10 % de descuento…» → «el 10 % de descuento…».
+ */
+export function paraTuPremio(premio: string): string {
+  const limpio = premio.trim().replace(/\.$/, "");
+  const conArticulo = /^(un|una|tu|unos|unas|tus)\s+(.+)$/i.exec(limpio);
+  if (conArticulo) {
+    const plural = /^(unos|unas|tus)$/i.test(conArticulo[1]!);
+    return `${plural ? "tus" : "tu"} ${conArticulo[2]}`;
+  }
+  if (/^\d/.test(limpio)) return `el ${limpio}`;
+  /* «Bambina a mitad de precio» → «tu bambina…», pero una sigla no se toca. */
+  const minuscula = /^\p{Lu}\p{Ll}/u.test(limpio)
+    ? limpio.charAt(0).toLowerCase() + limpio.slice(1)
+    : limpio;
+  return `tu ${minuscula}`;
+}
+
+const PRIMER_SELLO: Record<UnidadSello, string> = {
+  pedido: "Tu primer sello llega con tu próximo pedido",
+  visita: "Tu primer sello llega en tu próxima visita",
+  cita: "Tu primer sello llega en tu próxima cita",
+  compra: "Tu primer sello llega con tu próxima compra",
+  noche: "Tu primer sello llega en tu próxima noche",
+};
+
+/**
+ * La única frase de progreso de la tarjeta.
+ *
+ * Con un premio listo, eso; sin sellos, cómo se gana el primero; y si no,
+ * cuánto falta para el siguiente: «Te faltan 2 para tu bambina gratis».
+ */
+export function fraseTarjeta(estado: EstadoTarjeta, unidad: UnidadSello): string {
+  if (estado.listas.length > 0) return "Tu premio está listo para canjear";
+  const siguiente = estado.siguiente;
+  if (estado.sellos <= 0 || !siguiente) return PRIMER_SELLO[unidad];
+  const cuenta = siguiente.faltan === 1 ? "Te falta 1" : `Te faltan ${siguiente.faltan}`;
+  return `${cuenta} para ${paraTuPremio(siguiente.premio)}`;
 }

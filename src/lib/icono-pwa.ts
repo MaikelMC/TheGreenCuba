@@ -77,7 +77,7 @@ export async function iconoDelNegocio(
  * de la base, pero un `logo_url` mal puesto no debe convertir esta ruta en un
  * proxy hacia cualquier host.
  */
-async function leerLogoDelBucket(url: string): Promise<Buffer | null> {
+export async function leerLogoDelBucket(url: string): Promise<Buffer | null> {
   if (!keyFromUrl(url)) return null;
 
   try {

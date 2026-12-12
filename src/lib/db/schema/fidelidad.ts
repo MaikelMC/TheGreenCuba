@@ -42,6 +42,10 @@ export const clientesFrecuentes = pgTable(
     ciclo: integer("ciclo").default(1).notNull(),
     /** Aleatorio y largo; la única forma de abrir la tarjeta desde fuera. */
     token: text("token").notNull(),
+    /** Código corto para el local: cuatro cifras, único por negocio. Sin
+        teléfono ni token. `null` hasta que se le asigna la primera vez (ver
+        `src/lib/codigo-cliente.ts`). */
+    codigo: text("codigo"),
     origen: text("origen", { enum: ["pedido", "manual"] })
       .default("manual")
       .notNull(),
@@ -57,6 +61,11 @@ export const clientesFrecuentes = pgTable(
       table.telefono,
     ),
     tokenUnique: uniqueIndex("clientes_frecuentes_token_idx").on(table.token),
+    /** Dos clientes del mismo negocio no comparten código. Los `null` no chocan. */
+    codigoUnique: uniqueIndex("clientes_frecuentes_place_codigo_idx").on(
+      table.placeId,
+      table.codigo,
+    ),
     /** La lista del panel: los de actividad más reciente primero. */
     placeActividadIdx: index("clientes_frecuentes_place_actividad_idx").on(
       table.placeId,

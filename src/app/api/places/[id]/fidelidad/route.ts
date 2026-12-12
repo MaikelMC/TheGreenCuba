@@ -5,6 +5,8 @@ import {
   configFidelidadDe,
   guardarConfigFidelidad,
 } from "@/lib/fidelidad-server";
+import { tipoNegocioDe } from "@/lib/tarjeta-apariencia-server";
+import { ofreceTarjeta } from "@/lib/tarjeta-tipos";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -55,6 +57,16 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "Cuerpo JSON inválido" }, { status: 400 });
+  }
+
+  /* Se deja guardar apagada (para no atrapar una tarjeta vieja), pero no activar. */
+  if ((body as { activo?: unknown } | null)?.activo === true) {
+    if (!ofreceTarjeta(await tipoNegocioDe(id))) {
+      return NextResponse.json(
+        { error: "Los servicios técnicos no tienen tarjeta de cliente frecuente." },
+        { status: 400 },
+      );
+    }
   }
 
   const resultado = await guardarConfigFidelidad(id, body);

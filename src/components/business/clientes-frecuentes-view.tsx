@@ -25,8 +25,13 @@ import {
   MAX_METAS,
   MAX_PREMIO,
   MAX_SELLOS_TOTAL,
+  sigueUnaPlantilla,
   type FidelidadConfig,
 } from "@/lib/fidelidad";
+import { reglasPorDefecto } from "@/lib/tarjeta-tipos";
+import type { TipoNegocio } from "@/lib/ficha/tipos";
+import { Chapita } from "@/components/business/ui/tarjeta";
+import { AparienciaTarjeta } from "@/components/business/apariencia-tarjeta";
 import { enmascararTelefono } from "@/lib/telefono";
 import type { Funcion } from "@/lib/plans";
 import { HojaPanel } from "@/components/business/ui/hoja-panel";
@@ -192,15 +197,11 @@ function EditorTarjeta({
 }: {
   placeId: string;
   config: FidelidadConfig | null;
-  negocio: { nombre: string; logoUrl: string | null } | null;
+  negocio: { nombre: string; logoUrl: string | null; tipo: TipoNegocio | null } | null;
   onGuardada: (config: FidelidadConfig) => void;
 }) {
-  const DEFAULT_CONFIG: FidelidadConfig = {
-    activo: true,
-    nombre: "Tarjeta de cliente frecuente",
-    metas: [{ sellos: 5, premio: "Un premio gratis" }],
-    compraMinima: null,
-  };
+  /* La tarjeta nueva arranca con las reglas de su tipo; el dueño las cambia. */
+  const DEFAULT_CONFIG = reglasPorDefecto(negocio?.tipo);
 
   const [modo, setModo] = useState<"ver" | "editar">(config ? "ver" : "editar");
   const [guardando, setGuardando] = useState(false);
@@ -557,6 +558,12 @@ function EditorTarjeta({
                     {errores.metas[indice]}
                   </p>
                 )}
+                {meta.premio.trim() && !sigueUnaPlantilla(meta.premio) && (
+                  <p className="mt-[6px] flex flex-wrap items-center gap-gap-xs text-meta text-ink-soft/75">
+                    <Chapita tono="ambar">Revisa este texto</Chapita>
+                    Se entiende mejor así: «Un [producto] gratis» o «Tu [servicio] gratis».
+                  </p>
+                )}
                 <p className="mt-[6px] text-meta text-ink-soft/70">
                   {esUltima
                     ? "Completa la tarjeta y empieza una nueva"
@@ -665,7 +672,7 @@ export function ClientesFrecuentesView({
   const [tab, setTab] = useState<"clientes" | "ajustes">("clientes");
   const [cargando, setCargando] = useState(true);
   const [config, setConfig] = useState<FidelidadConfig | null>(null);
-  const [negocio, setNegocio] = useState<{ slug: string; nombre: string; logoUrl: string | null } | null>(null);
+  const [negocio, setNegocio] = useState<{ slug: string; nombre: string; logoUrl: string | null; tipo: TipoNegocio | null } | null>(null);
   const [clientes, setClientes] = useState<ClienteFila[]>([]);
   const [stats, setStats] = useState<Estadisticas | null>(null);
   const [busqueda, setBusqueda] = useState("");
@@ -701,7 +708,7 @@ export function ClientesFrecuentesView({
         const data = (await res.json()) as {
           clientes?: ClienteFila[];
           config?: FidelidadConfig | null;
-          negocio?: { slug: string; nombre: string; logoUrl: string | null } | null;
+          negocio?: { slug: string; nombre: string; logoUrl: string | null; tipo: TipoNegocio | null } | null;
           stats?: Estadisticas;
         };
         if (peticion !== peticionRef.current) return;
@@ -1163,14 +1170,17 @@ export function ClientesFrecuentesView({
       </div>
 
       {/* ── Tab: Ajustes ── */}
-      <section
+      <div
         role="tabpanel"
         id="panel-ajustes"
         aria-labelledby="tab-ajustes"
-        className={cn("rounded-2xl border border-ink/5 bg-white p-gap-md shadow-soft", tab !== "ajustes" && "hidden")}
+        className={cn("flex flex-col gap-gap-md", tab !== "ajustes" && "hidden")}
       >
+        <section className="rounded-2xl border border-ink/5 bg-white p-gap-md shadow-soft">
           {puedeFicha ? (
             <EditorTarjeta
+              /* Se monta otra vez cuando llega el tipo: la tarjeta nueva arranca con sus reglas. */
+              key={negocio?.tipo ?? "sin-tipo"}
               placeId={placeId}
               config={config}
               negocio={negocio}
@@ -1179,7 +1189,12 @@ export function ClientesFrecuentesView({
           ) : (
             <p className="text-meta text-ink-soft/75">No tienes permiso para editar la tarjeta.</p>
           )}
-      </section>
+        </section>
+        {/* Solo al abrir Ajustes: saca los colores del logo, y no hace falta en cada visita al panel. */}
+        {puedeFicha && tab === "ajustes" && (
+          <AparienciaTarjeta placeId={placeId} config={config ?? reglasPorDefecto(negocio?.tipo)} />
+        )}
+      </div>
 
       {/* ── Tab: Clientes ── */}
       <div

@@ -29,6 +29,7 @@ import {
 } from "@/lib/ficha/tipos";
 import type { Disponibilidad } from "@/lib/disponibilidad";
 import type { FidelidadConfig } from "@/lib/fidelidad";
+import type { AparienciaTarjeta } from "@/lib/tarjeta-apariencia";
 
 export const places = pgTable(
   "places",
@@ -332,6 +333,10 @@ export const places = pgTable(
     /** Tarjeta de sellos. Columna aparte de `entrega` para que ningún otro
         guardado de la ficha pueda pisarla. `null` = no configurada. */
     fidelidad: jsonb("fidelidad").$type<FidelidadConfig>(),
+    /** Color y sello de la tarjeta de sellos. Solo de la tarjeta: no es
+        `color_marca`. Lo escribe solo `fidelidad/apariencia`. `null` = sin
+        elegir (ver `src/lib/tarjeta-apariencia.ts`). */
+    tarjetaApariencia: jsonb("tarjeta_apariencia").$type<AparienciaTarjeta>(),
     /** Cómo se compra en una tienda: recoger y/o apartar. */
     comoComprar: jsonb("como_comprar").$type<ComoComprar>(),
     /** Cómo atiende un servicio: con cita, sin cita, a domicilio. */

@@ -1,6 +1,6 @@
 {
-  "id": "2f6066ea-8156-4e21-94de-c817d70948d8",
-  "prevId": "376144ba-3b4b-4ba3-93a3-94f3ccd96e71",
+  "id": "376144ba-3b4b-4ba3-93a3-94f3ccd96e71",
+  "prevId": "a6480a20-8aa8-443f-b964-d356230041f7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2629,19 +2629,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "estados_publicados_sticker_id_stickers_id_fk": {
-          "name": "estados_publicados_sticker_id_stickers_id_fk",
-          "tableFrom": "estados_publicados",
-          "tableTo": "stickers",
-          "columnsFrom": [
-            "sticker_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -3200,6 +3187,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3256,6 +3249,27 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clientes_frecuentes_place_codigo_idx": {
+          "name": "clientes_frecuentes_place_codigo_idx",
+          "columns": [
+            {
+              "expression": "place_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "codigo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -4277,6 +4291,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "tarjeta_apariencia": {
+          "name": "tarjeta_apariencia",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -8647,216 +8667,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.sticker_categories": {
-      "name": "sticker_categories",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "nombre": {
-          "name": "nombre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slug": {
-          "name": "slug",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "orden": {
-          "name": "orden",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "categorias_catalogo": {
-          "name": "categorias_catalogo",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "sticker_categories_orden_idx": {
-          "name": "sticker_categories_orden_idx",
-          "columns": [
-            {
-              "expression": "orden",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "sticker_categories_slug_unique": {
-          "name": "sticker_categories_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.stickers": {
-      "name": "stickers",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "categoria_id": {
-          "name": "categoria_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "nombre": {
-          "name": "nombre",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "etiquetas": {
-          "name": "etiquetas",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "archivo": {
-          "name": "archivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "miniatura": {
-          "name": "miniatura",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ancho": {
-          "name": "ancho",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "alto": {
-          "name": "alto",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "activo": {
-          "name": "activo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
-        },
-        "orden": {
-          "name": "orden",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "stickers_categoria_orden_idx": {
-          "name": "stickers_categoria_orden_idx",
-          "columns": [
-            {
-              "expression": "categoria_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "orden",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "stickers_activo_idx": {
-          "name": "stickers_activo_idx",
-          "columns": [
-            {
-              "expression": "activo",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "stickers_categoria_id_sticker_categories_id_fk": {
-          "name": "stickers_categoria_id_sticker_categories_id_fk",
-          "tableFrom": "stickers",
-          "tableTo": "sticker_categories",
-          "columnsFrom": [
-            "categoria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
