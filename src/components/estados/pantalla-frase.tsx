@@ -10,6 +10,7 @@ import {
   Sparkles,
   Star,
   Tag,
+  Gift,
   UtensilsCrossed,
 } from "lucide-react";
 
@@ -286,6 +287,28 @@ export function PantallaFrase({
               </span>
               <span className="block text-[12px] text-estado-tinta-suave">
                 Un producto con precio rebajado, lo que ahorras y hasta cuándo.
+              </span>
+            </span>
+            <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />
+          </Link>
+
+          <Link
+            href={`/estados/dinamica?negocio=${encodeURIComponent(placeId)}`}
+            className={cn(
+              "flex min-h-[64px] items-center gap-3 p-4 transition-colors hover:border-estado-accion",
+              SUPERFICIE,
+              FOCO,
+            )}
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-estado-verde-suave text-estado-accion">
+              <Gift size={19} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-lv-display text-[14px] font-bold">
+                Dinámica
+              </span>
+              <span className="block text-[12px] text-estado-tinta-suave">
+                Sorteo, reto, encuesta o 2x1, con premio y fecha del resultado.
               </span>
             </span>
             <ArrowRight size={17} aria-hidden className="shrink-0 text-estado-accion" />

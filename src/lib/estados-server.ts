@@ -18,6 +18,7 @@ import {
 } from "@/lib/estados/frases";
 import { esHoraPasadaHoy, hoyCuba } from "@/lib/estados/dia";
 import { plazaLibre } from "@/lib/estados/plaza";
+import { validarPayloadDinamica } from "@/lib/estados/dinamica";
 import { validarPayloadOferta } from "@/lib/estados/oferta";
 import { validarFase2, type KindFase2 } from "@/lib/estados/validar-fase2";
 import { semanaCubaDe } from "@/lib/estados/semana";
@@ -234,11 +235,20 @@ export async function crearEstado(
     }
     /* Oferta: el precio rebajado se vuelve a comprobar contra la carta; el
        cliente no manda. */
+    /* Mismos ids que `/api/estados/catalogo`: sin ocultos ni sin nombre, y
+       «menu-N» para los que no traen id. */
+    const carta = (fila.menu ?? [])
+      .filter((p) => !p.oculto && p.name.trim())
+      .map((p, i) => ({ id: p.id ?? `menu-${i}`, precio: p.price }));
     if (v.kind === "oferta") {
       const productoId =
         typeof v.payload?.productoId === "string" ? v.payload.productoId : "";
-      const producto = fila.menu?.find((p) => p.id === productoId);
-      const error = validarPayloadOferta(v.payload, producto && { precio: producto.price });
+      const producto = carta.find((p) => p.id === productoId);
+      const error = validarPayloadOferta(v.payload, producto && { precio: producto.precio });
+      if (error) return { ok: false, error, status: 400 };
+    }
+    if (v.kind === "dinamica") {
+      const error = validarPayloadDinamica(v.payload, carta);
       if (error) return { ok: false, error, status: 400 };
     }
     if (v.stickerId) {

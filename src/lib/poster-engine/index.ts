@@ -26,6 +26,8 @@ export type { MenuPaginaInput } from "./v2/menu";
 export { renderizarDestacado } from "./v2/destacado";
 export { renderizarOferta } from "./v2/oferta";
 export type { OfertaInput } from "./v2/oferta";
+export { renderizarDinamica } from "./v2/dinamica";
+export type { DinamicaInput } from "./v2/dinamica";
 export type {
   DestacadoInput,
   ImagenDestacado,

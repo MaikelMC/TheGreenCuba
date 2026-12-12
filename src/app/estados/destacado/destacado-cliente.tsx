@@ -26,6 +26,13 @@ import {
   type Vigencia,
 } from "@/lib/estados/oferta";
 import { hoyCuba } from "@/lib/estados/dia";
+import { construirDinamica, type Dinamica } from "@/lib/estados/dinamica";
+import {
+  aDatos,
+  FormularioDinamica,
+  formInicial,
+  type FormDinamica,
+} from "./formulario-dinamica";
 import type { ProductoMenu } from "@/lib/estados/menu";
 import type { MarcaEstado } from "@/lib/estados/marca";
 import {
@@ -35,6 +42,7 @@ import {
   POSTER_ANCHO,
   prepararAssets,
   renderizarDestacado,
+  renderizarDinamica,
   renderizarOferta,
   type ImagenDestacado,
   type PosterBrand,
@@ -52,10 +60,22 @@ interface Catalogo {
 }
 
 type Compuesto =
-  | { ok: true; nombre: string; destacado?: Destacado; oferta?: Oferta }
+  | {
+      ok: true;
+      nombre: string;
+      destacado?: Destacado;
+      oferta?: Oferta;
+      dinamica?: Dinamica;
+    }
   | { ok: false; error: string };
 
 type TipoVigencia = "hoy" | "finde" | "hasta";
+
+const NOMBRE_ARCHIVO = {
+  destacado: "producto-destacado",
+  oferta: "oferta",
+  dinamica: "dinamica",
+} as const;
 
 const CRISTAL =
   "rounded-2xl border border-estado-borde-control bg-estado-superficie-opaca";
@@ -79,7 +99,7 @@ export function DestacadoCliente({
   brand: PosterBrand;
   marca: MarcaEstado;
   /** «oferta» reutiliza la pantalla: mismo catálogo, imagen y compartir. */
-  modo?: "destacado" | "oferta";
+  modo?: "destacado" | "oferta" | "dinamica";
 }) {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -90,6 +110,7 @@ export function DestacadoCliente({
   const [vigTipo, setVigTipo] = useState<TipoVigencia>("hoy");
   const [vigFecha, setVigFecha] = useState(() => hoyCuba());
   const [publicar, setPublicar] = useState(false);
+  const [din, setDin] = useState<FormDinamica>(() => formInicial("sorteo"));
   const [imagen, setImagen] = useState<ImagenElegida>(SIN_IMAGEN);
   const [imagenLista, setImagenLista] = useState<HTMLImageElement | null>(null);
   const [compartiendo, setCompartiendo] = useState(false);
@@ -131,11 +152,15 @@ export function DestacadoCliente({
         setProductoId(primero?.id ?? "");
       })
       .catch((e: unknown) => {
-        if (vivo) {
-          setError(
-            e instanceof Error ? e.message : "No se pudo cargar el catálogo.",
-          );
+        if (!vivo) return;
+        if (modo === "dinamica") {
+          /* Sin catálogo (plan, red) la dinámica sigue con premio de texto. */
+          setCatalogo({ productos: [], tasa: null, telefono: "" });
+          return;
         }
+        setError(
+          e instanceof Error ? e.message : "No se pudo cargar el catálogo.",
+        );
       })
       .finally(() => {
         if (vivo) setCargando(false);
@@ -143,7 +168,7 @@ export function DestacadoCliente({
     return () => {
       vivo = false;
     };
-  }, [placeId]);
+  }, [placeId, modo]);
 
   const disponibles = useMemo(
     () => catalogo?.productos.filter((p) => p.disponible) ?? [],
@@ -177,6 +202,12 @@ export function DestacadoCliente({
     vigTipo === "hasta" ? { tipo: "hasta", fecha: vigFecha } : { tipo: vigTipo };
 
   const resultado = useMemo((): Compuesto => {
+    if (modo === "dinamica") {
+      const d = construirDinamica(aDatos(din), catalogo?.productos ?? []);
+      return d.ok
+        ? { ok: true, nombre: d.dinamica.titulo, dinamica: d.dinamica }
+        : d;
+    }
     if (modo === "oferta") {
       const o = construirOferta(producto, {
         precioOferta,
@@ -194,7 +225,7 @@ export function DestacadoCliente({
     return d.ok
       ? { ok: true, nombre: d.destacado.producto.nombre, destacado: d.destacado }
       : d;
-  }, [modo, producto, catalogo, linea, precioOferta, vigTipo, vigFecha]);
+  }, [modo, producto, catalogo, linea, precioOferta, vigTipo, vigFecha, din]);
 
   /* La imagen se carga una vez por elección: el render es síncrono. */
   /* Solo la URL decide si hay que cargar: el encuadre (arrastre, zoom) cambia
@@ -245,7 +276,15 @@ export function DestacadoCliente({
           }
         : null;
 
-      if (resultado.oferta) {
+      if (resultado.dinamica) {
+        renderizarDinamica(ctx, {
+          dinamica: resultado.dinamica,
+          marca,
+          brand,
+          assets,
+          imagen: imagenCanvas,
+        });
+      } else if (resultado.oferta) {
         renderizarOferta(ctx, {
           oferta: resultado.oferta,
           marca,
@@ -357,15 +396,17 @@ export function DestacadoCliente({
   async function registrar(): Promise<boolean> {
     const sticker = imagen.origen === "sticker" ? imagen.sticker : undefined;
     const payload =
-      modo === "oferta"
-        ? { productoId, precioOferta, vigencia }
-        : { productoId, linea };
+      modo === "dinamica"
+        ? aDatos(din)
+        : modo === "oferta"
+          ? { productoId, precioOferta, vigencia }
+          : { productoId, linea };
     const ok = await registrarEstadoFase2(placeId, {
       id: idPorClave(registro, JSON.stringify([payload, imagen.origen, sticker?.id ?? null])),
       kind: modo,
       imageSource: imagen.origen === "sticker" || imagen.origen === "foto" ? imagen.origen : "ninguno",
       stickerId: sticker?.id ?? null,
-      payload,
+      payload: payload as Record<string, unknown>,
       frase: resultado.ok ? resultado.nombre : undefined,
     });
     if (ok && modo === "oferta" && publicar && !ofertaCatalogo) {
@@ -406,7 +447,7 @@ export function DestacadoCliente({
         toast.error("No se pudo generar el PNG.");
         return;
       }
-      const archivo = new File([blob], `${modo === "oferta" ? "oferta" : "producto-destacado"}.png`, {
+      const archivo = new File([blob], `${NOMBRE_ARCHIVO[modo]}.png`, {
         type: "image/png",
       });
       const nav = navigator as Navigator & {
@@ -429,7 +470,7 @@ export function DestacadoCliente({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${modo === "oferta" ? "oferta" : "producto-destacado"}.png`;
+    a.download = `${NOMBRE_ARCHIVO[modo]}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -465,7 +506,7 @@ export function DestacadoCliente({
               Estados · Fase 2
             </p>
             <h1 className="font-lv-display text-[22px] font-extrabold leading-tight tracking-[-0.03em]">
-              {modo === "oferta" ? "Oferta" : "Producto destacado"}
+              {modo === "oferta" ? "Oferta" : modo === "dinamica" ? "Dinámica" : "Producto destacado"}
             </h1>
           </div>
         </header>
@@ -479,7 +520,7 @@ export function DestacadoCliente({
           <div role="alert" className={cn("mt-5 p-5 text-[14px]", CRISTAL)}>
             {error}
           </div>
-        ) : disponibles.length === 0 ? (
+        ) : modo !== "dinamica" && disponibles.length === 0 ? (
           <p className={cn("mt-5 p-5 text-[13px] leading-relaxed", CRISTAL)}>
             Hoy no tienes productos disponibles. Marca alguno en tu carta para
             poder {modo === "oferta" ? "ponerlo en oferta" : "destacarlo"}.
@@ -488,6 +529,14 @@ export function DestacadoCliente({
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
             <section className="order-2 space-y-4 lg:order-1">
               <div className={cn("p-4", CRISTAL)}>
+                {modo === "dinamica" && (
+                  <FormularioDinamica
+                    valor={din}
+                    onChange={setDin}
+                    productos={disponibles}
+                  />
+                )}
+                {modo !== "dinamica" && (
                 <label className="block text-[12px] font-semibold">
                   Producto
                   <select
@@ -506,6 +555,7 @@ export function DestacadoCliente({
                     ))}
                   </select>
                 </label>
+                )}
 
                 {modo === "oferta" ? (
                   <div className="mt-4 space-y-3">
@@ -569,7 +619,7 @@ export function DestacadoCliente({
                       </label>
                     )}
                   </div>
-                ) : (
+                ) : modo === "destacado" ? (
                 <label className="mt-4 block text-[12px] font-semibold">
                   Línea de arriba
                   <input
@@ -586,7 +636,7 @@ export function DestacadoCliente({
                     )}
                   />
                 </label>
-                )}
+                ) : null}
 
                 {!resultado.ok && (
                   <p role="alert" className="mt-3 text-[12.5px] leading-relaxed">
@@ -597,7 +647,12 @@ export function DestacadoCliente({
 
               <SelectorImagen
                 placeId={placeId}
-                categoria={producto?.categoria ?? null}
+                categoria={
+                  (modo === "dinamica"
+                    ? disponibles.find((p) => p.id === din.premioProductoId)
+                    : producto
+                  )?.categoria ?? null
+                }
                 valor={imagen}
                 onChange={setImagen}
               />
@@ -641,7 +696,7 @@ export function DestacadoCliente({
                   width={POSTER_ANCHO}
                   height={POSTER_ALTO}
                   role="img"
-                  aria-label={modo === "oferta" ? "Vista previa de la oferta" : "Vista previa del producto destacado"}
+                  aria-label={modo === "oferta" ? "Vista previa de la oferta" : modo === "dinamica" ? "Vista previa de la dinámica" : "Vista previa del producto destacado"}
                   onPointerDown={bajarPuntero}
                   onPointerMove={moverPuntero}
                   onPointerUp={soltarPuntero}
@@ -655,7 +710,9 @@ export function DestacadoCliente({
               <p className={cn("p-4 text-[12px] leading-relaxed", CRISTAL)}>
                 {modo === "oferta"
                   ? "El precio normal sale de tu carta; el de oferta tiene que ser menor. "
-                  : "El título y el precio salen de tu carta. "} Si un producto está
+                  : modo === "dinamica"
+                    ? "Escribe los textos a mano: es gratis. El premio del catálogo sale de tu carta. "
+                    : "El título y el precio salen de tu carta. "} Si un producto está
                 agotado no aparece aquí, y con la imagen sin sticker de la
                 biblioteca el estado sale igual, con el espacio vacío.
               </p>
